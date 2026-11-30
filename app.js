@@ -10,6 +10,7 @@ const { vDespiece, vElementoForm } = await import("./despiece.js" + V);
 const { vCarga, vRetorno, vMuelle } = await import("./carga.js" + V);
 const { vPlan, vEquipo, vTv } = await import("./plan.js" + V);
 const { vMelamina } = await import("./melamina.js" + V);
+const { vHistorial } = await import("./historial.js" + V);
 const { vInventario } = await import("./inventario.js" + V);
 const { vPresupuestos } = await import("./presupuestos.js" + V);
 const { COL_COM, estadoCom, confirmado, riesgos, neonOn, ordenProyectos } = await import("./estados.js" + V);
@@ -55,14 +56,15 @@ const CAP = {
   panel: "-op", invVer: "-op", invEditar: ["front", "ot", "encargado", "team_leader", "logistica", "administracion"], invForzar: ["front", "encargado", "team_leader"],
   cartera: ["front", "administracion"], presupuestos: ["front", "administracion"], calculadora: ["front", "administracion", "ot", "encargado", "team_leader"],
   capacidad: ["encargado", "team_leader"], usuarios: [], stats: [],
+  historial: ["ot", "encargado", "team_leader"],
 };
 const can = k => { const p = miPerfil(); if (!p) return false; if (p === "superadmin") return true; const v = CAP[k]; return v === "*" ? p !== "lectura" : v === "-op" ? p !== "operario" : (v || []).includes(p); };
 // Compatibilidad: puede("admin") incluye al superadmin (rol técnico)
 const puede = (...roles) => !!(S.perfil && S.perfil.aprobado && (roles.includes(S.perfil.rol) || (S.perfil.rol === "superadmin" && roles.includes("admin"))));
 // Pestañas y páginas según el perfil
 const TODAS = ["proyectos", "plan", "escanear", "muelle", "panel", "ficha", "elementos", "despiece", "carga", "retorno", "equipo"];
-const VER = { escanear: "escaner", panel: "panel", despiece: "despiece", retorno: "panel", equipo: "panel", cartera: "cartera", presupuestos: "presupuestos", melamina: "calculadora", inventario: "invVer", inv: "invVer", usuarios: "usuarios" };
-const NOM_PAG = { escanear: "Escanear", panel: "Panel", despiece: "Despiece", retorno: "Retorno", equipo: "Equipo", cartera: "Cartera", presupuestos: "Presupuestador", melamina: "Calculadora de paneles", inventario: "Inventario", inv: "Inventario" };
+const VER = { escanear: "escaner", panel: "panel", despiece: "despiece", retorno: "panel", equipo: "panel", cartera: "cartera", presupuestos: "presupuestos", melamina: "calculadora", historial: "historial", inventario: "invVer", inv: "invVer", usuarios: "usuarios" };
+const NOM_PAG = { escanear: "Escanear", panel: "Panel", despiece: "Despiece", retorno: "Retorno", equipo: "Equipo", cartera: "Cartera", presupuestos: "Presupuestador", melamina: "Calculadora de paneles", historial: "Historial de producción", inventario: "Inventario", inv: "Inventario" };
 const ver = pg => !!miPerfil() && (VER[pg] ? can(VER[pg]) : true);
 const verCartera = () => can("cartera"), verHerr = () => can("calculadora"), verInv = () => can("invVer"), verPres = () => can("presupuestos");
 // Proyectos en producción: confirmados o pre-confirmados (o con trabajo ya hecho); el resto solo se ve en Cartera y Planificación
@@ -423,6 +425,7 @@ async function route() {
   if (h[0] === "usuarios") return vUsuarios();
   if (h[0] === "cartera") return vCartera(ctx());
   if (h[0] === "melamina") return vMelamina(ctx());
+  if (h[0] === "historial") return vHistorial(ctx());
   if (h[0] === "inventario") return vInventario(ctx(), h[1] || "lista");
   if (h[0] === "inv") return vInventario(ctx(), h[1] || "lista", h[2], h[3]);
   if (h[0] === "presupuestos") return vPresupuestos(ctx());
@@ -435,7 +438,7 @@ async function route() {
   return vProyectos();
 }
 window.addEventListener("hashchange", route);
-iniciaCabecera({ S, sb, esc, toast, puede, perfilTxt: () => PERFIL_TXT[miPerfil()] || "", verHerr, verInv, verPres, verCartera, verTv: () => ver("plan"), rerender: () => route() });
+iniciaCabecera({ S, sb, esc, toast, puede, perfilTxt: () => PERFIL_TXT[miPerfil()] || "", verHerr, verInv, verPres, verCartera, verHist: () => can("historial"), verTv: () => ver("plan"), rerender: () => route() });
 
 async function arrancar(session) {
   S.user = session?.user || null;

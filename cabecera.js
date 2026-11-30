@@ -81,6 +81,7 @@ const herrs = () => [
   api?.verCartera?.() && ["#/cartera", "◫ Cartera"],
   api?.verPres?.() && ["#/presupuestos", "€ Presupuestador"],
   api?.verHerr?.() && ["#/melamina", "▦ Calculadora de paneles"],
+  api?.verHist?.() && ["#/historial", "◷ Historial de producción"],
   api?.verTv?.() && ["#/tv", "▭ Pantalla de taller (TV)"],
   api?.puede?.("superadmin") && ["#/usuarios", "◎ Usuarios"],
 ].filter(Boolean);
