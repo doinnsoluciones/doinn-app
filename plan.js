@@ -175,10 +175,10 @@ export async function vPlan(ctx, modo, ini, opt = {}) {
   const fronts = S.operarios.filter(o => o.grupo === "Fronts" && o.activo !== false).sort((a, b) => a.nombre.localeCompare(b.nombre));
   const neon = neonOn();
   // Permisos de marcado en Personal
-  // Permisos de marcado: superadmin todo · Front/encargado/TL producción en taller, externos y subcontratas · cada uno sus vacaciones y bajas
+  // Permisos de marcado: superadmin todo · Front/encargado/TL producción en taller, externos y subcontratas · cada Front su propia fila completa · cada uno sus vacaciones y bajas
   const yo = S.perfil && S.perfil.operario_id, gestor = ctx.can("marcarProd"), propio = ctx.can("escaner");
   const PROD_G = ["Vehículos", "Taller", "Externos", "Subcontratas"], COD_P = [...COD_PROD, "FO", "ND"];
-  const codigosFila = o => superA ? [...COD_PROD, ...COD_OTROS] : [...(gestor && PROD_G.includes(o.grupo) ? COD_P : []), ...(propio && yo && o.id === yo ? COD_AUSENCIA : [])];
+  const codigosFila = o => superA ? [...COD_PROD, ...COD_OTROS] : [...(gestor && PROD_G.includes(o.grupo) ? COD_P : []), ...(propio && yo && o.id === yo ? (o.grupo === "Fronts" ? [...(gestor && PROD_G.includes(o.grupo) ? [] : COD_P), ...COD_AUSENCIA] : COD_AUSENCIA) : [])];
   const puedeFila = o => codigosFila(o).length > 0;
   const misCodigos = ids => { const ls = ids.map(id => codigosFila(S.operarios.find(o => o.id === id) || {})); return [...COD_PROD, ...COD_OTROS].filter(c => ls.every(l => l.includes(c))); };
   const marca = !tv && modo === "personal" && (superA || gestor || (propio && !!yo));
@@ -692,12 +692,24 @@ export async function vEquipo(ctx, p, cont) {
     }
     return [...M].map(([k, ds]) => `${k} ${ds.length > 1 ? fdc(ds[0]) + "–" + fdc(ds[ds.length - 1]) : fdc(ds[0])}`);
   };
+  // Lo marcado en Recursos con este proyecto (casillas pintadas), agrupado en tramos seguidos por persona y tipo
+  const tramos = [];
+  D.jor.filter(j => j.proyecto_id === p.id && normCod(j.codigo)).sort((a, b) => a.operario_id - b.operario_id || a.codigo.localeCompare(b.codigo) || a.fecha.localeCompare(b.fecha)).forEach(j => {
+    const c = normCod(j.codigo), t = tramos[tramos.length - 1];
+    if (t && t.o === j.operario_id && t.c === c && suma(t.b, 1) === j.fecha) { t.b = j.fecha; t.d.push(j.fecha); }
+    else tramos.push({ o: j.operario_id, c, a: j.fecha, b: j.fecha, d: [j.fecha], por: j.autor });
+  });
+  const nRec = new Set([...mias.map(a => a.operario_id), ...tramos.map(t => t.o)]).size;
   const f0 = fechasDe("Montaje");
   cont.innerHTML = `${!confirmado(p) ? `<div class="card avisos">Proyecto <b>${esc(estadoCom(p))}</b>: lo que asignes aquí aparece como <b>previsión</b> en Planificación hasta que se confirme.</div>` : ""}
-  <div class="card"><h2>Recursos asignados <small class="code">${mias.length}</small></h2>
+  <div class="card"><h2>Recursos asignados <small class="code">${nRec}</small></h2>
     ${mias.map(a => { const c = choque(a); return `<div class="crow"><div><b>${esc(opN(a.operario_id))}</b> <span class="pill" style="background:${COL[a.fase]}22;color:var(--ink)">${esc(a.fase)}</span>
       <div class="code">${a.fecha_inicio ? fd(a.fecha_inicio) : "—"}${a.fecha_fin && a.fecha_fin !== a.fecha_inicio ? " → " + fd(a.fecha_fin) : ""}${a.creado_por ? ` · por ${esc(a.creado_por)}` : ""}${c.length ? `<div class="choq">⚠ ${esc(c.join(" · "))}</div>` : ""}</div></div>
-      ${edita ? `<button class="link" data-qdel="${a.id}">Quitar</button>` : ""}</div>`; }).join("") || `<div class="code">Nadie asignado todavía.</div>`}
+      ${edita ? `<button class="link" data-qdel="${a.id}">Quitar</button>` : ""}</div>`; }).join("")}
+    ${tramos.map((t, i) => `<div class="crow"><div><b>${esc(opN(t.o))}</b> <span class="pill" style="background:${COD[t.c][1]}22;color:var(--ink)">${esc(COD[t.c][0])}</span>
+      <div class="code">${fd(t.a)}${t.b !== t.a ? " → " + fd(t.b) : ""} · marcado en Recursos${t.por ? ` por ${esc(t.por)}` : ""}</div></div>
+      ${edita ? `<button class="link" data-jdel="${i}">Quitar</button>` : ""}</div>`).join("")}
+    ${!mias.length && !tramos.length ? `<div class="code">Nadie asignado todavía.</div>` : ""}
   </div>
   ${edita ? `<form id="fa" class="card frm"><h2>+ Asignar persona o vehículo</h2>
     <div class="two"><label>Persona o vehículo<select id="q_op">${taller.map(o => `<option value="${o.id}">${esc(o.nombre)}${o.grupo === "Vehículos" ? " (vehículo)" : o.subgrupo === "Montaje" ? " (montaje)" : o.grupo === "Externos" ? " (externo)" : o.grupo === "Subcontratas" ? ` (subcontrata${o.puesto ? " · " + esc(o.puesto) : ""})` : ""}</option>`).join("")}</select></label>
@@ -721,5 +733,10 @@ export async function vEquipo(ctx, p, cont) {
       toast("Asignación guardada"); vEquipo(ctx, p, cont);
     };
   }
+  cont.querySelectorAll("[data-jdel]").forEach(b => b.onclick = async () => {
+    const t = tramos[+b.dataset.jdel]; if (!confirm(`¿Quitar a ${opN(t.o)} de este proyecto (${t.d.length} día${t.d.length > 1 ? "s" : ""} marcados en Recursos)?`)) return;
+    const { error } = await sb.from("jornadas").delete().eq("operario_id", t.o).eq("proyecto_id", p.id).in("fecha", t.d);
+    if (error) toast(/row-level|policy/i.test(error.message) ? "No tienes permiso para quitar esos días." : error.message); vEquipo(ctx, p, cont);
+  });
   cont.querySelectorAll("[data-qdel]").forEach(b => b.onclick = async () => { if (!confirm("¿Quitar esta asignación?")) return; await sb.from("asignaciones").delete().eq("id", +b.dataset.qdel); vEquipo(ctx, p, cont); });
 }
