@@ -408,6 +408,20 @@ function vProximamente(t) {
 }
 
 // ---------- router ----------
+// ---------- Ver como… (solo SuperAdmin): muestra la app con los permisos de otro perfil ----------
+// Es solo de visualización: lo que se guarde se guarda con los permisos reales (SuperAdmin) en la base de datos.
+function aplicaVerComo(k) {
+  const real = S.perfilReal;
+  if (!real || real.rol !== "superadmin" || !k || k === "superadmin" || !DERIVA[k]) { S.verComo = null; S.perfil = real; sessionStorage.removeItem("doinn_vercomo"); }
+  else { S.verComo = k; S.perfil = { ...real, ...deriva(k), aprobado: true }; sessionStorage.setItem("doinn_vercomo", k); }
+  let b = document.getElementById("vcban");
+  if (!S.verComo) { if (b) b.remove(); return; }
+  if (!b) { b = document.createElement("div"); b.id = "vcban"; document.body.appendChild(b); }
+  b.style.cssText = "position:fixed;left:50%;transform:translateX(-50%);bottom:calc(10px + env(safe-area-inset-bottom,0px));z-index:80;background:#E9BA4B;color:#131E29;border-radius:12px;padding:8px 12px;font-size:13px;box-shadow:0 6px 18px rgba(19,30,41,.3);display:flex;gap:10px;align-items:center;max-width:calc(100vw - 20px)";
+  b.innerHTML = `<span>👁 Viendo como <b>${esc(PERFIL_TXT[S.verComo] || S.verComo)}</b> · lo que guardes se guarda como SuperAdmin</span><button class="btn sm" id="vcx" style="background:#131E29;color:#fff;border:0">Volver</button>`;
+  b.querySelector("#vcx").onclick = () => verComo(null);
+}
+function verComo(k) { aplicaVerComo(k); pintaUsuario(); S.dirty = true; route(); }
 async function route() {
   if (!S.user) return;
   pintaNav(null);
@@ -440,14 +454,16 @@ async function route() {
   return vProyectos();
 }
 window.addEventListener("hashchange", route);
-iniciaCabecera({ S, sb, esc, toast, puede, perfilTxt: () => PERFIL_TXT[miPerfil()] || "", verHerr, verInv, verPres, verCartera, verHist: () => can("historial"), verTv: () => ver("plan"), rerender: () => route() });
+iniciaCabecera({ S, sb, esc, toast, puede, perfilTxt: () => PERFIL_TXT[miPerfil()] || "", verHerr, verInv, verPres, verCartera, verHist: () => can("historial"), verTv: () => ver("plan"), rerender: () => route(),
+  verComo: { real: () => !!(S.perfilReal && S.perfilReal.rol === "superadmin"), actual: () => S.verComo || "superadmin", opciones: PERFILES.map(([k, l]) => [k, l]), set: k => verComo(k) } });
 
 async function arrancar(session) {
   S.user = session?.user || null;
   if (!S.user) return vLogin();
   document.body.classList.remove("noauth");
   const { data: perfil } = await sb.from("perfiles").select("*").eq("user_id", S.user.id).maybeSingle();
-  S.perfil = perfil;
+  S.perfil = perfil; S.perfilReal = perfil;
+  aplicaVerComo(sessionStorage.getItem("doinn_vercomo"));
   pintaUsuario();
   if (!perfil || !perfil.aprobado) return vPendiente();
   try { await cargar(); } catch (e) { $app.innerHTML = `<div class="empty">Error cargando datos: ${esc(e.message)}</div>`; return; }
