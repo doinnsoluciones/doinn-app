@@ -199,7 +199,7 @@ export async function vMuelle(ctx, ini, abierto) {
   const form = x => {
     x = x || { fecha_prevista: hoyS, estado: "Pendiente" };
     panel.innerHTML = `<form class="card frm mu-pf" id="mu_f"><h2>${x.id ? "Editar pedido de material" : "Nuevo pedido de material"}</h2>
-      <div class="two"><label>Proveedor<input id="pf_pv" required value="${esc(x.proveedor || "")}" placeholder="Ej. ONESTA"></label><label>Material<input id="pf_m" required value="${esc(x.material || "")}" placeholder="Ej. TABLERO DM 19 MM"></label></div>
+      <div class="two"><label>Proveedor<input id="pf_pv" required value="${esc(x.proveedor || "")}" placeholder="Ej. GABARRÓ"></label><label>Material<input id="pf_m" required value="${esc(x.material || "")}" placeholder="Ej. TABLERO DM 19 MM"></label></div>
       <div class="three"><label>Cantidad<input id="pf_c" value="${esc(x.cantidad || "")}" placeholder="Ej. 40 tableros"></label><label>Llega el<input id="pf_f" type="date" required value="${x.fecha_prevista || hoyS}"></label><label>Hora o franja<input id="pf_h" value="${esc(x.hora || "")}" placeholder="Ej. 09:00 o mañana"></label></div>
       <div class="two"><label>Proyecto<select id="pf_p"><option value="">Stock / general</option>${proys.map(p => `<option value="${p.id}" ${p.id === x.proyecto_id ? "selected" : ""}>${esc(p.codigo || "")} · ${esc(p.nombre)}</option>`).join("")}</select></label><label>Nº de pedido o albarán<input id="pf_r" value="${esc(x.referencia || "")}"></label></div>
       <label>Notas para logística<input id="pf_n" value="${esc(x.notas || "")}" placeholder="Ej. viene en tráiler, hace falta carretilla"></label>
