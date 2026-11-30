@@ -414,12 +414,7 @@ function aplicaVerComo(k) {
   const real = S.perfilReal;
   if (!real || real.rol !== "superadmin" || !k || k === "superadmin" || !DERIVA[k]) { S.verComo = null; S.perfil = real; sessionStorage.removeItem("doinn_vercomo"); }
   else { S.verComo = k; S.perfil = { ...real, ...deriva(k), aprobado: true }; sessionStorage.setItem("doinn_vercomo", k); }
-  let b = document.getElementById("vcban");
-  if (!S.verComo) { if (b) b.remove(); return; }
-  if (!b) { b = document.createElement("div"); b.id = "vcban"; document.body.appendChild(b); }
-  b.style.cssText = "position:fixed;left:50%;transform:translateX(-50%);bottom:calc(10px + env(safe-area-inset-bottom,0px));z-index:80;background:#E9BA4B;color:#131E29;border-radius:12px;padding:8px 12px;font-size:13px;box-shadow:0 6px 18px rgba(19,30,41,.3);display:flex;gap:10px;align-items:center;max-width:calc(100vw - 20px)";
-  b.innerHTML = `<span>👁 Viendo como <b>${esc(PERFIL_TXT[S.verComo] || S.verComo)}</b> · lo que guardes se guarda como SuperAdmin</span><button class="btn sm" id="vcx" style="background:#131E29;color:#fff;border:0">Volver</button>`;
-  b.querySelector("#vcx").onclick = () => verComo(null);
+  // El aviso «Viendo como…» lo pinta la cabecera (pintaUsuario), junto al nombre: así no tapa el menú inferior
 }
 function verComo(k) { aplicaVerComo(k); pintaUsuario(); S.dirty = true; route(); }
 async function route() {
