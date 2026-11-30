@@ -130,6 +130,7 @@ function menu() {
     ${nav ? `<div class="m-x m-nav"><a class="hd-ar" href="${nav.prev}">${ic.ant}</a><span>${nav.label}</span><a class="hd-ar" href="${nav.next}">${ic.sig}</a><a class="hd-hoy" href="${nav.hoy}">Hoy</a></div>` : ""}
     ${S.perfil ? `<div class="m-x m-user"><div><b>${esc(nom)}</b> <i class="rol">${esc((api?.perfilTxt?.()) || ROL_TXT[S.perfil.rol] || S.perfil.rol)}</i><div class="code">${esc(S.user.email || "")}</div></div>
       <div class="m-acts"><button class="m-btn" data-a="perfil">${ic.perfil} Mi perfil</button><button class="m-btn" data-a="salir">${ic.salir} Cerrar sesión</button></div></div>` : ""}
+    ${api?.verComo?.real?.() ? `<div class="m-x"><div class="code">👁 Ver la app como…</div><select data-a="vercomo" style="width:100%;height:36px;border:1px solid var(--line);border-radius:10px;padding:0 8px;font:inherit;background:var(--card);color:var(--ink);margin-top:4px">${api.verComo.opciones.map(([k, l]) => `<option value="${k}" ${k === api.verComo.actual() ? "selected" : ""}>${esc(k === "superadmin" ? "SuperAdmin (yo)" : l)}</option>`).join("")}</select></div>` : ""}
     ${S.perfil && herrs().length ? `<div class="m-x m-herr"><div class="code">Más</div>${herrs().map(([h, t]) => `<a class="m-btn" href="${h}">${t}</a>`).join("")}</div>` : ""}
     <div class="m-opts">
     <label class="m-row"><span>Tema oscuro</span><input type="checkbox" class="sw" data-a="tema" ${temaActual() === "oscuro" ? "checked" : ""}></label>
@@ -148,6 +149,7 @@ function menu() {
     const nz = Math.min(ZOOM_TXT.length - 1, Math.max(0, z + (b.dataset.a === "z+" ? 1 : -1)));
     S.zoom = nz; ls.set("doinn_plan_zoom", nz); cierra(); api.rerender();
   });
+  const vc = m.querySelector('[data-a="vercomo"]'); if (vc) vc.onchange = () => { cierra(); api.verComo.set(vc.value); };
   const bp = m.querySelector('[data-a="perfil"]'); if (bp) bp.onclick = () => { cierra(); miPerfil(); };
   const bs = m.querySelector('[data-a="salir"]'); if (bs) bs.onclick = salir;
 }
