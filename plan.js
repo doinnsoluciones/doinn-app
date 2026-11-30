@@ -60,8 +60,9 @@ async function cargaPlan(sb) {
   ]);
   for (const r of [a, au, f]) if (r.error) throw r.error;
   const jor = j.error ? [] : j.data;
-  // Ausencias privadas («Solo mi responsable»): en jornadas figuran como ND; si tengo permiso, veo el motivo real
-  try {
+  // Ausencias privadas («Solo mi responsable»): en jornadas figuran como ND; si tengo permiso, veo el motivo real.
+  // En «Ver como…» (SuperAdmin simulando otro perfil) no se muestran: así se ve lo mismo que vería ese perfil.
+  if (!sessionStorage.getItem("doinn_vercomo")) try {
     const pr = await sb.from("jornadas_privadas").select("operario_id,fecha,codigo");
     if (!pr.error && pr.data && pr.data.length) {
       const M = new Map(pr.data.map(x => [x.operario_id + "|" + x.fecha, x.codigo]));
