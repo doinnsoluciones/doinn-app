@@ -33,7 +33,7 @@ function toast(m) { const t = document.getElementById("toast"); t.textContent = 
 const PERFILES = [
   ["superadmin", "SuperAdmin", "Control total: usuarios, borrar proyectos, cualquier marca"],
   ["front", "Front", "Crea y edita proyectos, equipo, retorno, extras de carga, cartera y presupuestos"],
-  ["ot", "Oficina técnica", "Coordinación, despiece, documentación y fases"],
+  ["ot", "Oficina técnica", "Coordinación, despiece, documentación y fases; crea proyectos y marca fabricación escaneando"],
   ["encargado", "Encargado de taller", "Fabricación, carga, inventario y producción del personal de taller"],
   ["team_leader", "Team leader", "Mismos permisos que el encargado"],
   ["logistica", "Logística", "Carga (escanear, camiones, ubicación) e inventario"],
@@ -49,8 +49,8 @@ const perfilDe = x => x ? x.perfil || ({ superadmin: "superadmin", admin: "front
 const miPerfil = () => S.perfil && S.perfil.aprobado ? perfilDe(S.perfil) : null;
 // Qué puede hacer cada perfil (el superadmin lo puede todo). "*" = todos menos lectura; "-op" = todos menos operario
 const CAP = {
-  proyEditar: ["front"], proyBorrar: [], coord: ["front", "ot"], despiece: ["ot"],
-  fabricar: ["encargado", "team_leader", "operario"], fabDeshacer: ["encargado", "team_leader"],
+  proyEditar: ["front"], proyCrear: ["front", "ot"], proyBorrar: [], coord: ["front", "ot"], despiece: ["ot"],
+  fabricar: ["encargado", "team_leader", "operario"], fabEscaner: ["encargado", "team_leader", "operario", "ot"], fabDeshacer: ["encargado", "team_leader"],
   cargar: ["encargado", "team_leader", "logistica"], cargaExtras: ["front"], retorno: ["front"], equipo: ["front"],
   incidencias: "*", escaner: "*", marcarProd: ["front", "encargado", "team_leader"],
   panel: "-op", invVer: "-op", invEditar: ["front", "ot", "encargado", "team_leader", "logistica", "administracion"], invForzar: ["front", "encargado", "team_leader"],
@@ -225,7 +225,7 @@ function vProyectos() {
   $app.innerHTML = `
   <p class="hint">Ordenados por fecha de carga (los que aún no la tienen, por código). Pulsa uno para ver su ficha, sus elementos y la carga.</p>
   <div class="search fija"><input id="q" placeholder="Buscar por código, proyecto, cliente o Front…" value="${esc(S.q)}">
-  ${can("proyEditar") ? `<button class="btn lime" id="nuevo">+ Nuevo</button>` : ""}</div>
+  ${can("proyCrear") ? `<button class="btn lime" id="nuevo">+ Nuevo</button>` : ""}</div>
   <div class="row" style="gap:14px">${S.verArch ? "" : `<button class="link" id="vc">${S.verCerrados ? "Ocultar" : "Ver"} proyectos terminados (${nCerr}) ▾</button>`}
   ${nArch || S.verArch ? `<button class="link" id="va">${S.verArch ? "‹ Volver a los proyectos activos" : `Ver archivados (${nArch})`}</button>` : ""}</div>
   ${S.verArch ? "" : sinCargar() + incidenciasParaMi()}
@@ -473,7 +473,7 @@ async function route() {
   document.querySelectorAll("#tabs a").forEach(a => a.hidden = !ver(a.dataset.t));
   const pag = h[0] === "p" ? (h[2] && ["editar", "desp", "el"].includes(h[2]) ? (h[2] === "editar" ? "ficha" : h[2] === "desp" ? "despiece" : "elementos") : null) : (h[0] === "tv" ? "plan" : h[0] || "proyectos");
   if (pag && pag !== "usuarios" && pag !== "nuevo" && !ver(pag)) { const pri = TODAS.find(x => ver(x) && ["proyectos", "plan", "escanear", "muelle", "panel"].includes(x)); if (pri && pri !== pag) { toast(`Tu perfil no tiene acceso a «${NOM_PAG[pag] || pag}».`); location.hash = pri === "proyectos" ? "#/" : "#/" + pri; return; } $app.innerHTML = `<div class="empty">No tienes acceso a esta página.</div>`; return; }
-  if (h[0] === "nuevo") return can("proyEditar") ? vFicha(ctx(), null) : vProyectos();
+  if (h[0] === "nuevo") return can("proyCrear") ? vFicha(ctx(), null) : vProyectos();
   if (h[0] === "p" && h[2] === "editar") { const p = S.proyectos.find(x => x.id === +h[1]); return p && can("proyEditar") ? vFicha(ctx(), p) : vProyecto(h[1]); }
   if (h[0] === "p" && h[2] === "desp") { const p = S.proyectos.find(x => x.id === +h[1]); return p ? vElementoForm(ctx(), p, h[3]) : vProyectos(); }
   if (h[0] === "p" && h[2] === "el") { const p = S.proyectos.find(x => x.id === +h[1]); S.dirty = true; return p ? vElemento(ctx(), p, h[3]) : vProyectos(); }
