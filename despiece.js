@@ -59,7 +59,7 @@ async function leer(sb, pid) {
   const [e, s, z] = await Promise.all([
     sb.from("elementos").select("*").eq("proyecto_id", pid).order("num_item"),
     sb.from("subelementos").select("*").eq("proyecto_id", pid).order("num_sub"),
-    sb.from("piezas").select("id,elemento_id,num_pieza,fabricada,cargada").eq("proyecto_id", pid),
+    sb.from("piezas").select("id,elemento_id,num_pieza,fabricada,cargada,operario_fab").eq("proyecto_id", pid),
   ]);
   for (const r of [e, s, z]) if (r.error) throw r.error;
   return { els: e.data.sort(ordenEl), subs: s.data, pz: z.data };
@@ -264,9 +264,13 @@ async function guardar(ctx, p, d, x, subs, nuevo, revOrig = null) {
   }
   // unidades con QR (P1…Pn)
   const pz = d.pz.filter(z => z.elemento_id === el.id);
+  // Al bajar la cantidad se borran las unidades sobrantes. Se conservan solo las ya cargadas o fabricadas en taller
+  // (las de Almacén se marcan «fabricadas» solas al crearlas y no cuentan como trabajo hecho).
   const sobran = pz.filter(z => z.num_pieza > el.cantidad);
-  if (sobran.some(z => z.fabricada || z.cargada)) toast("Hay unidades fabricadas por encima de la nueva cantidad: no se han borrado.");
-  else if (sobran.length) await sb.from("piezas").delete().in("id", sobran.map(z => z.id));
+  const conserva = sobran.filter(z => z.cargada || (z.fabricada && z.operario_fab !== "Almacén"));
+  const borra = sobran.filter(z => !conserva.includes(z));
+  if (borra.length) await sb.from("piezas").delete().in("id", borra.map(z => z.id));
+  if (conserva.length) toast(`${conserva.length} unidad${conserva.length > 1 ? "es" : ""} por encima de la nueva cantidad ya fabricada${conserva.length > 1 ? "s" : ""} o cargada${conserva.length > 1 ? "s" : ""}: no se ha${conserva.length > 1 ? "n" : ""} borrado. Revísalo en Elementos.`);
   const nuevas = [];
   for (let i = 1; i <= el.cantidad; i++) if (!pz.some(z => z.num_pieza === i)) nuevas.push({ elemento_id: el.id, proyecto_id: p.id, num_pieza: i, total_piezas: el.cantidad, referencia: `${ref}-P${i}`, desc_pieza: el.elemento, taller: el.taller === "Cerrajería" ? "Calderería" : "Carpintería", pasa_pintura: el.pasa_pintura });
   if (almEl) nuevas.forEach(z => Object.assign(z, { fabricada: true, fecha_fab: new Date().toISOString(), operario_fab: "Almacén" }));
