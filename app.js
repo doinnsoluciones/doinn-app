@@ -351,9 +351,53 @@ function fichaLectura(p) {
   <button class="btn ${p.archivado ? "lime" : "ghost"} wide" id="barch" style="margin-top:8px">${p.archivado ? "Desarchivar proyecto" : "🗄 Archivar proyecto"}</button>
   ${p.archivado ? `<p class="hint" style="text-align:center">Archivado${p.archivado_por ? " por " + esc(p.archivado_por) : ""}${p.fecha_archivado ? " el " + new Date(p.fecha_archivado).toLocaleDateString("es-ES") : ""}</p>` : ""}` : ""}`;
 }
+// ---------- Conexiones (historial de uso; se guardan 90 días, solo SuperAdmin ve las de todos) ----------
+// Una línea por cada vez que se abre la app; mientras está abierta y a la vista, «última actividad» se actualiza cada 5 min.
+// Si vuelve tras más de 30 min sin usarla, cuenta como conexión nueva.
+function registraConexion() {
+  if (S.conex) return;
+  const disp = /iPad|Tablet/i.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1) ? "Tableta" : /Mobi|Android|iPhone/i.test(navigator.userAgent) ? "Móvil" : "Ordenador";
+  const nueva = () => { const id = crypto.randomUUID(); S.conex = { id, t: Date.now() }; sb.from("conexiones").insert({ id, dispositivo: disp }).then(() => { }, () => { }); };
+  const latido = () => {
+    if (document.visibilityState !== "visible" || !S.user) return;
+    if (Date.now() - S.conex.t > 30 * 60e3) return nueva();
+    S.conex.t = Date.now();
+    sb.from("conexiones").update({ ultima: new Date().toISOString() }).eq("id", S.conex.id).then(() => { }, () => { });
+  };
+  nueva();
+  setInterval(latido, 5 * 60e3);
+  document.addEventListener("visibilitychange", latido);
+}
+const haceTxt = ts => {
+  if (!ts) return "Nunca";
+  const d = new Date(ts), m = Math.round((Date.now() - d) / 60e3);
+  if (m < 2) return "Ahora";
+  if (m < 60) return `Hace ${m} min`;
+  const hh = d.toLocaleTimeString("es-ES", { hour: "2-digit", minute: "2-digit" });
+  const dias = Math.floor((new Date().setHours(0, 0, 0, 0) - new Date(d).setHours(0, 0, 0, 0)) / 864e5);
+  if (dias === 0) return `Hoy ${hh}`;
+  if (dias === 1) return `Ayer ${hh}`;
+  if (dias < 7) return `Hace ${dias} días`;
+  return d.toLocaleDateString("es-ES", { day: "numeric", month: "short", year: dias > 300 ? "numeric" : undefined });
+};
+async function historialConexiones(uid, nombre) {
+  const { data, error } = await sb.from("conexiones").select("inicio,ultima,dispositivo").eq("user_id", uid).order("inicio", { ascending: false }).limit(60);
+  const m = document.createElement("div"); m.className = "modal";
+  const f = ts => new Date(ts).toLocaleString("es-ES", { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+  const dur = (a, b) => { const min = Math.round((new Date(b) - new Date(a)) / 60e3); return min < 5 ? "" : min < 60 ? `${min} min` : `${Math.floor(min / 60)} h ${min % 60} min`; };
+  m.innerHTML = `<div class="card mbox"><h2>Conexiones · ${esc(nombre)}</h2><p class="hint">Últimos 90 días (máximo 60). Cada línea es una vez que abrió la app.</p>
+    <div style="max-height:60vh;overflow:auto">${error ? `<div class="empty">${esc(error.message)}</div>` : (data || []).length ? data.map(x => `<div class="crow"><div><b>${esc(f(x.inicio))}</b><div class="code">${esc(x.dispositivo || "")}${dur(x.inicio, x.ultima) ? " · activo " + dur(x.inicio, x.ultima) : ""}</div></div></div>`).join("") : `<div class="empty">Sin conexiones registradas.</div>`}</div>
+    <div class="row" style="justify-content:flex-end;margin-top:10px"><button class="btn ghost" id="hcx">Cerrar</button></div></div>`;
+  document.body.appendChild(m);
+  const cerrar = () => m.remove();
+  m.querySelector("#hcx").onclick = cerrar; m.onclick = e => { if (e.target === m) cerrar(); };
+}
+
 async function vUsuarios() {
   if (!can("usuarios")) { $app.innerHTML = `<div class="empty">Solo el SuperAdmin gestiona usuarios.</div>`; return; }
-  const [u, inv] = await Promise.all([sb.from("perfiles").select("*").order("email"), sb.from("invitaciones").select("*").is("usada", null).order("creada")]);
+  const [u, inv, cx] = await Promise.all([sb.from("perfiles").select("*").order("email"), sb.from("invitaciones").select("*").is("usada", null).order("creada"), sb.rpc("resumen_conexiones")]);
+  const CX = new Map(((cx && cx.data) || []).map(r => [r.user_id, r]));
+  const ultTxt = id => { const r = CX.get(id); return `<button class="link" data-hist="${id}" title="Ver historial de conexiones">🕘 ${r ? `${esc(haceTxt(r.ultima))}${r.dispositivo && r.dispositivo !== "Inicio de sesión" ? " · " + esc(r.dispositivo) : ""}${r.sesiones_30d ? ` · ${r.sesiones_30d} en 30 días` : ""}` : "Sin conexiones"}</button>`; };
   if (u.error || inv.error) { $app.innerHTML = `<div class="empty">${esc((u.error || inv.error).message)}</div>`; return; }
   const optPf = pf => PERFILES.map(([k, l]) => `<option value="${k}" ${k === pf ? "selected" : ""}>${l}</option>`).join("");
   const desc = pf => (PERFILES.find(x => x[0] === pf) || [])[2] || "";
@@ -377,7 +421,7 @@ async function vUsuarios() {
     <button class="btn lime wide">Guardar invitación y preparar correo</button></form>
   ${inv.data.length ? `<div class="card"><h2>Invitaciones pendientes <small class="code">${inv.data.length}</small></h2>${inv.data.map(x => `<div class="crow"><div><b>${esc(x.email)}</b> <span class="pill">${esc(PERFIL_TXT[perfilDe(x)] || "")}</span><div class="code">${esc(x.nombre || "")}${x.operario_id ? " · ficha: " + esc(opNomU(x.operario_id) || "") : ""} · aún no ha creado su cuenta</div></div><div class="row" style="gap:10px"><button class="link" data-icor="${esc(x.email)}">✉ Enviar correo</button><button class="link" data-idel="${esc(x.email)}">Anular</button></div></div>`).join("")}</div>` : ""}
   <h2 style="margin-top:18px">Con acceso <small class="code">${u.data.length}</small></h2>
-  ${lista.map(x => { const pf = perfilDe(x); return `<div class="card u" data-id="${x.user_id}"><div class="crow" style="border:0;padding:0"><div><b>${esc(x.nombre || x.email)}</b> <span class="pill">${esc(PERFIL_TXT[pf] || pf)}</span><div class="code">${esc(x.email)} · ${x.aprobado ? "Activo" : "Sin acceso"}${x.operario_id ? " · ficha: " + esc(opNomU(x.operario_id) || "") : " · sin ficha vinculada"}</div></div>
+  ${lista.map(x => { const pf = perfilDe(x); return `<div class="card u" data-id="${x.user_id}"><div class="crow" style="border:0;padding:0"><div><b>${esc(x.nombre || x.email)}</b> <span class="pill">${esc(PERFIL_TXT[pf] || pf)}</span><div class="code">${esc(x.email)} · ${x.aprobado ? "Activo" : "Sin acceso"}${x.operario_id ? " · ficha: " + esc(opNomU(x.operario_id) || "") : " · sin ficha vinculada"}</div><div class="code" style="margin-top:2px">Última conexión: ${ultTxt(x.user_id)}</div></div>
     ${x.user_id === yo ? `<span class="pill">Tú</span>` : `<button class="btn sm ${x.aprobado ? "ghost" : "lime"}" data-acc>${x.aprobado ? "Quitar acceso" : "Dar acceso"}</button>`}</div>
     ${x.user_id === yo ? "" : `<div class="two frm" style="margin-top:8px"><label>Perfil<select data-pf>${optPf(pf)}</select></label><label>Su ficha en planificación${selOp("data-op", x.operario_id)}</label></div>
     <div class="code">${desc(pf)}</div>`}</div>`; }).join("")}`;
@@ -393,6 +437,7 @@ async function vUsuarios() {
     if (error) return toast(error.message);
     toast("Invitación guardada. Se abre tu correo para enviársela."); correoInvitacion(row); vUsuarios();
   };
+  $app.querySelectorAll("[data-hist]").forEach(b => b.onclick = () => { const x = u.data.find(z => z.user_id === b.dataset.hist); historialConexiones(b.dataset.hist, (x && (x.nombre || x.email)) || ""); });
   $app.querySelectorAll("[data-icor]").forEach(b => b.onclick = () => correoInvitacion(inv.data.find(x => x.email === b.dataset.icor)));
   $app.querySelectorAll("[data-idel]").forEach(b => b.onclick = async () => { await sb.from("invitaciones").delete().eq("email", b.dataset.idel); vUsuarios(); });
   $app.querySelectorAll(".u").forEach(el => {
@@ -461,6 +506,7 @@ async function arrancar(session) {
   aplicaVerComo(sessionStorage.getItem("doinn_vercomo"));
   pintaUsuario();
   if (!perfil || !perfil.aprobado) return vPendiente();
+  registraConexion();
   try { await cargar(); } catch (e) { $app.innerHTML = `<div class="empty">Error cargando datos: ${esc(e.message)}</div>`; return; }
   route();
 }
