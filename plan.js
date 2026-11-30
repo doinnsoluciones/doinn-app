@@ -59,7 +59,16 @@ async function cargaPlan(sb) {
     todas(sb, "jornadas"),
   ]);
   for (const r of [a, au, f]) if (r.error) throw r.error;
-  return { asig: a.data, aus: au.data, fest: f.data.filter(x => x.ambito !== "Comunidad de Madrid"), jor: j.error ? [] : j.data };
+  const jor = j.error ? [] : j.data;
+  // Ausencias privadas («Solo mi responsable»): en jornadas figuran como ND; si tengo permiso, veo el motivo real
+  try {
+    const pr = await sb.from("jornadas_privadas").select("operario_id,fecha,codigo");
+    if (!pr.error && pr.data && pr.data.length) {
+      const M = new Map(pr.data.map(x => [x.operario_id + "|" + x.fecha, x.codigo]));
+      jor.forEach(x => { const c = x.codigo === "ND" && M.get(x.operario_id + "|" + x.fecha); if (c) { x.codigo = c; x.privada = true; } });
+    }
+  } catch { }
+  return { asig: a.data, aus: au.data, fest: f.data.filter(x => x.ambito !== "Comunidad de Madrid"), jor };
 }
 
 function fasesProyecto(p) {
@@ -116,7 +125,7 @@ function motorDias(S, D) {
   const P = new Map(S.proyectos.map(p => [p.id, p]));
   const motor = (o, d) => {
     const j = J.get(o.id + "|" + d);
-    if (j) return { cod: j.codigo, p: P.get(j.proyecto_id), quien: j.autor, cuando: j.actualizado, src: "Marcado a mano", nota: j.nota };
+    if (j) return { cod: j.codigo, p: P.get(j.proyecto_id), quien: j.autor, cuando: j.actualizado, src: j.privada ? "Marcado a mano · 🔒 solo lo ve su responsable" : "Marcado a mano", nota: j.nota };
     const au = D.aus.find(a => a.operario_id === o.id && enR(d, a.desde, a.hasta));
     if (au) return { cod: AUS2COD[au.tipo] || "LIC", quien: au.registrado_por, cuando: au.created_at, src: "Ausencia: " + (au.tipo || "") };
     const as = D.asig.find(a => a.operario_id === o.id && enR(d, a.fecha_inicio, a.fecha_fin) && FASE2COD[a.fase]);
@@ -136,6 +145,8 @@ const ZOOM = [[14, 64], [28, 44], [42, 30], [84, 17]];
 // Qué códigos puede marcar cada rol (el resto, solo SuperAdmin)
 const COD_TRABAJO = [...COD_PROD, "FO"];
 const COD_AUSENCIA = ["VA", "BA"];
+// Ausencias que pueden ser privadas. Por defecto: Baja → solo su responsable; el resto → todos
+const AUS_PRIV = ["VA", "BA", "LIC"], PRIV_DEF = { BA: true };
 const GRUPOS_PER = [["Vehículos", o => o.grupo === "Vehículos"], ["Fronts", o => o.grupo === "Fronts"], ["Oficina técnica", o => o.grupo === "OT"], ["Taller y montaje", o => o.grupo === "Taller"], ["Externos", o => o.grupo === "Externos"], ["Subcontratas", o => o.grupo === "Subcontratas"]];
 
 export async function vPlan(ctx, modo, ini, opt = {}) {
@@ -417,6 +428,7 @@ function activaMarcado(ctx, D, codigos, fin) {
     m.querySelector("#mmq").onclick = async () => {
       const t = objetivo(); const porOp = {}; t.forEach(f => (porOp[f.o] = porOp[f.o] || []).push(f.d));
       let error; for (const [o, d] of Object.entries(porOp)) { const r = await sb.from("jornadas").delete().eq("operario_id", +o).in("fecha", d); if (r.error) error = r.error; }
+      if (!error) await limpiaPriv(t);
       // Días que siguen pintados porque vienen de una asignación (Equipo) o del montaje de su propio proyecto (Fronts):
       // se tapan con «Libre», que se ve como casilla vacía. Las ausencias no se tocan.
       const fuera = new Set(t.map(f => f.o + "|" + f.d));
@@ -426,13 +438,39 @@ function activaMarcado(ctx, D, codigos, fin) {
       const aus = t.some(f => D.aus.some(a => a.operario_id === f.o && enR(f.d, a.desde, a.hasta)));
       cierra(); toast(error ? (/row-level|policy/i.test(error.message) ? "No tienes permiso para quitar alguno de esos días." : "No se pudo quitar: " + error.message) : "Marca quitada" + (aus ? " (las ausencias se quitan en Equipo)" : "")); fin();
     };
+    // Borra el motivo privado de esos días (al cambiar o quitar la marca). Si no hay o no hay permiso, no pasa nada.
+    const limpiaPriv = async t => { const porOp = {}; t.forEach(f => (porOp[f.o] = porOp[f.o] || []).push(f.d)); for (const [o, d] of Object.entries(porOp)) { try { await sb.from("jornadas_privadas").delete().eq("operario_id", +o).in("fecha", d); } catch { } } };
+    // Vacaciones, baja o permiso: ¿quién lo puede ver? (Baja, por defecto, solo su responsable)
+    const preguntaVis = c => new Promise(ok => {
+      const def = !!PRIV_DEF[c];
+      m.innerHTML = `<div class="mm-h"><b>${esc(COD[c][0])} · ${esc(nom)}</b></div>
+        <div class="code" style="margin-bottom:8px">¿Quién puede ver el motivo? Los demás verán «No disponible».</div>
+        <div class="mm-g" style="grid-template-columns:1fr">
+          <button data-v="todos" style="--c:${COD[c][1]}">${def ? "" : "✓ "}👥 Todos</button>
+          <button data-v="resp" style="--c:#131E29">${def ? "✓ " : ""}🔒 Solo mi responsable</button></div>
+        <div class="mm-f"><span></span><button class="link" id="mmx2">Cancelar</button></div>`;
+      m.querySelectorAll("[data-v]").forEach(b => b.onclick = () => ok(b.dataset.v));
+      m.querySelector("#mmx2").onclick = () => ok(null);
+    });
     m.querySelectorAll("[data-c]").forEach(b => b.onclick = async () => {
       const c = b.dataset.c, sp = m.querySelector("#mmp"), pid = sp && sp.value && CON_PROY.includes(c) ? +sp.value : null;
       if (sp) S.ultProy = sp.value;
       const t = objetivo();
-      const { error } = await sb.from("jornadas").upsert(t.map(f => ({ operario_id: f.o, fecha: f.d, codigo: c, proyecto_id: pid, autor, actualizado: new Date().toISOString() })));
+      let priv = false;
+      if (AUS_PRIV.includes(c)) { const v = await preguntaVis(c); if (!v) return cierra(); priv = v === "resp"; }
+      const ahora = new Date().toISOString();
+      let error = null;
+      if (priv) {
+        // Primero el motivo (protegido); después el día como «No disponible»
+        const r = await sb.from("jornadas_privadas").upsert(t.map(f => ({ operario_id: f.o, fecha: f.d, codigo: c, autor, actualizado: ahora })));
+        error = r.error;
+        if (!error) error = (await sb.from("jornadas").upsert(t.map(f => ({ operario_id: f.o, fecha: f.d, codigo: "ND", proyecto_id: null, autor, actualizado: ahora })))).error;
+      } else {
+        error = (await sb.from("jornadas").upsert(t.map(f => ({ operario_id: f.o, fecha: f.d, codigo: c, proyecto_id: pid, autor, actualizado: ahora })))).error;
+        if (!error) await limpiaPriv(t);
+      }
       cierra();
-      toast(error ? (/row-level|policy/i.test(error.message) ? "No tienes permiso para cambiar alguno de esos días." : "No se pudo guardar: " + error.message) : `${COD[c][0]}: ${t.length} día${t.length > 1 ? "s" : ""}`);
+      toast(error ? (/row-level|policy/i.test(error.message) ? "No tienes permiso para cambiar alguno de esos días." : "No se pudo guardar: " + error.message) : `${COD[c][0]}${priv ? " 🔒" : ""}: ${t.length} día${t.length > 1 ? "s" : ""}`);
       fin();
     });
   }
