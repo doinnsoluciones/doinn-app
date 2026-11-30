@@ -7,7 +7,7 @@ const { vElementos, vElemento } = await import("./elementos.js" + V);
 const { vEscanear } = await import("./escanear.js" + V);
 const { vPanel } = await import("./panel.js" + V);
 const { vDespiece, vElementoForm } = await import("./despiece.js" + V);
-const { vCarga, vRetorno, vMuelle } = await import("./carga.js" + V);
+const { vCarga, vRetorno, vMuelle, paletTxt } = await import("./carga.js" + V);
 const { vPlan, vEquipo, vTv } = await import("./plan.js" + V);
 const { vMelamina } = await import("./melamina.js" + V);
 const { vHistorial } = await import("./historial.js" + V);
@@ -337,6 +337,7 @@ function fichaLectura(p) {
     <dt>Vehículos desmontaje</dt><dd>${esc(p.transporte_vuelta || (Array.isArray(p.vehiculos) && p.vehiculos.length ? "" : p.transporte_ida) || "—")}</dd>
     ${!(Array.isArray(p.vehiculos) && p.vehiculos.length) && p.tipo_vehiculo ? `<dt>Vehículo</dt><dd>${esc(p.tipo_vehiculo)}</dd>` : ""}
     <dt>Necesidades</dt><dd>${esc(p.necesidades || "—")}</dd>
+    <dt>Palet máximo</dt><dd>${paletTxt(p) ? esc(paletTxt(p)) : "Sin límite indicado"}</dd>
     <dt>Carpeta</dt><dd>${p.carpeta ? `<a href="${esc(p.carpeta)}" target="_blank" rel="noopener" style="color:var(--lime-d)">Abrir en SharePoint ↗</a>` : "—"}</dd>
   </dl></div>
   <div class="card"><table class="f"><tr><th>Fase</th><th>Fecha</th><th>Hora</th></tr>

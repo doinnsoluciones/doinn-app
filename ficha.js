@@ -39,6 +39,8 @@ function borrador(form, key, avisoEl) {
   return () => lsB.del(key);
 }
 
+// Motivos del límite de palet en destino
+const PM_MOT = [["acceso", "Acceso"], ["maniobra", "Maniobrabilidad"], ["manip", "Manipulación"], ["otras", "Otras"]];
 const FASES = [
   // clave, etiqueta, hay, desde, hasta, hora, transporte
   ["carga", "Carga", "hay_carga", "fecha_carga", "fecha_carga_fin", "hora_carga", null],
@@ -100,6 +102,20 @@ export function vFicha(ctx, p) {
     <label>Ubicación del evento<input id="ubicacion" value="${v("ubicacion")}"></label>
     <label>Necesidades especiales<textarea id="necesidades" rows="3">${v("necesidades")}</textarea></label>
   </div>
+  <div class="card frm">
+    <h2>4 · Palet máximo</h2>
+    <p class="ok-hint">Si en destino hay límite de tamaño o peso para los palets, ponlo aquí: oficina técnica y expediciones lo tendrán en cuenta al despiezar y al cargar.</p>
+    <div class="pm-med">
+      <label>Largo <small>cm</small><input type="number" id="palet_largo" min="0" step="1" inputmode="numeric" value="${v("palet_largo")}"></label>
+      <label>Ancho <small>cm</small><input type="number" id="palet_ancho" min="0" step="1" inputmode="numeric" value="${v("palet_ancho")}"></label>
+      <label>Alto <small>cm</small><input type="number" id="palet_alto" min="0" step="1" inputmode="numeric" value="${v("palet_alto")}"></label>
+      <label>Peso <small>kg</small><input type="number" id="palet_peso" min="0" step="1" inputmode="numeric" value="${v("palet_peso")}"></label>
+    </div>
+    <div class="pm-lbl">Motivo de la limitación</div>
+    <div class="pm-mot">${PM_MOT.map(([k, l]) => `<label class="pm-ck"><input type="checkbox" id="pm_${k}" ${(p.palet_motivo || []).includes(l) ? "checked" : ""}><span>${l}</span></label>`).join("")}
+      <label class="pm-ck pm-all"><input type="checkbox" id="pm_todas" ${PM_MOT.every(([, l]) => (p.palet_motivo || []).includes(l)) ? "checked" : ""}><span>Todas</span></label></div>
+    <label>Detalle <small>puertas, montacargas, pasillos, medios de descarga…</small><textarea id="palet_nota" rows="2" placeholder="Ej. PUERTA DE 2,10 × 1,20 M · MONTACARGAS 1,40 × 2,00 M · SIN TRANSPALETA EN DESTINO">${v("palet_nota")}</textarea></label>
+  </div>
   <div class="acts">
     <button class="btn lime" id="bsave" type="submit">Guardar</button>
     ${!nuevo && ctx.can("proyBorrar") ? `<button class="btn red" id="bdel" type="button">Eliminar</button>` : ""}
@@ -145,6 +161,10 @@ export function vFicha(ctx, p) {
     $("bveh_" + pf).onclick = () => { filaVeh(pf); $(`${pf}_t_${nVeh[pf] - 1}`).focus(); };
   }
   const leeVeh = () => Object.values(VEHF).flatMap(([fase, pf, hay]) => !$(hay).checked ? [] : [...$("vehs_" + pf).children].map(r => { const i = r.dataset.i, t = $(`${pf}_t_${i}`).value, h = $(`${pf}_h_${i}`).value; const pr = $(`${pf}_p_${i}`).value.trim(); return t || pr ? { fase, tipo: t || null, hora: h && h !== "—" ? h : null, proveedor: pr || null } : null; }).filter(Boolean));
+  // «Todas» marca o desmarca los cuatro motivos; marcar los cuatro enciende «Todas»
+  const pmSync = () => { $("pm_todas").checked = PM_MOT.every(([k]) => $("pm_" + k).checked); };
+  PM_MOT.forEach(([k]) => $("pm_" + k).addEventListener("change", pmSync));
+  $("pm_todas").addEventListener("change", e => { if (!e.isTrusted) return; const on = $("pm_todas").checked; PM_MOT.forEach(([k]) => $("pm_" + k).checked = on); });
   const limpiaBorrador = borrador($("ff"), BKEY(nuevo ? null : p), $("borr"));
   // Código propuesto: AAMMDD de la fecha del evento + siguiente número libre de ese día
   let codAuto = nuevo && !p.codigo ? "" : null;
@@ -172,6 +192,7 @@ export function vFicha(ctx, p) {
     if (!MAY($("nombre").value)) return err("nombre", "Falta el nombre del proyecto");
     if (!$("front_id").value) return err("front_id", "Elige el Front del proyecto");
     const front = fronts.find(o => o.id === +$("front_id").value);
+    const num = id => { const x = Math.round(+$(id).value); return x > 0 ? x : null; };
     const row = {
       codigo, nombre: MAY($("nombre").value), cliente: MAY($("cliente").value) || null,
       front_id: front.id, front_nombre: front.nombre, estado: $("estado").value, estado_com: $("estado_com").value,
@@ -180,7 +201,9 @@ export function vFicha(ctx, p) {
       // El transporte de ida/vuelta sale de los vehículos de carga y de desmontaje (sin vehículos se conserva el dato antiguo)
       transporte_ida: vehTxt(leeVeh().filter(x => x.fase === "Carga")) || (leeVeh().length ? null : p.transporte_ida || null),
       transporte_vuelta: vehTxt(leeVeh().filter(x => x.fase === "Desmontaje")) || (leeVeh().length ? null : p.transporte_vuelta || null),
-      necesidades: MAY($("necesidades").value) || null, updated_at: new Date().toISOString(),
+      necesidades: MAY($("necesidades").value) || null,
+      palet_largo: num("palet_largo"), palet_ancho: num("palet_ancho"), palet_alto: num("palet_alto"), palet_peso: num("palet_peso"),
+      palet_motivo: PM_MOT.filter(([k]) => $("pm_" + k).checked).map(([, l]) => l), palet_nota: MAY($("palet_nota").value) || null, updated_at: new Date().toISOString(),
     };
     for (const [k, , hay, d1, d2, h, t] of FASES) {
       const on = $(hay).checked;

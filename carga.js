@@ -19,6 +19,13 @@ async function datos(sb, pid) {
 }
 
 // ---------- pestaña Carga ----------
+// Palet máximo en destino: «120 × 80 × 180 cm · máx. 500 kg · por Acceso, Manipulación · detalle»
+export function paletTxt(p) {
+  const m = [p.palet_largo, p.palet_ancho, p.palet_alto].map(x => x || "—");
+  const med = m.some(x => x !== "—") ? m.join(" × ") + " cm" : "";
+  const t = [med, p.palet_peso ? `máx. ${p.palet_peso} kg` : "", (p.palet_motivo || []).length ? "por " + p.palet_motivo.join(", ").toLowerCase() : "", p.palet_nota || ""].filter(Boolean);
+  return t.length ? t.join(" · ") : "";
+}
 export async function vCarga(ctx, p, cont) {
   const { sb, esc, toast, puede, can, S, fd } = ctx;
   const editaPM = can("cargaExtras");
@@ -31,7 +38,9 @@ export async function vCarga(ctx, p, cont) {
   const famC = d.cargas.filter(c => c.cargado).length;
   const recarga = () => vCarga(ctx, p, cont);
 
+  const pal = paletTxt(p);
   cont.innerHTML = `
+  ${pal ? `<div class="card avisos pm-av"><div>⚠ <b>Palet máximo en destino:</b> ${esc(pal)}</div></div>` : ""}
   <div class="kpis">
     <div class="card k"><span>Elementos cargados</span><b>${elsC}/${d.els.length}</b></div>
     <div class="card k"><span>Listado del Front</span><b>${famC}/${d.cargas.length}</b></div>
