@@ -438,6 +438,17 @@ function activaMarcado(ctx, D, codigos, fin) {
   }
 }
 
+// Lo marcado en Recursos con un proyecto, agrupado en tramos seguidos por persona y tipo
+function tramosRecursos(D, pid) {
+  const tramos = [];
+  D.jor.filter(j => j.proyecto_id === pid && normCod(j.codigo)).sort((a, b) => a.operario_id - b.operario_id || normCod(a.codigo).localeCompare(normCod(b.codigo)) || a.fecha.localeCompare(b.fecha)).forEach(j => {
+    const c = normCod(j.codigo), t = tramos[tramos.length - 1];
+    if (t && t.o === j.operario_id && t.c === c && suma(t.b, 1) === j.fecha) { t.b = j.fecha; t.d.push(j.fecha); }
+    else tramos.push({ o: j.operario_id, c, a: j.fecha, b: j.fecha, d: [j.fecha], por: j.autor });
+  });
+  return tramos;
+}
+
 // Panel lateral del proyecto (desde el Gantt)
 function panelProyecto(ctx, p, D, fin) {
   const { S, esc, puede, fd } = ctx;
@@ -447,7 +458,7 @@ function panelProyecto(ctx, p, D, fin) {
   const els = S.elementos.filter(e => e.proyecto_id === p.id);
   const fab = els.length ? Math.round(100 * els.filter(e => e.estado_fab === "Hecho").length / els.length) : 0;
   const rs = riesgos(p, els.length);
-  const equipo = D.asig.filter(a => a.proyecto_id === p.id).sort((a, b) => FASES.indexOf(a.fase) - FASES.indexOf(b.fase));
+  const equipo = D.asig.filter(a => a.proyecto_id === p.id).sort((a, b) => FASES.indexOf(a.fase) - FASES.indexOf(b.fase)), tramos = tramosRecursos(D, p.id);
   const dur = (a, b) => Math.round((pd(b) - pd(a)) / 864e5) + 1;
   const m = document.createElement("div"); m.className = "drawer-bg";
   m.innerHTML = `<aside class="drawer">
@@ -463,8 +474,10 @@ function panelProyecto(ctx, p, D, fin) {
       <dt>Despiece</dt><dd>${els.length} elementos · ${fab}% fabricado</dd>
     </dl>
     <table class="f">${fasesProyecto(p).map(([f, a, b]) => `<tr><td><i class="dot" style="background:${COL[f]}"></i>${f}</td><td>${fd(a)}${b !== a ? " → " + fd(b) : ""}</td><td>${dur(a, b)} d</td></tr>`).join("")}</table>
-    <h3 style="margin:14px 0 4px;font-size:14px">Equipo <small class="code">${equipo.length}</small></h3>
-    ${equipo.map(a => `<div class="crow"><span>${esc(opN(a.operario_id))}</span><span class="code">${esc(a.fase)} · ${fd(a.fecha_inicio)}${a.fecha_fin && a.fecha_fin !== a.fecha_inicio ? "→" + fd(a.fecha_fin) : ""}</span></div>`).join("") || `<div class="code">Nadie asignado.</div>`}
+    <h3 style="margin:14px 0 4px;font-size:14px">Equipo <small class="code">${new Set([...equipo.map(a => a.operario_id), ...tramos.map(t => t.o)]).size}</small></h3>
+    ${equipo.map(a => `<div class="crow"><span>${esc(opN(a.operario_id))}</span><span class="code">${esc(a.fase)} · ${fd(a.fecha_inicio)}${a.fecha_fin && a.fecha_fin !== a.fecha_inicio ? "→" + fd(a.fecha_fin) : ""}</span></div>`).join("")}
+    ${tramos.map(t => `<div class="crow"><span>${esc(opN(t.o))}</span><span class="code">${esc(COD[t.c][0])} · ${fd(t.a)}${t.b !== t.a ? "→" + fd(t.b) : ""} · Recursos</span></div>`).join("")}
+    ${!equipo.length && !tramos.length ? `<div class="code">Nadie asignado.</div>` : ""}
     <div class="acts" style="margin-top:14px;flex-wrap:wrap">
       <a class="btn lime" href="#/p/${p.id}">Abrir proyecto</a>
       ${ctx.can("proyEditar") ? `<a class="btn ghost" href="#/p/${p.id}/editar">Editar ficha</a>` : ""}${ctx.can("equipo") ? `<a class="btn ghost" href="#/p/${p.id}/equipo">Asignar equipo</a>` : ""}
@@ -693,12 +706,7 @@ export async function vEquipo(ctx, p, cont) {
     return [...M].map(([k, ds]) => `${k} ${ds.length > 1 ? fdc(ds[0]) + "–" + fdc(ds[ds.length - 1]) : fdc(ds[0])}`);
   };
   // Lo marcado en Recursos con este proyecto (casillas pintadas), agrupado en tramos seguidos por persona y tipo
-  const tramos = [];
-  D.jor.filter(j => j.proyecto_id === p.id && normCod(j.codigo)).sort((a, b) => a.operario_id - b.operario_id || a.codigo.localeCompare(b.codigo) || a.fecha.localeCompare(b.fecha)).forEach(j => {
-    const c = normCod(j.codigo), t = tramos[tramos.length - 1];
-    if (t && t.o === j.operario_id && t.c === c && suma(t.b, 1) === j.fecha) { t.b = j.fecha; t.d.push(j.fecha); }
-    else tramos.push({ o: j.operario_id, c, a: j.fecha, b: j.fecha, d: [j.fecha], por: j.autor });
-  });
+  const tramos = tramosRecursos(D, p.id);
   const nRec = new Set([...mias.map(a => a.operario_id), ...tramos.map(t => t.o)]).size;
   const f0 = fechasDe("Montaje");
   cont.innerHTML = `${!confirmado(p) ? `<div class="card avisos">Proyecto <b>${esc(estadoCom(p))}</b>: lo que asignes aquí aparece como <b>previsión</b> en Planificación hasta que se confirme.</div>` : ""}
