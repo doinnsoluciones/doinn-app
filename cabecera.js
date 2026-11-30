@@ -93,7 +93,7 @@ export function pintaUsuario() {
   const nom = S.perfil.nombre || (S.user.email || "").split("@")[0];
   me.innerHTML = `<button class="hd-user" id="hperfil" title="Mi perfil"><span class="av">${esc((nom[0] || "?").toUpperCase())}</span>
       <span class="hd-un"><b>${esc(nom)}</b><i class="rol">${esc((api?.perfilTxt?.()) || ROL_TXT[S.perfil.rol] || S.perfil.rol)}</i></span></button>
-    ${herrs().length ? `<span class="hd-tools"><button class="hd-dots" id="hdots" title="Más" aria-label="Más">⋯</button></span>` : ""}
+    ${herrs().length || api?.verComo?.real?.() ? `<span class="hd-tools"><button class="hd-dots" id="hdots" title="Más" aria-label="Más">⋯</button></span>` : ""}
     <button class="hd-out" id="hout" title="Cerrar sesión">${ic.salir}<span>Cerrar sesión</span></button>`;
   $("hperfil").onclick = miPerfil;
   const dots = $("hdots");
@@ -101,7 +101,9 @@ export function pintaUsuario() {
     e.stopPropagation();
     const w = dots.parentElement, old = w.querySelector(".hd-dd");
     if (old) return old.remove();
-    w.insertAdjacentHTML("beforeend", `<div class="hd-dd">${herrs().map(([h, t]) => `<a href="${h}">${t}</a>`).join("")}</div>`);
+    const vc = api?.verComo?.real?.() ? `<div style="border-top:1px solid var(--line);margin:6px 0 4px;padding-top:6px;font-size:11px;opacity:.7;padding-left:12px">👁 Ver la app como…</div>${api.verComo.opciones.map(([k, l]) => `<a href="javascript:void 0" data-vc="${k}">${k === api.verComo.actual() ? "✓ " : " "}${esc(k === "superadmin" ? "SuperAdmin (yo)" : l)}</a>`).join("")}` : "";
+    w.insertAdjacentHTML("beforeend", `<div class="hd-dd">${herrs().map(([h, t]) => `<a href="${h}">${t}</a>`).join("")}${vc}</div>`);
+    w.querySelectorAll("[data-vc]").forEach(a => a.onclick = ev => { ev.preventDefault(); w.querySelector(".hd-dd")?.remove(); api.verComo.set(a.dataset.vc); });
     const cierra = () => { w.querySelector(".hd-dd")?.remove(); document.removeEventListener("click", cierra); };
     setTimeout(() => document.addEventListener("click", cierra), 0);
   };
