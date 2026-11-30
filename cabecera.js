@@ -33,6 +33,7 @@ export function iniciaCabecera(a) {
     <div class="hd-clock" id="hclock"></div>
     <div class="hd-nav" id="hnav"></div>
     <div class="hd-sp"></div>
+    <div id="hvc" style="display:none"></div>
     <div class="hd-opts" id="hopts"></div>
     <div class="me" id="me"></div>
     <button class="hd-more" id="hmore" aria-label="Más opciones" title="Más opciones">${ic.mas}</button>`;
@@ -86,7 +87,24 @@ const herrs = () => [
   api?.puede?.("superadmin") && ["#/usuarios", "◎ Usuarios"],
 ].filter(Boolean);
 
+// «Ver como…» (solo SuperAdmin): desplegable común a escritorio y móvil
+function selVerComo() {
+  const { esc } = api;
+  return `<select data-a="vercomo" style="width:100%;height:36px;border:1px solid var(--line);border-radius:10px;padding:0 8px;font:inherit;font-size:14px;background:var(--card);color:var(--ink)">${api.verComo.opciones.map(([k, l]) => `<option value="${k}" ${k === api.verComo.actual() ? "selected" : ""}>${esc(k === "superadmin" ? "SuperAdmin (yo)" : l)}</option>`).join("")}</select>`;
+}
+// Indicador en la cabecera mientras se ve la app como otro perfil (no tapa nada; ✕ vuelve a SuperAdmin)
+function pintaVerComo() {
+  const el = $("hvc"); if (!el || !api?.verComo) return;
+  const k = api.verComo.actual();
+  if (!api.verComo.real() || k === "superadmin") { el.style.display = "none"; el.innerHTML = ""; return; }
+  const l = (api.verComo.opciones.find(([x]) => x === k) || [k, k])[1];
+  el.style.cssText = "display:flex;align-items:center;gap:6px;flex:none;min-width:0;background:#E9BA4B;color:#131E29;border-radius:999px;padding:3px 4px 3px 10px;font-size:12px;font-weight:700";
+  el.innerHTML = `<span style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:42vw" title="Viendo la app como ${api.esc(l)} · lo que guardes se guarda como SuperAdmin">👁 ${api.esc(l)}</span><button title="Volver a SuperAdmin" aria-label="Volver a SuperAdmin" style="width:24px;height:24px;border-radius:50%;border:0;background:#131E29;color:#fff;font-size:13px;line-height:1;display:grid;place-items:center;flex:none">✕</button>`;
+  el.querySelector("button").onclick = () => api.verComo.set(null);
+}
+
 export function pintaUsuario() {
+  pintaVerComo();
   const { S, esc, puede } = api;
   const me = $("me");
   if (!S.user || !S.perfil) { me.innerHTML = ""; return; }
@@ -101,9 +119,10 @@ export function pintaUsuario() {
     e.stopPropagation();
     const w = dots.parentElement, old = w.querySelector(".hd-dd");
     if (old) return old.remove();
-    const vc = api?.verComo?.real?.() ? `<div style="border-top:1px solid var(--line);margin:6px 0 4px;padding-top:6px;font-size:11px;opacity:.7;padding-left:12px">👁 Ver la app como…</div>${api.verComo.opciones.map(([k, l]) => `<a href="javascript:void 0" data-vc="${k}">${k === api.verComo.actual() ? "✓ " : " "}${esc(k === "superadmin" ? "SuperAdmin (yo)" : l)}</a>`).join("")}` : "";
+    const vc = api?.verComo?.real?.() ? `<div style="border-top:1px solid var(--line);margin:6px 4px 2px;padding:8px 8px 4px"><div style="font-size:11px;opacity:.7;margin-bottom:4px">👁 Ver la app como…</div>${selVerComo()}</div>` : "";
     w.insertAdjacentHTML("beforeend", `<div class="hd-dd">${herrs().map(([h, t]) => `<a href="${h}">${t}</a>`).join("")}${vc}</div>`);
-    w.querySelectorAll("[data-vc]").forEach(a => a.onclick = ev => { ev.preventDefault(); w.querySelector(".hd-dd")?.remove(); api.verComo.set(a.dataset.vc); });
+    const sv = w.querySelector(".hd-dd [data-a=vercomo]");
+    if (sv) { sv.addEventListener("click", ev => ev.stopPropagation()); sv.onchange = () => { w.querySelector(".hd-dd")?.remove(); api.verComo.set(sv.value); }; }
     const cierra = () => { w.querySelector(".hd-dd")?.remove(); document.removeEventListener("click", cierra); };
     setTimeout(() => document.addEventListener("click", cierra), 0);
   };
@@ -132,7 +151,7 @@ function menu() {
     ${nav ? `<div class="m-x m-nav"><a class="hd-ar" href="${nav.prev}">${ic.ant}</a><span>${nav.label}</span><a class="hd-ar" href="${nav.next}">${ic.sig}</a><a class="hd-hoy" href="${nav.hoy}">Hoy</a></div>` : ""}
     ${S.perfil ? `<div class="m-x m-user"><div><b>${esc(nom)}</b> <i class="rol">${esc((api?.perfilTxt?.()) || ROL_TXT[S.perfil.rol] || S.perfil.rol)}</i><div class="code">${esc(S.user.email || "")}</div></div>
       <div class="m-acts"><button class="m-btn" data-a="perfil">${ic.perfil} Mi perfil</button><button class="m-btn" data-a="salir">${ic.salir} Cerrar sesión</button></div></div>` : ""}
-    ${api?.verComo?.real?.() ? `<div class="m-x"><div class="code">👁 Ver la app como…</div><select data-a="vercomo" style="width:100%;height:36px;border:1px solid var(--line);border-radius:10px;padding:0 8px;font:inherit;background:var(--card);color:var(--ink);margin-top:4px">${api.verComo.opciones.map(([k, l]) => `<option value="${k}" ${k === api.verComo.actual() ? "selected" : ""}>${esc(k === "superadmin" ? "SuperAdmin (yo)" : l)}</option>`).join("")}</select></div>` : ""}
+    ${api?.verComo?.real?.() ? `<div class="m-x"><div class="code">👁 Ver la app como…</div>${selVerComo()}</div>` : ""}
     ${S.perfil && herrs().length ? `<div class="m-x m-herr"><div class="code">Más</div>${herrs().map(([h, t]) => `<a class="m-btn" href="${h}">${t}</a>`).join("")}</div>` : ""}
     <div class="m-opts">
     <label class="m-row"><span>Tema oscuro</span><input type="checkbox" class="sw" data-a="tema" ${temaActual() === "oscuro" ? "checked" : ""}></label>
