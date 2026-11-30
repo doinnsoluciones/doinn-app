@@ -1186,11 +1186,3 @@ button.mu-m{width:100%;text-align:left;font:inherit;cursor:pointer;border-top:0;
 .mu-dl span{color:var(--muted2)}
 .mu-nr{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--muted2);margin-bottom:8px}
 .mu-pda{margin-top:8px;gap:14px}
-/* Pie de página: pestaña activa con píldora gris, texto e icono en blanco */
-.tabs{padding-left:4px;padding-right:4px}
-.tabs a{padding:5px 0;border-radius:999px}
-.tabs a.on,.tabs a.prim.on{background:#8E9C9C;color:#fff;font-weight:600;margin:0 3px}
-.tabs a.on .ic{stroke:#fff}
-.tabs a.prim.on .ic{background:#5B6770;stroke:#fff}
-.tabs a+a{border-left:0}
-[data-theme=dark] .tabs a.on{background:#5B6770;color:#fff}
