@@ -136,10 +136,11 @@ export async function vCartera(ctx) {
       const filasF = [...g.entries()].map(([id, x]) => ({ id, ...x, f: fronts.find(f => f.id === id) })).sort((a, b) => b.c - a.c || b.pe - a.pe);
       if (!filasF.length) return "";
       const max = Math.max(...filasF.map(x => x.c + x.pe), 1);
-      return `<div class="card vfront"><div class="pj-top"><h2>Venta por Front</h2><span class="code">confirmado · pendiente</span></div>
+      return `<div class="card vfront"><div class="pj-top"><h2>Venta por Front</h2></div>
+        <div class="vfr vfh"><span></span><span></span><span class="vfv"><span>Confirmado</span><i></i><span>Pendiente</span></span></div>
         ${filasF.map(x => `<div class="vfr"><span class="vfn"><i style="background:${x.f ? colF.get(x.f.id) : "#A0A8B0"}"></i>${esc(x.f ? corto(x.f) : "Externos y antiguos")}</span>
           <div class="vfb"><i class="c" style="width:${(x.c / max * 100).toFixed(1)}%"></i><i class="p" style="width:${(x.pe / max * 100).toFixed(1)}%"></i></div>
-          <span class="vfv"><b>${eur(x.c)}</b> · ${eur(x.pe)}</span></div>`).join("")}</div>`;
+          <span class="vfv"><b>${eur(x.c)}</b><i>·</i><span>${eur(x.pe)}</span></span></div>`).join("")}</div>`;
     })();
     const extras = [porFront].filter(Boolean);
     const estSel = FILTROS.filter(f => st.est.includes(f[0])).flatMap(f => f[1]);
