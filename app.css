@@ -229,6 +229,7 @@ main.ancho,main:has(.gwrap){max-width:none;padding-bottom:70px}
 .gmes{padding:6px 2px 4px;white-space:nowrap;overflow:hidden;min-width:0}
 .gmes>div{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:3px 0;font-size:11px;font-weight:600;letter-spacing:.08em;color:var(--muted2)}
 .gmes span{position:sticky;left:calc(var(--nw) + 8px);display:inline-block;padding:0 10px}
+.gmes.c1{padding-left:1px;padding-right:1px}.gmes.c1>div{letter-spacing:0;font-size:10px;text-align:center}.gmes.c1 span{position:static;padding:0}
 /* días: L-16 */
 .gd{display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:500;padding:6px 0;border-bottom:1px solid var(--line);color:var(--ink);white-space:nowrap;overflow:hidden;min-width:0}
 .gd b{padding:3px 6px;border-radius:999px;font-weight:500}
