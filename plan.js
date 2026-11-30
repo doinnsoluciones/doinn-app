@@ -116,7 +116,7 @@ function motorDias(S, D) {
   const P = new Map(S.proyectos.map(p => [p.id, p]));
   const motor = (o, d) => {
     const j = J.get(o.id + "|" + d);
-    if (j) return { cod: j.codigo, p: P.get(j.proyecto_id), quien: j.autor, cuando: j.actualizado, src: "Pintado a mano", nota: j.nota };
+    if (j) return { cod: j.codigo, p: P.get(j.proyecto_id), quien: j.autor, cuando: j.actualizado, src: "Marcado a mano", nota: j.nota };
     const au = D.aus.find(a => a.operario_id === o.id && enR(d, a.desde, a.hasta));
     if (au) return { cod: AUS2COD[au.tipo] || "LIC", quien: au.registrado_por, cuando: au.created_at, src: "Ausencia: " + (au.tipo || "") };
     const as = D.asig.find(a => a.operario_id === o.id && enR(d, a.fecha_inicio, a.fecha_fin) && FASE2COD[a.fase]);
@@ -701,7 +701,7 @@ export async function vEquipo(ctx, p, cont) {
       const au = D.aus.find(x => x.operario_id === a.operario_id && enR(d, x.desde, x.hasta));
       if (au) add((au.tipo || "Ausencia").toLowerCase(), d);
       const j = J.get(a.operario_id + "|" + d);
-      if (j && j.proyecto_id !== p.id && normCod(j.codigo)) add(`${(COD[normCod(j.codigo)] || [j.codigo])[0].toLowerCase()}${j.proyecto_id ? " en " + pN(j.proyecto_id) : ""} (pintado en Recursos)`, d);
+      if (j && j.proyecto_id !== p.id && normCod(j.codigo)) add(`${(COD[normCod(j.codigo)] || [j.codigo])[0].toLowerCase()}${j.proyecto_id ? " en " + pN(j.proyecto_id) : ""} (marcado en Recursos)`, d);
     }
     return [...M].map(([k, ds]) => `${k} ${ds.length > 1 ? fdc(ds[0]) + "–" + fdc(ds[ds.length - 1]) : fdc(ds[0])}`);
   };
