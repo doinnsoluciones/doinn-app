@@ -53,7 +53,7 @@ const CAP = {
   fabricar: ["encargado", "team_leader", "operario", "ot"], fabEscaner: ["encargado", "team_leader", "operario", "ot"], fabDeshacer: ["encargado", "team_leader", "ot"],
   cargar: ["encargado", "team_leader", "logistica", "ot"], cargaExtras: ["front"], retorno: ["front"], equipo: ["front"],
   incidencias: "*", escaner: "*", marcarProd: ["front", "encargado", "team_leader"],
-  panel: "-op", invVer: "-op", invEditar: ["front", "ot", "encargado", "team_leader", "logistica", "administracion"], invForzar: ["front", "encargado", "team_leader"],
+  panel: "-op", muelleVer: "-op", invVer: "-op", invEditar: ["front", "ot", "encargado", "team_leader", "logistica", "administracion"], invForzar: ["front", "encargado", "team_leader"],
   cartera: ["front", "administracion"], presupuestos: ["front", "administracion"], calculadora: ["front", "administracion", "ot", "encargado", "team_leader"],
   capacidad: ["encargado", "team_leader"], usuarios: [], stats: [],
   historial: ["ot", "encargado", "team_leader"],
@@ -64,7 +64,7 @@ const can = k => { const p = miPerfil(); if (!p) return false; if (p === "supera
 const puede = (...roles) => !!(S.perfil && S.perfil.aprobado && (roles.includes(S.perfil.rol) || (S.perfil.rol === "superadmin" && roles.includes("admin"))));
 // Pestañas y páginas según el perfil
 const TODAS = ["proyectos", "plan", "escanear", "muelle", "panel", "ficha", "elementos", "despiece", "carga", "retorno", "equipo"];
-const VER = { escanear: "escaner", panel: "panel", despiece: "despiece", retorno: "panel", equipo: "panel", cartera: "cartera", presupuestos: "presupuestos", melamina: "calculadora", historial: "historial", inventario: "invVer", inv: "invVer", usuarios: "usuarios" };
+const VER = { escanear: "escaner", panel: "panel", muelle: "muelleVer", despiece: "despiece", retorno: "panel", equipo: "panel", cartera: "cartera", presupuestos: "presupuestos", melamina: "calculadora", historial: "historial", inventario: "invVer", inv: "invVer", usuarios: "usuarios" };
 const NOM_PAG = { escanear: "Escanear", panel: "Panel", despiece: "Despiece", retorno: "Retorno", equipo: "Equipo", cartera: "Cartera", presupuestos: "Presupuestador", melamina: "Calculadora de paneles", historial: "Historial de producción", inventario: "Inventario", inv: "Inventario" };
 const ver = pg => !!miPerfil() && (VER[pg] ? can(VER[pg]) : true);
 const verCartera = () => can("cartera"), verHerr = () => can("calculadora"), verInv = () => can("invVer"), verPres = () => can("presupuestos");
@@ -471,6 +471,9 @@ async function route() {
   if (h[0] !== S._pagAnt) { if (h[0] === "cartera") S.cart = null; S._pagAnt = h[0]; }
   document.querySelectorAll("#tabs a").forEach(a => a.classList.toggle("on", (a.dataset.t === (h[0] || "proyectos")) || (h[0] === "p" && a.dataset.t === "proyectos")));
   document.querySelectorAll("#tabs a").forEach(a => a.hidden = !ver(a.dataset.t));
+  // Escanear siempre en el centro de la barra, tenga el perfil las pestañas que tenga
+  { const vis = [...document.querySelectorAll("#tabs a")].filter(a => !a.hidden), esc = vis.find(a => a.dataset.t === "escanear");
+    if (esc) { const otras = vis.filter(a => a !== esc); otras.splice(Math.floor(vis.length / 2), 0, esc); otras.forEach((a, i) => a.style.order = i); } }
   const pag = h[0] === "p" ? (h[2] && ["editar", "desp", "el"].includes(h[2]) ? (h[2] === "editar" ? "ficha" : h[2] === "desp" ? "despiece" : "elementos") : null) : (h[0] === "tv" ? "plan" : h[0] || "proyectos");
   if (pag && pag !== "usuarios" && pag !== "nuevo" && !ver(pag)) { const pri = TODAS.find(x => ver(x) && ["proyectos", "plan", "escanear", "muelle", "panel"].includes(x)); if (pri && pri !== pag) { toast(`Tu perfil no tiene acceso a «${NOM_PAG[pag] || pag}».`); location.hash = pri === "proyectos" ? "#/" : "#/" + pri; return; } $app.innerHTML = `<div class="empty">No tienes acceso a esta página.</div>`; return; }
   if (h[0] === "nuevo") return can("proyCrear") ? vFicha(ctx(), null) : vProyectos();
