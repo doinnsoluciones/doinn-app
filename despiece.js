@@ -8,7 +8,7 @@ const fasesTxt = arr => arr.length ? "|" + arr.join("|") + "|" : null;
 const tiene = (l, f) => (l || "").includes("|" + f + "|");
 const ETIQ = "https://doinnsoluciones.github.io/Etiquetas/";
 const ORIGENES = ["Fabricación", "Almacén"];
-const ORI_TXT = { "Fabricación": "Fabricación ad hoc", "Almacén": "Almacén (inventario)", "Mixto": "Mixto (ad hoc + inventario)" };
+const ORI_TXT = { "Fabricación": "Fabricación", "Almacén": "Almacén", "Mixto": "Mixto" };
 // Con subelementos, el origen del elemento sale de ellos: todo almacén → Almacén; mezcla → Mixto; si no → Fabricación
 const origenDe = subs => !subs.length ? null : subs.every(s => esAlm(s.origen)) ? "Almacén" : subs.some(s => esAlm(s.origen)) ? "Mixto" : "Fabricación";
 const V = new URL(import.meta.url).search;
@@ -153,7 +153,7 @@ export async function vElementoForm(ctx, p, eid) {
   const pd1 = invMod && invMod.invIni(p), pd2 = invMod && invMod.invFin(p);
   const modelos = INV ? INV.mods.filter(m => m.activo !== false) : [];
   const libresDe = id => INV && id && pd1 ? invMod.invLibres(ctx.S, INV, +id, pd1, pd2 || pd1, p.id) : null;
-  const selInv = (attr, val) => `<label>Elemento del inventario *<select ${attr}><option value="">Elige del inventario…</option>${modelos.map(m => { const l = libresDe(m.id); return `<option value="${m.id}" ${+val === m.id ? "selected" : ""}>${esc(m.nombre)}${l ? ` · ${l.libres} libres de ${l.total}` : ""}</option>`; }).join("")}</select></label>`;
+  const selInv = (attr, val) => `<label>Elemento del inventario <small>(opcional mientras se actualiza el inventario)</small><select ${attr}><option value="">Sin elegir</option>${modelos.map(m => { const l = libresDe(m.id); return `<option value="${m.id}" ${+val === m.id ? "selected" : ""}>${esc(m.nombre)}${l ? ` · ${l.libres} libres de ${l.total}` : ""}</option>`; }).join("")}</select></label>`;
   const avisoInv = (id, n) => { if (!id) return ""; const l = libresDe(id); if (!l) return `<div class="hint">El proyecto no tiene fechas: se reservará cuando las tenga.</div>`; return `<div class="${l.libres < n ? "invko" : "invok"}">${l.libres < n ? `⚠ Solo hay ${l.libres} libres en las fechas del proyecto y necesitas ${n}` : `✓ ${l.libres} libres en las fechas del proyecto (necesitas ${n})`}</div>`; };
   const v = k => esc(x[k] ?? "");
   const chkF = (pref, val) => FASES.map(f => `<label class="ck"><input type="checkbox" data-f="${pref}" value="${f}" ${tiene(val, f) ? "checked" : ""}> ${f}</label>`).join("");
@@ -166,7 +166,7 @@ export async function vElementoForm(ctx, p, eid) {
       <div class="two"><label>Nombre *<input id="e_nom" value="${v("elemento")}" required></label>
       <label>Unidades *<input id="e_cant" type="number" min="1" value="${x.cantidad || 1}" required></label></div>
       <label>Origen<select id="e_ori">${[...ORIGENES, "Mixto"].map(o => `<option value="${o}" ${o === (x.origen || "Fabricación") ? "selected" : ""}>${ORI_TXT[o]}</option>`).join("")}</select></label>
-      ${x.origen === "Mixto" ? `<p class="hint">Mixto: combina subelementos de almacén (sin fabricación) y de fabricación ad hoc. Elige el origen de cada subelemento abajo.</p>` : ""}${!conSub && esAlm(x.origen) ? `${selInv('id="e_inv"', x.inv_modelo_id)}<div data-av="e">${avisoInv(x.inv_modelo_id, x.cantidad || 1)}</div><p class="hint">De almacén: no pasa por fabricación. Al guardar se reserva en Inventario para las fechas del proyecto.</p>` : ""}
+      ${x.origen === "Mixto" ? `<p class="hint">Mixto: combina subelementos de almacén (sin fabricación) y de fabricación. Elige el origen de cada subelemento abajo.</p>` : ""}${!conSub && esAlm(x.origen) ? `${selInv('id="e_inv"', x.inv_modelo_id)}<div data-av="e">${avisoInv(x.inv_modelo_id, x.cantidad || 1)}</div><p class="hint">De almacén: no pasa por fabricación. Al guardar se reserva en Inventario para las fechas del proyecto.</p>` : ""}
       <div class="code" style="margin-top:6px">Medidas en mm <small>(opcional)</small></div>
       <div class="three med"><label>Alto<input id="e_h" type="number" value="${v("alto")}"></label><label>Ancho<input id="e_a" type="number" value="${v("ancho")}"></label><label>Fondo<input id="e_l" type="number" value="${v("largo")}"></label></div>
       <label>Observaciones<textarea id="e_obs" rows="2">${v("observaciones")}</textarea></label>
@@ -232,8 +232,6 @@ async function guardar(ctx, p, d, x, subs, nuevo, revOrig = null) {
   if (subs.length) x.origen = origenDe(subs);
   else if (x.origen === "Mixto") return toast("Un elemento mixto necesita subelementos de almacén y de fabricación");
   const almEl = esAlm(x.origen) && !subs.length;
-  if (almEl && !x.inv_modelo_id) return toast("Elige el elemento del inventario");
-  if (subs.some(s => esAlm(s.origen) && !s.inv_modelo_id)) return toast("Elige del inventario en los subelementos de almacén");
   const usados = new Set(d.els.filter(e => e.id !== x.id).map(e => e.num_item));
   let n = x.num_item; if (!n) { n = 1; while (usados.has(n)) n++; }
   const ref = `${p.codigo}-${pad(n)}`;
@@ -244,7 +242,7 @@ async function guardar(ctx, p, d, x, subs, nuevo, revOrig = null) {
     largo: num(x.largo), ancho: num(x.ancho), alto: num(x.alto), observaciones: MAY(x.observaciones) || null,
     plano_url: (x.plano_url || "").trim() || null, revision: MAY(x.revision) || null,
     es_extra: !!x.es_extra, tiene_sub: subs.length > 0, fases: fasesEl, pasa_pintura: tiene(fasesEl, "Pintura") || subs.some(s => tiene(s.fases, "Pintura")),
-    num_etiquetas: x.cantidad, updated_at: new Date().toISOString(), inv_modelo_id: almEl ? +x.inv_modelo_id : null,
+    num_etiquetas: x.cantidad, updated_at: new Date().toISOString(), inv_modelo_id: almEl && +x.inv_modelo_id ? +x.inv_modelo_id : null,
   };
   // Revisión del plano cambiada respecto a la que tenía al abrir el formulario → se guarda la fecha (activa el aviso al taller)
   if (row.revision && row.revision !== (revOrig ? MAY(revOrig) : null)) row.revision_fecha = new Date().toISOString();
@@ -260,7 +258,7 @@ async function guardar(ctx, p, d, x, subs, nuevo, revOrig = null) {
   if (quitar.length) await sb.from("subelementos").delete().in("id", quitar);
   for (let i = 0; i < subs.length; i++) {
     const s = subs[i];
-    const sr = { elemento_id: el.id, proyecto_id: p.id, num_sub: i + 1, total_sub: subs.length, titulo: `${ref}-S${i + 1}`, desc_sub: MAY(s.desc_sub) || `SUBELEMENTO ${i + 1}`, cantidad: +s.cantidad || 1, origen: s.origen || "Fabricación", acabado: esAlm(s.origen) ? null : MAY(s.acabado) || null, ral: esAlm(s.origen) ? null : s.ral || null, fases: esAlm(s.origen) ? null : s.fases || null, pasa_pintura: !esAlm(s.origen) && tiene(s.fases, "Pintura"), inv_modelo_id: esAlm(s.origen) ? +s.inv_modelo_id : null, ...(esAlm(s.origen) ? { terminado: true, fecha_term: s.terminado ? s.fecha_term : new Date().toISOString(), operario_term: s.terminado ? s.operario_term : "Almacén" } : {}) };
+    const sr = { elemento_id: el.id, proyecto_id: p.id, num_sub: i + 1, total_sub: subs.length, titulo: `${ref}-S${i + 1}`, desc_sub: MAY(s.desc_sub) || `SUBELEMENTO ${i + 1}`, cantidad: +s.cantidad || 1, origen: s.origen || "Fabricación", acabado: esAlm(s.origen) ? null : MAY(s.acabado) || null, ral: esAlm(s.origen) ? null : s.ral || null, fases: esAlm(s.origen) ? null : s.fases || null, pasa_pintura: !esAlm(s.origen) && tiene(s.fases, "Pintura"), inv_modelo_id: esAlm(s.origen) && +s.inv_modelo_id ? +s.inv_modelo_id : null, ...(esAlm(s.origen) ? { terminado: true, fecha_term: s.terminado ? s.fecha_term : new Date().toISOString(), operario_term: s.terminado ? s.operario_term : "Almacén" } : {}) };
     const q = s.id ? await sb.from("subelementos").update(sr).eq("id", s.id) : await sb.from("subelementos").insert(sr);
     if (q.error) return toast("Error en subelemento " + (i + 1) + ": " + q.error.message);
   }
