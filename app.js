@@ -57,7 +57,7 @@ const CAP = {
   cartera: ["front", "administracion"], presupuestos: ["front", "administracion"], calculadora: ["front", "administracion", "ot", "encargado", "team_leader"],
   capacidad: ["encargado", "team_leader"], usuarios: [], stats: [],
   historial: ["ot", "encargado", "team_leader"],
-  pedidos: ["front", "ot", "encargado", "team_leader", "logistica", "administracion"], recibir: ["logistica", "encargado", "team_leader"],
+  pedidos: ["front", "administracion", "encargado", "team_leader"], recibir: ["logistica", "encargado", "team_leader"],
 };
 const can = k => { const p = miPerfil(); if (!p) return false; if (p === "superadmin") return true; const v = CAP[k]; return v === "*" ? p !== "lectura" : v === "-op" ? p !== "operario" : (v || []).includes(p); };
 // Compatibilidad: puede("admin") incluye al superadmin (rol técnico)
