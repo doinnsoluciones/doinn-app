@@ -33,7 +33,7 @@ function toast(m) { const t = document.getElementById("toast"); t.textContent = 
 const PERFILES = [
   ["superadmin", "SuperAdmin", "Control total: usuarios, borrar proyectos, cualquier marca"],
   ["front", "Front", "Crea y edita proyectos, equipo, retorno, extras de carga, cartera y presupuestos"],
-  ["ot", "Oficina técnica", "Coordinación, despiece, documentación y fases; crea proyectos y marca fabricación escaneando"],
+  ["ot", "Oficina técnica", "Coordinación, despiece, documentación y fases; crea y edita proyectos; marca fabricación y carga (escaneando o a mano)"],
   ["encargado", "Encargado de taller", "Fabricación, carga, inventario y producción del personal de taller"],
   ["team_leader", "Team leader", "Mismos permisos que el encargado"],
   ["logistica", "Logística", "Carga (escanear, camiones, ubicación) e inventario"],
@@ -49,9 +49,9 @@ const perfilDe = x => x ? x.perfil || ({ superadmin: "superadmin", admin: "front
 const miPerfil = () => S.perfil && S.perfil.aprobado ? perfilDe(S.perfil) : null;
 // Qué puede hacer cada perfil (el superadmin lo puede todo). "*" = todos menos lectura; "-op" = todos menos operario
 const CAP = {
-  proyEditar: ["front"], proyCrear: ["front", "ot"], proyBorrar: [], coord: ["front", "ot"], despiece: ["ot"],
-  fabricar: ["encargado", "team_leader", "operario"], fabEscaner: ["encargado", "team_leader", "operario", "ot"], fabDeshacer: ["encargado", "team_leader"],
-  cargar: ["encargado", "team_leader", "logistica"], cargaExtras: ["front"], retorno: ["front"], equipo: ["front"],
+  proyEditar: ["front", "ot"], proyCrear: ["front", "ot"], proyBorrar: [], coord: ["front", "ot"], despiece: ["ot"],
+  fabricar: ["encargado", "team_leader", "operario", "ot"], fabEscaner: ["encargado", "team_leader", "operario", "ot"], fabDeshacer: ["encargado", "team_leader"],
+  cargar: ["encargado", "team_leader", "logistica", "ot"], cargaExtras: ["front"], retorno: ["front"], equipo: ["front"],
   incidencias: "*", escaner: "*", marcarProd: ["front", "encargado", "team_leader"],
   panel: "-op", invVer: "-op", invEditar: ["front", "ot", "encargado", "team_leader", "logistica", "administracion"], invForzar: ["front", "encargado", "team_leader"],
   cartera: ["front", "administracion"], presupuestos: ["front", "administracion"], calculadora: ["front", "administracion", "ot", "encargado", "team_leader"],
