@@ -116,7 +116,7 @@ table.f tr.ev td{background:var(--lime-bg);font-weight:700}
 .kpis .k span{font-size:12px;color:var(--muted2)}
 .kpis .k b{font-size:22px}
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
-.chip{height:34px;border-radius:999px;border:1px solid var(--line);background:var(--card);padding:0 14px;font-size:13px}
+.chip{height:34px;border-radius:999px;border:1px solid var(--line);background:var(--card);padding:0 14px;font-size:13px;display:inline-flex;align-items:center;justify-content:center;gap:5px;line-height:1;white-space:nowrap}
 .chip.on{background:var(--ink);border-color:var(--ink);color:var(--on-ink)}
 .num{display:inline-block;font-weight:700;font-size:13px;color:var(--muted2);min-width:28px}
 .steps{padding:6px 16px}
