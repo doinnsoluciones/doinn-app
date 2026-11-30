@@ -1170,3 +1170,19 @@ body.tv .gr>.bg.fab{background:#22361c}
 .hv-d{display:flex;flex-direction:column;min-width:0}.hv-d b{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.hv-d i{font-style:normal;font-size:11.5px;color:var(--muted2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .hv-w{text-align:right;color:var(--ink)}
 @media(max-width:700px){.hv-f{grid-template-columns:44px 1fr;row-gap:2px}.hv-a{grid-column:2}.hv-d,.hv-w{grid-column:2;text-align:left}}
+/* Muelle: llegadas de material */
+.mu-k.m{background:#0F8A7E}
+button.mu-m{width:100%;text-align:left;font:inherit;cursor:pointer;border-top:0;border-right:0;border-bottom:0}
+.mu-m.m{border-color:#0F8A7E;background:color-mix(in srgb,#0F8A7E 13%,var(--card))}
+.mu-m.m.ok{opacity:.6}
+.mu-m.m.canc{opacity:.45;text-decoration:line-through}
+.mu-m.m.retr{box-shadow:0 0 0 1.5px var(--red)}
+.mu-m.m.retr .mu-h b{color:var(--red)}
+.mu-retr{border-left:4px solid var(--red);display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;padding:10px 14px;margin-bottom:8px}
+.mu-retr b{color:var(--red);margin-right:6px}
+.mu-rl{border:1px solid var(--line);background:var(--card);border-radius:999px;padding:3px 10px;font:inherit;font-size:12.5px;cursor:pointer;color:var(--ink)}
+.mu-pf,.mu-pd{margin-bottom:10px}
+.mu-dl{display:grid;grid-template-columns:140px 1fr;gap:6px 12px;font-size:13.5px;margin:8px 0 12px}
+.mu-dl span{color:var(--muted2)}
+.mu-nr{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--muted2);margin-bottom:8px}
+.mu-pda{margin-top:8px;gap:14px}
