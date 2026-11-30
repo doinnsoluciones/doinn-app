@@ -126,6 +126,23 @@ function aviso(tipo, msg, det = "") {
   clearTimeout(aviso.t);
   if (tipo !== "lee") aviso.t = setTimeout(() => { o.className = "scanov"; o.innerHTML = `<span class="sov-idle">Buscando código… centra el QR en el recuadro</span>`; if (aim) aim.className = "aim"; }, 3500);
 }
+// Confirmación en rojo (carga de un elemento que no toca): botones grandes, se usa con guantes
+function confirmaRojo(titulo, det) {
+  return new Promise(ok => {
+    const e = t => String(t).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+    const m = document.createElement("div"); m.className = "modal";
+    m.innerHTML = `<div class="card mbox" style="background:#E62643;color:#fff;border:0;text-align:center;padding:22px 18px">
+      <div style="font-size:44px;line-height:1">⚠</div>
+      <div style="font-size:20px;font-weight:800;margin:8px 0">${e(titulo)}</div>
+      <div style="font-size:15px;margin-bottom:18px">${e(det)}</div>
+      <div style="display:grid;gap:10px">
+        <button class="btn wide" data-r="no" style="height:56px;font-size:17px;background:#fff;color:#131E29;border:0">✕ No, no cargar</button>
+        <button class="btn wide" data-r="si" style="height:48px;font-size:15px;background:transparent;color:#fff;border:2px solid #fff">Sí, cargar igualmente</button>
+      </div></div>`;
+    document.body.appendChild(m);
+    m.querySelectorAll("[data-r]").forEach(b => b.onclick = () => { m.remove(); ok(b.dataset.r === "si"); });
+  });
+}
 // Pitido corto (agudo = bien, grave doble = error)
 let actx = null;
 function pita(ok) {
@@ -245,7 +262,30 @@ async function procesa(ctx, raw) {
     return vaFicha(true, listas === todas.length ? "Fabricada · elemento listo para carga" : "Fabricada", `${nom} · ${listas}/${todas.length} unidades`);
   }
 
-  // carga
+  // carga · ¿este elemento toca en este camión?
+  // Referencia: el proyecto que se está cargando en esta sesión (últimas 3 h) o, si no hay, los que tienen la carga planificada hoy
+  {
+    const pid = z.proyecto_id || x.proyecto_id;
+    const P = id => (S.proyectos || []).find(p => p.id === id);
+    const nomP = p => p ? `${p.codigo} · ${p.nombre}` : "otro proyecto";
+    const hoy = new Date().toLocaleDateString("sv-SE"), f10 = v => String(v || "").slice(0, 10);
+    const cargaHoy = p => !!(p && p.fecha_carga && f10(p.fecha_carga) <= hoy && hoy <= f10(p.fecha_carga_fin || p.fecha_carga));
+    const act = st.carga && Date.now() - st.carga.t < 3 * 3600e3 ? st.carga.pid : null;
+    let motivo = null;
+    if (act && act !== pid) motivo = `Este elemento no pertenece al proyecto ${nomP(P(act))}.`;
+    else if (!act && !cargaHoy(P(pid))) {
+      const deHoy = (S.proyectos || []).filter(p => p.id !== pid && cargaHoy(p));
+      const prev = P(pid) && P(pid).fecha_carga ? ` (carga prevista: ${f10(P(pid).fecha_carga).split("-").reverse().join("/")})` : "";
+      motivo = deHoy.length ? `Este elemento no pertenece al proyecto ${deHoy.map(nomP).join(" / ")}, que es el que se carga hoy.` : `La carga de este proyecto no está planificada para hoy${prev}.`;
+    }
+    if (motivo) {
+      try { navigator.vibrate && navigator.vibrate([300, 120, 300]); } catch { }
+      pita(false); aviso("ko", "✕ ¿Elemento de otro proyecto?", nomP(P(pid)));
+      const si = await confirmaRojo(`¿Estás seguro de que quieres cargar «${x.elemento || x.referencia}»?`, `${motivo} Es de ${nomP(P(pid))}.`);
+      if (!si) { ultimo = { c: txt, t: Date.now() + 20000 }; return resultado(ctx, false, "Carga cancelada · elemento de otro proyecto", nom); }
+    }
+    st.carga = { pid: act && motivo ? act : pid, t: Date.now() };
+  }
   st.undo = foto();
   await sb.from("piezas").update({ cargada: true, fecha_cargada: now, operario_carga: quien }).eq("id", z.id);
   const { data: todas } = await sb.from("piezas").select("id,cargada").eq("elemento_id", x.id);
