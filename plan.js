@@ -417,7 +417,14 @@ function activaMarcado(ctx, D, codigos, fin) {
     m.querySelector("#mmq").onclick = async () => {
       const t = objetivo(); const porOp = {}; t.forEach(f => (porOp[f.o] = porOp[f.o] || []).push(f.d));
       let error; for (const [o, d] of Object.entries(porOp)) { const r = await sb.from("jornadas").delete().eq("operario_id", +o).in("fecha", d); if (r.error) error = r.error; }
-      cierra(); toast(error ? "No se pudo quitar: " + error.message : "Marca quitada (las asignaciones y ausencias se gestionan en Equipo)"); fin();
+      // Días que siguen pintados porque vienen de una asignación (Equipo) o del montaje de su propio proyecto (Fronts):
+      // se tapan con «Libre», que se ve como casilla vacía. Las ausencias no se tocan.
+      const fuera = new Set(t.map(f => f.o + "|" + f.d));
+      const motor = motorDias(S, { ...D, jor: D.jor.filter(j => !fuera.has(j.operario_id + "|" + j.fecha)) });
+      const tapar = error ? [] : t.filter(f => { const o = S.operarios.find(x => x.id === f.o), x = o && motor(o, f.d); return x && /^(Asignación|Montaje de su proyecto)/.test(x.src || ""); });
+      if (tapar.length) { const r = await sb.from("jornadas").upsert(tapar.map(f => ({ operario_id: f.o, fecha: f.d, codigo: "LB", proyecto_id: null, autor, actualizado: new Date().toISOString() }))); if (r.error) error = r.error; }
+      const aus = t.some(f => D.aus.some(a => a.operario_id === f.o && enR(f.d, a.desde, a.hasta)));
+      cierra(); toast(error ? (/row-level|policy/i.test(error.message) ? "No tienes permiso para quitar alguno de esos días." : "No se pudo quitar: " + error.message) : "Marca quitada" + (aus ? " (las ausencias se quitan en Equipo)" : "")); fin();
     };
     m.querySelectorAll("[data-c]").forEach(b => b.onclick = async () => {
       const c = b.dataset.c, sp = m.querySelector("#mmp"), pid = sp && sp.value && CON_PROY.includes(c) ? +sp.value : null;
