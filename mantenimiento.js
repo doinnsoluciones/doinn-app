@@ -171,6 +171,8 @@ function fichaMaq(ctx, d, id) {
       <button class="btn sm" id="mf_ok">Guardar plan</button></div></div>
   <div class="pnav" style="margin-top:6px"><h2 style="margin:0">Actuaciones</h2><button class="btn lime sm" id="mnew">+ Registrar actuación</button></div>
   ${tablaAct(ctx, d, acts, false)}
+  ${m.caracteristicas ? `<div class="card"><h2>Características técnicas</h2><div style="white-space:pre-line;line-height:1.5">${esc(m.caracteristicas)}</div></div>` : ""}
+  ${Array.isArray(m.enlaces) && m.enlaces.length ? `<div class="card"><h2>Documentación en la web</h2><p class="hint">Manuales, catálogos y fichas del fabricante. Se abren en una pestaña nueva.</p>${m.enlaces.map(l => `<div class="crow"><a href="${esc(l.u)}" target="_blank" rel="noopener">↗ ${esc(l.t)}</a></div>`).join("")}</div>` : ""}
   <div class="card"><div class="pj-top"><h2>Documentación de la máquina</h2><label class="btn ghost sm" style="cursor:pointer">📎 Adjuntar<input id="mf_doc" type="file" accept="application/pdf,image/*" multiple hidden></label></div>
     <p class="hint">Manual, certificados, garantía, ficha técnica…</p>
     ${docsF.length ? docsF.map(k => `<div class="crow"><button class="link" data-doc="${esc(k.path)}">📎 ${esc(k.nombre)}</button><span class="code">${fdt(k.created_at)}</span></div>`).join("") : `<div class="code">—</div>`}</div>`;
