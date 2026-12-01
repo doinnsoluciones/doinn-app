@@ -217,29 +217,54 @@ function incidenciasParaMi() {
     ${mias.slice(0, 6).map(i => `<a class="incl" href="#/p/${i.proyecto_id}/el/${i.elemento_id}"><span class="pill bad">${esc(i.tipo || "Incidencia")}</span><b>${esc(E(i.elemento_id).elemento || "Elemento")}</b><span class="code">${esc(P(i.proyecto_id).nombre || "")} · ${hace(i.fecha)}${i.para && i.para !== "Nadie" ? " · → " + esc(i.para) : ""}</span><span class="incx">${esc((i.texto || "").slice(0, 80))}</span></a>`).join("")}
     ${mias.length > 6 ? `<div class="code">y ${mias.length - 6} más</div>` : ""}</div>`;
 }
+// Lista de proyectos agrupada por cuándo se carga, con filtros rápidos
+const GRUPOS_P = [["urg", "Hoy y mañana"], ["sem", "Esta semana"], ["prox", "Próxima semana"], ["mas", "Más adelante"], ["sinf", "Sin fecha de carga"], ["carg", "Cargados · en montaje"], ["term", "Terminados"]];
+const lsP = { get: k => { try { return localStorage.getItem(k); } catch { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch { } } };
+function grupoDe(p, st) {
+  if (p.estado === "Cerrado") return "term";
+  const d = dias(p.fecha_carga);
+  if (d === null) return st.n && st.car === 100 ? "carg" : "sinf";
+  if (d < 0 || (st.n && st.car === 100)) return "carg";
+  if (d <= 1) return "urg";
+  const dow = (hoy().getDay() + 6) % 7, finSem = 6 - dow; // días hasta el domingo
+  return d <= finSem ? "sem" : d <= finSem + 7 ? "prox" : "mas";
+}
 function vProyectos() {
   const q = S.q.toLowerCase();
+  if (S.fP === undefined) S.fP = lsP.get("doinn_fp") || "";
+  const yo = S.perfil && S.perfil.operario_id;
   let ps = S.verArch ? S.proyectos.filter(p => p.archivado) : S.proyectos.filter(p => !p.archivado && enProduccion(p) && (S.verCerrados || p.estado !== "Cerrado"));
   if (q) ps = ps.filter(p => [p.codigo, p.nombre, p.cliente, p.front_nombre].some(v => (v || "").toLowerCase().includes(q)));
-  ps = ps.slice().sort(ordenProyectos);
+  const info = new Map(ps.map(p => { const st = stats(p.id); return [p.id, { st, g: grupoDe(p, st), sl: salud(p, st) }]; }));
+  const FIL = [["", "Todos"], ...(yo ? [["mios", "Mis proyectos"]] : []), ["riesgo", "En riesgo"], ["sincoord", "Sin coordinar"], ["semana", "Esta semana"]];
+  const pasa = p => { const x = info.get(p.id);
+    return S.fP === "mios" ? p.front_id === yo : S.fP === "riesgo" ? x.sl[1] === "bad" || riesgos(p, x.st.n).length > 0 : S.fP === "sincoord" ? !p.coordinacion_ok && x.g !== "carg" && x.g !== "term" : S.fP === "semana" ? x.g === "urg" || x.g === "sem" : true; };
+  const cuenta = k => { const o = S.fP; S.fP = k; const n = ps.filter(pasa).length; S.fP = o; return n; };
+  const vis = ps.filter(pasa).sort(ordenProyectos);
   const nCerr = S.proyectos.filter(p => p.estado === "Cerrado" && !p.archivado && enProduccion(p)).length, nArch = S.proyectos.filter(p => p.archivado).length;
+  if (S.verCarg === undefined) S.verCarg = lsP.get("doinn_vcarg") === "1";
+  const bloques = GRUPOS_P.map(([k, t]) => { const l = vis.filter(p => info.get(p.id).g === k); if (!l.length) return "";
+    const plegado = k === "carg" && !S.verCarg && !q;
+    return `<div class="pjg ${k}"><b>${t}</b><span class="pjg-n">${l.length}</span>${k === "carg" ? `<button class="link" id="vcarg">${plegado ? "Mostrar ▾" : "Ocultar ▴"}</button>` : ""}</div>
+      ${plegado ? "" : l.map(p => card(p, info.get(p.id))).join("")}`; }).join("");
   $app.innerHTML = `
-  <p class="hint">Ordenados por fecha de carga (los que aún no la tienen, por código). Pulsa uno para ver su ficha, sus elementos y la carga.</p>
   <div class="search fija"><input id="q" placeholder="Buscar por código, proyecto, cliente o Front…" value="${esc(S.q)}">
   ${can("proyCrear") ? `<button class="btn lime" id="nuevo">+ Nuevo</button>` : ""}</div>
+  ${S.verArch ? "" : `<div class="pjf">${FIL.map(([k, t]) => `<button class="chip ${S.fP === k ? "on" : ""}" data-fp="${k}">${t}<span class="pjf-n">${cuenta(k)}</span></button>`).join("")}</div>`}
   <div class="row" style="gap:14px">${S.verArch ? "" : `<button class="link" id="vc">${S.verCerrados ? "Ocultar" : "Ver"} proyectos terminados (${nCerr}) ▾</button>`}
   ${nArch || S.verArch ? `<button class="link" id="va">${S.verArch ? "‹ Volver a los proyectos activos" : `Ver archivados (${nArch})`}</button>` : ""}</div>
   ${S.verArch ? "" : sinCargar() + incidenciasParaMi()}
   ${!S.verArch && can("horasExtra") ? `<div id="hpend"></div>` : ""}
   ${S.verArch ? `<p class="hint"><b>Proyectos archivados.</b> No aparecen en planificación, panel ni muelle. Ábrelos para desarchivarlos.</p>` : ""}
-  ${ps.map(card).join("") || `<div class="empty">No hay proyectos que coincidan.</div>`}`;
+  ${bloques || `<div class="empty">No hay proyectos que coincidan.</div>`}`;
   const qi = document.getElementById("q");
   qi.oninput = () => { S.q = qi.value; const pos = qi.selectionStart; vProyectos(); const n = document.getElementById("q"); n.focus(); n.setSelectionRange(pos, pos); };
+  $app.querySelectorAll("[data-fp]").forEach(b => b.onclick = () => { S.fP = b.dataset.fp; lsP.set("doinn_fp", S.fP); vProyectos(); });
+  const vg = document.getElementById("vcarg"); if (vg) vg.onclick = () => { S.verCarg = !S.verCarg; lsP.set("doinn_vcarg", S.verCarg ? "1" : "0"); vProyectos(); };
   const vcb = document.getElementById("vc"); if (vcb) vcb.onclick = () => { S.verCerrados = !S.verCerrados; vProyectos(); };
   const vab = document.getElementById("va"); if (vab) vab.onclick = () => { S.verArch = !S.verArch; vProyectos(); };
   const nb = document.getElementById("nuevo"); if (nb) nb.onclick = () => location.hash = "#/nuevo";
   const hp = document.getElementById("hpend"); if (hp) import("./horas.js" + V).then(m => m.avisoHoras(ctx(), hp));
-  alineaMeta();
 }
 // Alinea en columna los datos de todas las tarjetas: cada columna mide lo que su texto más largo
 function alineaMeta() {
@@ -253,16 +278,30 @@ function alineaMeta() {
   $app.querySelectorAll(".pj-meta").forEach(m => { let top = null; [...m.children].forEach(e => { e.classList.remove("nl"); const t = e.offsetTop; if (top !== null && t > top + 2) e.classList.add("nl"); top = t; }); });
 }
 let _alineaT; addEventListener("resize", () => { clearTimeout(_alineaT); _alineaT = setTimeout(() => document.querySelector(".pj-meta") && alineaMeta(), 150); });
-function card(p) {
-  const st = stats(p.id), [sl, sc] = salud(p, st), d = dias(p.fecha_carga);
-  const cuando = d === null ? "" : d === 0 ? "carga hoy" : d > 0 ? `faltan ${d} días` : `hace ${-d} días`;
-  return `<a class="card" href="#/p/${p.id}">
-    <div class="pj-top"><div class="pj-name">${esc(p.nombre || p.codigo)}</div><span class="row" style="gap:6px">${p.archivado ? `<span class="pill">Archivado</span>` : ""}${!confirmado(p) ? `<span class="pill" style="background:${COL_COM[estadoCom(p)]}33;color:var(--ink)">${estadoCom(p)}</span>` : ""}${(() => { const est = p.estado || "En preparación"; return sl === est || p.estado === "Cerrado" ? `<span class="pill ${sc}">${sl}</span>` : `<span class="pill info">${esc(est)}</span><span class="pill ${sc}">${sl}</span>`; })()}</span></div>
-    <div class="pj-meta"><b class="m-cod">${esc(p.codigo)}</b><span class="m-car">${p.fecha_carga ? `Carga día ${fd(p.fecha_carga)}` : "Sin fecha de carga"}</span><span class="m-fr"><i>${esc(p.front_nombre || "—")}</i></span><span class="m-el">${st.n} elem.</span><span class="m-cu">${cuando}</span>
-    <span style="color:${p.coordinacion_ok ? "var(--lime-d)" : "var(--amber)"}">${p.coordinacion_ok ? "✓ Coordinado" : "Sin coordinar"}</span></div>
-    <div class="prog"><div class="bar"><i style="width:${st.av}%"></i></div><span class="pcol"><small>Avance</small><b>${st.av}%</b></span>
-    ${[["Doc", st.doc], ["Fab", st.fab], ["Carga", st.car]].map(([t, v]) => `<span class="pcol"><small>${t}</small><i class="ps ${v >= 100 ? "ok" : v > 0 ? "on" : ""}">${v}%</i></span>`).join("")}</div>
-    ${(rs => rs.length ? `<div class="pj-warn" title="${esc(rs.join("\n"))}">⚠ ${esc(rs[0])}${rs.length > 1 ? ` <b>+${rs.length - 1}</b>` : ""}</div>` : "")(riesgos(p, st.n))}</a>`;
+const MES3 = ["ENE", "FEB", "MAR", "ABR", "MAY", "JUN", "JUL", "AGO", "SEP", "OCT", "NOV", "DIC"];
+function card(p, x) {
+  const st = x ? x.st : stats(p.id), grp = x ? x.g : grupoDe(p, st), [slab, scl] = x ? x.sl : salud(p, st);
+  const d = dias(p.fecha_carga), f = p.fecha_carga ? pd(p.fecha_carga) : null;
+  const cuando = d === null ? "sin fecha" : grp === "carg" ? (d < 0 ? `cargado hace ${-d} día${d === -1 ? "" : "s"}` : "cargado") : d === 0 ? "hoy" : d === 1 ? "mañana" : `en ${d} días`;
+  const falta = st.faltaFab > 0 || !st.n;
+  const tono = grp === "carg" || grp === "term" ? "ok" : d !== null && d <= 1 && falta ? "bad" : d !== null && d <= 3 && falta ? "warn" : "";
+  // Solo alertas: si no hay, no sale ninguna píldora
+  const al = [];
+  if (p.archivado) al.push(["Archivado", ""]);
+  if (!confirmado(p)) al.push([estadoCom(p), "com", COL_COM[estadoCom(p)]]);
+  if (scl === "bad" || scl === "warn") al.push([slab, scl]);
+  if (!p.coordinacion_ok && grp !== "carg" && grp !== "term") al.push(["Sin coordinar", "warn"]);
+  if (!p.listado_cerrado && d !== null && d >= 0 && d <= 2 && grp !== "carg") al.push(["Cargas adicionales sin cerrar", "warn"]);
+  if (st.inc) al.push(["Incidencia abierta", "bad"]);
+  const otros = riesgos(p, st.n).filter(r => /^Fechas incompletas/.test(r));
+  if (otros.length && grp !== "term") al.push([otros[0], ""]);
+  const barra = (t, v) => `<div class="pjc-b"><small>${t}</small><span class="pjc-bar"><i class="${v >= 100 ? "ok" : v > 0 ? "on" : ""}" style="width:${v}%"></i></span><b>${v}%</b></div>`;
+  return `<a class="card pjc" href="#/p/${p.id}">
+    <div class="pjc-f ${tono}">${f ? `<b>${String(f.getDate()).padStart(2, "0")}</b><span>${MES3[f.getMonth()]}</span>` : `<b>—</b>`}<small>${cuando}</small></div>
+    <div class="pjc-m"><div class="pj-name">${esc(p.nombre || p.codigo)}</div>
+      <div class="pjc-s">${p.cliente ? `<b>${esc(p.cliente)}</b> · ` : ""}${esc(p.codigo)} · ${esc(p.front_nombre || "Sin Front")} · ${st.n} elem.</div>
+      ${al.length ? `<div class="pjc-a">${al.map(([t, c, col]) => `<span class="pill ${c === "com" ? "" : c}" ${col ? `style="background:${col}33;color:var(--ink)"` : ""}>${esc(t)}</span>`).join("")}</div>` : ""}</div>
+    <div class="pjc-p">${barra("Doc", st.doc)}${barra("Fab", st.fab)}${barra("Carga", st.car)}</div></a>`;
 }
 function vProyecto(id, tab = "ficha") {
   const p = S.proyectos.find(x => x.id === +id);
