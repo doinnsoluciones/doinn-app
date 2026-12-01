@@ -62,6 +62,8 @@ async function leer(sb, pid) {
     sb.from("piezas").select("id,elemento_id,num_pieza,fabricada,cargada,operario_fab").eq("proyecto_id", pid),
   ]);
   for (const r of [e, s, z]) if (r.error) throw r.error;
+  // Las cargas adicionales (A01…) las genera el Front desde la pestaña Carga: no forman parte del despiece
+  e.data = e.data.filter(x => !x.adicional);
   return { els: e.data.sort(ordenEl), subs: s.data, pz: z.data };
 }
 
