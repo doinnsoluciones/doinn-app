@@ -7,15 +7,20 @@ const iso = d => d.toLocaleDateString("sv-SE");
 const pd = s => s ? new Date(s + "T00:00:00") : null;
 const suma = (s, n) => { const d = pd(s); d.setDate(d.getDate() + n); return iso(d); };
 const fdl = s => pd(s).toLocaleDateString("es-ES", { weekday: "short", day: "2-digit", month: "2-digit" });
+// Número visible: 001, 002… (fabricación) y A01, A02… (cargas adicionales, num_item 901, 902…)
+export const numTxt = x => x.adicional ? "A" + String((x.num_item || 900) - 900).padStart(2, "0") : String(x.num_item ?? "").padStart(3, "0");
+// Mismas etiquetas Dymo que el despiece (página de impresión propia)
+const urlEtiq = (p, els) => `https://doinnsoluciones.github.io/Etiquetas/?p=${encodeURIComponent(p.codigo)}&n=${encodeURIComponent(p.nombre || "")}&e=${encodeURIComponent(els.map(x => [x.referencia, (x.elemento || "").replace(/[~|]/g, " "), x.cantidad || 1].join("~")).join("|"))}`;
 
 async function datos(sb, pid) {
-  const [e, z, c] = await Promise.all([
+  const [e, z, c, pe] = await Promise.all([
     sb.from("elementos").select("*").eq("proyecto_id", pid).order("num_item"),
-    sb.from("piezas").select("id,elemento_id,cargada").eq("proyecto_id", pid),
+    sb.from("piezas").select("id,elemento_id,num_pieza,cargada").eq("proyecto_id", pid),
     sb.from("cargas").select("*").eq("proyecto_id", pid).order("id"),
+    sb.from("pedidos_material").select("id,proveedor,material,fecha_prevista,hora,estado").eq("proyecto_id", pid).order("fecha_prevista"),
   ]);
   for (const r of [e, z, c]) if (r.error) throw r.error;
-  return { els: e.data, pz: z.data, cargas: c.data };
+  return { els: e.data, pz: z.data, cargas: c.data, ped: pe.error ? [] : pe.data };
 }
 
 // ---------- pestaña Carga ----------
@@ -34,46 +39,71 @@ export async function vCarga(ctx, p, cont) {
   let d; try { d = await datos(sb, p.id); } catch (e) { cont.innerHTML = `<div class="empty">${esc(e.message)}</div>`; return; }
   const yo = (S.perfil && S.perfil.nombre) || S.user.email.split("@")[0];
   const limite = p.fecha_carga ? suma(p.fecha_carga, -2) : null;
-  const elsC = d.els.filter(x => x.estado_carga === "Cargado").length;
-  const famC = d.cargas.filter(c => c.cargado).length;
+  // Cargas adicionales: lo que va en el camión y no fabrica Doinn. Al cerrar, cada línea es un elemento con QR propio (A01, A02…)
+  const ad = d.els.filter(x => x.adicional), propios = d.els.filter(x => !x.adicional);
+  const elsC = propios.filter(x => x.estado_carga === "Cargado").length;
+  const adC = ad.filter(x => x.estado_carga === "Cargado").length;
   const recarga = () => vCarga(ctx, p, cont);
+  const hoyS = iso(new Date());
+  const pedDe = id => d.ped.find(x => x.id === id);
+  const REC = { Pendiente: ["Pendiente de recibir", "warn"], Parcial: ["Recibido parcial", "warn"], Incidencia: ["Recibido con incidencia", "bad"], Cancelado: ["Pedido cancelado", "bad"], Recibido: ["Recibido", "ok"] };
+  const avisosAd = d.cargas.filter(c => c.pedido_id).map(c => {
+    const pe = pedDe(c.pedido_id); if (!pe || pe.estado === "Recibido") return null;
+    if (pe.estado === "Cancelado") return `<b>${esc(c.descripcion)}</b>: su pedido está cancelado.`;
+    if (p.fecha_carga && pe.fecha_prevista > p.fecha_carga) return `<b>${esc(c.descripcion)}</b> llega el ${fd(pe.fecha_prevista)} y la carga es el ${fd(p.fecha_carga)}.`;
+    if (pe.estado === "Pendiente" && pe.fecha_prevista < hoyS) return `<b>${esc(c.descripcion)}</b>: debía llegar el ${fd(pe.fecha_prevista)} y no consta recibido en el Muelle.`;
+    if (pe.estado !== "Pendiente") return `<b>${esc(c.descripcion)}</b>: ${esc(REC[pe.estado] ? REC[pe.estado][0].toLowerCase() : pe.estado)}.`;
+    return null;
+  }).filter(Boolean);
+  const pedOpts = sel => `<option value="">Sin pedido</option>${d.ped.filter(x => x.estado !== "Cancelado").map(x => `<option value="${x.id}" ${+sel === x.id ? "selected" : ""}>${esc(x.proveedor)} · ${esc(x.material)} · llega ${fd(x.fecha_prevista)}</option>`).join("")}`;
+  const elDe = c => ad.find(x => x.carga_id === c.id);
+  const pzDe = x => d.pz.filter(z => z.elemento_id === x.id);
+  const fila = x => { const pz = pzDe(x); const n = pz.filter(z => z.cargada).length; const ok = x.estado_carga === "Cargado"; const rc = x.adicional && x.recepcion && x.recepcion !== "Recibido" ? REC[x.recepcion] : null; return `
+      <div class="lrow2" data-id="${x.id}"${x.adicional ? ` style="border-left:4px solid var(--amber);padding-left:8px"` : ""}>
+        <div class="lr-main"><a href="#/p/${p.id}/el/${x.id}"><span class="num">${numTxt(x)}</span> <b>${esc(x.elemento)}</b></a>
+          <div class="code">${pz.length ? `QR ${n}/${pz.length}` : ""} ${x.adicional ? (rc ? `· <span style="color:var(--amber)">${rc[0]}</span>` : "· listo para cargar") : x.estado_fab === "Hecho" ? "· fabricado" : "· <span style='color:var(--amber)'>sin fabricar</span>"}</div></div>
+        <div class="lr-ctl">
+          <select data-f="camion" ${editaLog ? "" : "disabled"}><option value="">Camión</option>${CAMIONES.map(c => `<option ${c === x.camion ? "selected" : ""}>${c}</option>`).join("")}</select>
+          <input data-f="orden_carga" type="number" min="1" placeholder="Orden" value="${x.orden_carga ?? ""}" ${editaLog ? "" : "disabled"}>
+          <input data-f="ubicacion_nave" placeholder="Ubicación nave" value="${esc(x.ubicacion_nave || "")}" ${editaLog ? "" : "disabled"}>
+          ${puede("superadmin") ? `<button class="fzb ${ok ? "on" : ""}" data-car="${x.id}" title="Corrección manual (solo SuperAdmin)">${ok ? "✓ Cargado" : x.estado_carga === "Parcial" ? "Parcial" : "Cargar a mano"}</button>` : `<span class="fzb ${ok ? "on" : ""}" style="cursor:default">${ok ? "✓ Cargado" : x.estado_carga === "Parcial" ? "Parcial" : "Pendiente"}</span>`}
+        </div>
+      </div>`; };
 
   const pal = paletTxt(p);
   cont.innerHTML = `
   ${pal ? `<div class="card avisos pm-av"><div>⚠ <b>Palet máximo en destino:</b> ${esc(pal)}</div></div>` : ""}
   <div class="kpis">
-    <div class="card k"><span>Elementos cargados</span><b>${elsC}/${d.els.length}</b></div>
-    <div class="card k"><span>Listado del Front</span><b>${famC}/${d.cargas.length}</b></div>
+    <div class="card k"><span>Elementos cargados</span><b>${elsC}/${propios.length}</b></div>
+    <div class="card k"><span>Cargas adicionales</span><b>${ad.length ? `${adC}/${ad.length}` : `${d.cargas.length} línea${d.cargas.length === 1 ? "" : "s"}`}</b></div>
     <div class="card k"><span>Carga</span><b style="font-size:18px">${p.fecha_carga ? fd(p.fecha_carga) : "—"}${p.hora_carga ? " · " + esc(p.hora_carga) : ""}</b></div>
   </div>
   <div class="card">
-    <div class="pj-top"><h2>Listado de carga del Front</h2><span class="pill ${p.listado_cerrado ? "ok" : "warn"}">${p.listado_cerrado ? "Cerrado" : "Abierto"}</span></div>
-    <p class="hint">Materiales extra, subcontratados y herramientas que van en el camión.${limite && !p.listado_cerrado ? ` Fecha límite para cerrarlo: <b>${fd(limite)}</b> (48 h antes de la carga).` : ""}${p.listado_cerrado && p.fecha_cierre_listado ? ` Cerrado el ${new Date(p.fecha_cierre_listado).toLocaleDateString("es-ES")}.` : ""}</p>
+    <div class="pj-top"><h2>Cargas adicionales</h2><span class="pill ${p.listado_cerrado ? "ok" : "warn"}">${p.listado_cerrado ? "Cerrado" : "Abierto"}</span></div>
+    <p class="hint">Lo que va en el camión y no fabrica Doinn: material extra, subcontratado y herramientas. Al cerrar, cada línea se convierte en un elemento del proyecto con su QR (A01, A02…), que expediciones etiqueta y carga escaneando.${limite && !p.listado_cerrado ? ` Fecha límite para cerrarlo: <b>${fd(limite)}</b> (48 h antes de la carga).` : ""}${p.listado_cerrado && p.fecha_cierre_listado ? ` Cerrado el ${new Date(p.fecha_cierre_listado).toLocaleDateString("es-ES")}.` : ""}</p>
+    ${avisosAd.length ? `<div class="card avisos" style="border-color:var(--red);margin:8px 0">${avisosAd.map(a => `<div>⚠ ${a}</div>`).join("")}</div>` : ""}
     ${FAM.map(f => { const its = d.cargas.filter(c => c.familia === f); return `
-      <div class="fam"><div class="code">${f} · ${its.filter(c => c.cargado).length}/${its.length}</div>
-      ${its.map(c => `<div class="crow"><label class="ck2"><input type="checkbox" data-cc="${c.id}" ${c.cargado ? "checked" : ""} ${editaLog ? "" : "disabled"}><span><b>${esc(c.descripcion)}</b> <span class="code">${c.cantidad ? c.cantidad + " " + esc(c.unidad || "") : ""}${c.proveedor ? " · " + esc(c.proveedor) : ""}${c.cargado && c.operario_carga ? " · cargado por " + esc(c.operario_carga) : ""}</span></span></label>
-        ${editaPM && !p.listado_cerrado ? `<button class="link" data-cdel="${c.id}">Quitar</button>` : ""}</div>`).join("") || `<div class="code" style="padding:4px 0">—</div>`}</div>`; }).join("")}
+      <div class="fam"><div class="code">${f} · ${its.length}</div>
+      ${its.map(c => { const x = elDe(c), pe = c.pedido_id && pedDe(c.pedido_id), rc = x && x.recepcion && x.recepcion !== "Recibido" ? REC[x.recepcion] : null; return `<div class="crow"><span>${x ? `<span class="num">${numTxt(x)}</span> ` : ""}<b>${esc(c.descripcion)}</b> <span class="code">${c.cantidad ? c.cantidad + " " + esc(c.unidad || "") + " · " : ""}${c.bultos || 1} bulto${(c.bultos || 1) > 1 ? "s" : ""}${c.proveedor ? " · " + esc(c.proveedor) : ""}${pe ? " · pedido: " + esc(pe.proveedor) + " (" + esc(pe.estado) + ")" : ""}</span>
+        ${x ? ` <span class="pill ${x.estado_carga === "Cargado" ? "ok" : rc ? rc[1] : "info"}">${x.estado_carga === "Cargado" ? "Cargado" : rc ? rc[0] : "Listo para cargar"}</span>` : !p.listado_cerrado ? "" : ` <span class="pill warn">Sin QR</span>`}</span>
+        ${editaPM && !p.listado_cerrado ? `<button class="link" data-cdel="${c.id}">Quitar</button>` : ""}</div>`; }).join("") || `<div class="code" style="padding:4px 0">—</div>`}</div>`; }).join("")}
     ${editaPM && !p.listado_cerrado ? `<form id="fc" class="frm addc">
       <select id="c_fam">${FAM.map(f => `<option>${f}</option>`).join("")}</select>
       <input id="c_desc" placeholder="Descripción" required>
       <input id="c_cant" type="number" min="0" step="any" placeholder="Cant.">
       <input id="c_ud" placeholder="Ud.">
+      <input id="c_bul" type="number" min="1" step="1" value="1" title="Bultos: una etiqueta QR por bulto" placeholder="Bultos">
       <input id="c_prov" placeholder="Proveedor">
-      <button class="btn sm">Añadir</button></form>` : ""}
-    ${editaPM ? `<button class="btn ${p.listado_cerrado ? "ghost" : ""} wide" id="ccerrar" style="margin-top:10px">${p.listado_cerrado ? "Reabrir listado" : "Cerrar listado y avisar a Logística"}</button>` : ""}
+      <select id="c_ped" title="Si viene de un pedido del Muelle, no estará listo hasta que logística registre su llegada">${pedOpts("")}</select>
+      <button class="btn sm">Añadir</button></form>
+      <p class="hint" style="margin:4px 0 0">Bultos: una etiqueta por bulto (20 m de LED en una caja = 1 bulto). Si viene de un pedido del Muelle, elígelo: no estará listo para cargar hasta que logística registre su llegada.</p>` : ""}
+    ${editaPM && p.listado_cerrado && d.cargas.some(c => !elDe(c)) ? `<button class="btn wide" id="cgenera" style="margin-top:10px">Generar QR de las líneas sin código (${d.cargas.filter(c => !elDe(c)).length})</button>` : ""}
+    ${editaPM ? `<button class="btn ${p.listado_cerrado ? "ghost" : ""} wide" id="ccerrar" style="margin-top:10px">${p.listado_cerrado ? "Reabrir cargas adicionales" : "Cerrar y generar elementos con QR"}</button>` : ""}
+    ${ad.length && (editaLog || editaPM) ? `<a class="btn ghost wide" style="margin-top:8px" target="_blank" rel="noopener" href="${urlEtiq(p, ad)}">Imprimir etiquetas de cargas adicionales (${ad.reduce((a, x) => a + (x.cantidad || 1), 0)})</a>` : ""}
   </div>
   <div class="card"><h2>Elementos</h2>
-    ${d.els.map(x => { const pz = d.pz.filter(z => z.elemento_id === x.id); const n = pz.filter(z => z.cargada).length; const ok = x.estado_carga === "Cargado"; return `
-      <div class="lrow2" data-id="${x.id}">
-        <div class="lr-main"><a href="#/p/${p.id}/el/${x.id}"><span class="num">${String(x.num_item ?? "").padStart(3, "0")}</span> <b>${esc(x.elemento)}</b></a>
-          <div class="code">${pz.length ? `QR ${n}/${pz.length}` : ""} ${x.estado_fab === "Hecho" ? "· fabricado" : "· <span style='color:var(--amber)'>sin fabricar</span>"}</div></div>
-        <div class="lr-ctl">
-          <select data-f="camion" ${editaLog ? "" : "disabled"}><option value="">Camión</option>${CAMIONES.map(c => `<option ${c === x.camion ? "selected" : ""}>${c}</option>`).join("")}</select>
-          <input data-f="orden_carga" type="number" min="1" placeholder="Orden" value="${x.orden_carga ?? ""}" ${editaLog ? "" : "disabled"}>
-          <input data-f="ubicacion_nave" placeholder="Ubicación nave" value="${esc(x.ubicacion_nave || "")}" ${editaLog ? "" : "disabled"}>
-          ${puede("superadmin") ? `<button class="fzb ${ok ? "on" : ""}" data-car="${x.id}" title="Corrección manual (solo SuperAdmin)">${ok ? "✓ Cargado" : x.estado_carga === "Parcial" ? "Parcial" : "Cargar a mano"}</button>` : `<span class="fzb ${ok ? "on" : ""}" style="cursor:default">${ok ? "✓ Cargado" : x.estado_carga === "Parcial" ? "Parcial" : "📷 Escanear"}</span>`}
-        </div>
-      </div>`; }).join("") || `<div class="code">Sin elementos.</div>`}
+    ${propios.map(fila).join("") || `<div class="code">Sin elementos de fabricación.</div>`}
+    ${ad.length ? `<div class="code" style="margin:14px 0 4px;font-weight:700;color:var(--amber);letter-spacing:.06em">CARGAS ADICIONALES</div>${ad.map(fila).join("")}` : ""}
     <p class="hint" style="margin-top:8px">La carga se valida escaneando la etiqueta de cada unidad en <b>Escanear</b>.</p>
   </div>`;
 
@@ -81,7 +111,7 @@ export async function vCarga(ctx, p, cont) {
   const fc = $("fc");
   if (fc) fc.onsubmit = async ev => {
     ev.preventDefault();
-    const row = { proyecto_id: p.id, familia: $("c_fam").value, descripcion: MAY($("c_desc").value), cantidad: parseFloat($("c_cant").value) || null, unidad: MAY($("c_ud").value) || null, proveedor: MAY($("c_prov").value) || null };
+    const row = { proyecto_id: p.id, familia: $("c_fam").value, descripcion: MAY($("c_desc").value), cantidad: parseFloat($("c_cant").value) || null, unidad: MAY($("c_ud").value) || null, proveedor: MAY($("c_prov").value) || null, bultos: Math.max(1, parseInt($("c_bul").value, 10) || 1), pedido_id: +$("c_ped").value || null };
     const { error } = await sb.from("cargas").insert(row);
     if (error) return toast("No se pudo añadir: " + error.message);
     recarga();
@@ -92,14 +122,18 @@ export async function vCarga(ctx, p, cont) {
     if (error) toast(error.message); else recarga();
   });
   cont.querySelectorAll("[data-cdel]").forEach(b => b.onclick = async () => { if (!confirm("¿Quitar esta línea del listado?")) return; await sb.from("cargas").delete().eq("id", +b.dataset.cdel); recarga(); });
+  const cg = $("cgenera");
+  if (cg) cg.onclick = async () => { cg.disabled = true; cg.textContent = "Generando…"; const r = await generaAdicionales(ctx, p, d); if (r.error) { cg.disabled = false; return toast("No se pudieron generar: " + r.error); } S.dirty = true; toast(r.aviso || "Elementos y QR generados"); recarga(); };
   const cc = $("ccerrar");
   if (cc) cc.onclick = async () => {
     const cerrar = !p.listado_cerrado;
-    if (cerrar && !confirm("¿Cerrar el listado de carga? Logística lo verá como definitivo.")) return;
+    if (cerrar && !confirm("¿Cerrar las cargas adicionales? Cada línea se convertirá en un elemento con su QR para que expediciones lo etiquete y lo cargue.")) return;
+    cc.disabled = true; cc.textContent = cerrar ? "Generando elementos…" : "Reabriendo…";
+    if (cerrar) { const r = await generaAdicionales(ctx, p, d); if (r.error) { cc.disabled = false; return toast("No se pudieron generar los elementos: " + r.error); } if (r.aviso) toast(r.aviso); }
     const cambios = { listado_cerrado: cerrar, fecha_cierre_listado: cerrar ? new Date().toISOString() : null };
     const { error } = await sb.from("proyectos").update(cambios).eq("id", p.id);
     if (error) return toast(error.message);
-    Object.assign(p, cambios); toast(cerrar ? "Listado cerrado" : "Listado reabierto"); recarga();
+    Object.assign(p, cambios); S.dirty = true; toast(cerrar ? "Cargas adicionales cerradas: elementos y QR generados" : "Cargas adicionales reabiertas"); recarga();
   };
   cont.querySelectorAll(".lrow2 [data-f]").forEach(inp => inp.onchange = async () => {
     const id = +inp.closest(".lrow2").dataset.id, f = inp.dataset.f;
@@ -119,6 +153,49 @@ export async function vCarga(ctx, p, cont) {
   });
 }
 
+// Convierte cada línea de «Cargas adicionales» en un elemento del proyecto (A01, A02…) con una unidad QR por bulto.
+// Se puede repetir (al reabrir y volver a cerrar): actualiza lo que cambió y no toca lo ya cargado.
+async function generaAdicionales(ctx, p, d) {
+  const { sb } = ctx;
+  const ahora = new Date().toISOString();
+  const ad = d.els.filter(x => x.adicional);
+  let max = Math.max(900, ...ad.map(x => x.num_item || 900));
+  const avisos = [];
+  for (const c of d.cargas) {
+    const pe = c.pedido_id ? d.ped.find(x => x.id === c.pedido_id) : null;
+    const bultos = Math.max(1, c.bultos || 1);
+    let el = ad.find(x => x.carga_id === c.id);
+    if (el && el.estado_carga === "Cargado") continue;
+    const n = el ? el.num_item : ++max;
+    const ref = `${p.codigo}-A${String(n - 900).padStart(2, "0")}`;
+    const row = {
+      proyecto_id: p.id, adicional: true, carga_id: c.id, pedido_id: c.pedido_id || null, recepcion: pe ? pe.estado : null,
+      num_item: n, referencia: ref, elemento: c.descripcion, cantidad: bultos, num_etiquetas: bultos, origen: "Adicional", material: c.familia,
+      observaciones: [c.cantidad ? `${c.cantidad} ${c.unidad || ""}`.trim() : "", c.proveedor || ""].filter(Boolean).join(" · ") || null,
+      estado_doc: "Hecho", estado_fab: "Hecho", fases: null, updated_at: ahora,
+    };
+    if (el) { const r = await sb.from("elementos").update(row).eq("id", el.id); if (r.error) return { error: r.error.message }; }
+    else { const r = await sb.from("elementos").insert(row).select("id").single(); if (r.error) return { error: r.error.message }; el = { id: r.data.id }; }
+    // Unidades (una por bulto): se crean las que faltan y se borran las sobrantes no cargadas
+    const pz = d.pz.filter(z => z.elemento_id === el.id);
+    const sobran = pz.filter(z => z.num_pieza > bultos && !z.cargada);
+    if (sobran.length) await sb.from("piezas").delete().in("id", sobran.map(z => z.id));
+    if (pz.some(z => z.num_pieza > bultos && z.cargada)) avisos.push(`${c.descripcion}: hay bultos ya cargados por encima de los nuevos`);
+    const nuevas = [];
+    for (let i = 1; i <= bultos; i++) if (!pz.some(z => z.num_pieza === i)) nuevas.push({ elemento_id: el.id, proyecto_id: p.id, num_pieza: i, total_piezas: bultos, referencia: `${ref}-P${i}`, desc_pieza: c.descripcion, cortada: true, fabricada: true, fecha_fab: ahora, operario_fab: "Adicional" });
+    if (nuevas.length) { const r = await sb.from("piezas").insert(nuevas); if (r.error) return { error: r.error.message }; }
+    await sb.from("piezas").update({ total_piezas: bultos, desc_pieza: c.descripcion }).eq("elemento_id", el.id);
+    if (c.elemento_id !== el.id) await sb.from("cargas").update({ elemento_id: el.id }).eq("id", c.id);
+  }
+  // Líneas quitadas del listado: se borra su elemento si no se ha cargado nada
+  for (const x of ad.filter(x => !d.cargas.some(c => c.id === x.carga_id))) {
+    if (x.estado_carga !== "Pendiente" || d.pz.some(z => z.elemento_id === x.id && z.cargada)) { avisos.push(`${x.elemento}: ya se ha cargado, no se borra`); continue; }
+    await sb.from("piezas").delete().eq("elemento_id", x.id);
+    await sb.from("elementos").delete().eq("id", x.id);
+  }
+  return { aviso: avisos.length ? "Aviso: " + avisos.join(" · ") : "" };
+}
+
 // ---------- pestaña Retorno ----------
 export async function vRetorno(ctx, p, cont) {
   const { sb, esc, toast, puede, fd } = ctx;
@@ -132,7 +209,7 @@ export async function vRetorno(ctx, p, cont) {
     <div class="chips">${DESTINOS.map(k => `<span class="chip">${k} · ${cuenta(k)}</span>`).join("")}<span class="chip">Sin decidir · ${d.els.filter(x => !x.destino_retorno).length}</span></div>
   </div>
   <div class="card">${d.els.map(x => `
-    <div class="lrow2"><div class="lr-main"><span class="num">${String(x.num_item ?? "").padStart(3, "0")}</span> <b>${esc(x.elemento)}</b> <span class="code">×${x.cantidad || 1}</span></div>
+    <div class="lrow2"><div class="lr-main"><span class="num">${numTxt(x)}</span> <b>${esc(x.elemento)}</b> <span class="code">×${x.cantidad || 1}</span></div>
     <div class="lr-ctl"><select data-ret="${x.id}" ${edita ? "" : "disabled"}><option value="">Destino al volver…</option>${DESTINOS.map(k => `<option ${k === x.destino_retorno ? "selected" : ""}>${k}</option>`).join("")}</select></div></div>`).join("") || `<div class="code">Sin elementos.</div>`}</div>`;
   cont.querySelectorAll("[data-ret]").forEach(s => s.onchange = async () => {
     const { error } = await sb.from("elementos").update({ destino_retorno: s.value || null }).eq("id", +s.dataset.ret);
