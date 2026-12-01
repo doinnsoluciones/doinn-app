@@ -297,6 +297,7 @@ async function procesa(ctx, raw) {
     const si = await confirmaRojo(`¿Cargar «${x.elemento || x.referencia}»?`, `Este material no consta como recibido en el Muelle (${x.recepcion === "Pendiente" ? "pendiente de llegar" : x.recepcion.toLowerCase()}).`);
     if (!si) { ultimo = { c: txt, t: Date.now() + 20000 }; return resultado(ctx, false, "Carga cancelada · material no recibido", nom); }
   }
+  let cambioP = "";
   // carga · ¿este elemento toca en este camión?
   // Referencia: el proyecto que se está cargando en esta sesión (últimas 3 h) o, si no hay, los que tienen la carga planificada hoy
   {
@@ -306,9 +307,11 @@ async function procesa(ctx, raw) {
     const hoy = new Date().toLocaleDateString("sv-SE"), f10 = v => String(v || "").slice(0, 10);
     const cargaHoy = p => !!(p && p.fecha_carga && f10(p.fecha_carga) <= hoy && hoy <= f10(p.fecha_carga_fin || p.fecha_carga));
     const act = st.carga && Date.now() - st.carga.t < 3 * 3600e3 ? st.carga.pid : null;
+    // Si el proyecto del elemento también carga hoy, no se pregunta: varios proyectos pueden cargarse el mismo día
     let motivo = null;
-    if (act && act !== pid) motivo = `Este elemento no pertenece al proyecto ${nomP(P(act))}.`;
-    else if (!act && !cargaHoy(P(pid))) {
+    if (cargaHoy(P(pid))) motivo = null;
+    else if (act && act !== pid) motivo = `Este elemento no pertenece al proyecto ${nomP(P(act))}.`;
+    else if (!act) {
       const deHoy = (S.proyectos || []).filter(p => p.id !== pid && cargaHoy(p));
       const prev = P(pid) && P(pid).fecha_carga ? ` (carga prevista: ${f10(P(pid).fecha_carga).split("-").reverse().join("/")})` : "";
       motivo = deHoy.length ? `Este elemento no pertenece al proyecto ${deHoy.map(nomP).join(" / ")}, que es el que se carga hoy.` : `La carga de este proyecto no está planificada para hoy${prev}.`;
@@ -319,6 +322,7 @@ async function procesa(ctx, raw) {
       const si = await confirmaRojo(`¿Estás seguro de que quieres cargar «${x.elemento || x.referencia}»?`, `${motivo} Es de ${nomP(P(pid))}.`);
       if (!si) { ultimo = { c: txt, t: Date.now() + 20000 }; return resultado(ctx, false, "Carga cancelada · elemento de otro proyecto", nom); }
     }
+    if (act && act !== pid && !motivo) cambioP = ` · ahora cargando ${nomP(P(pid))}`;
     st.carga = { pid: act && motivo ? act : pid, t: Date.now() };
   }
   st.undo = foto();
@@ -327,7 +331,7 @@ async function procesa(ctx, raw) {
   const n = todas.filter(k => k.cargada || k.id === z.id).length;
   { const re = await sb.from("elementos").update(n === todas.length ? { estado_carga: "Cargado", fecha_cargado: now, operario_carga: quien, piezas_cargadas: n } : { estado_carga: "Parcial", piezas_cargadas: n }).eq("id", x.id).select("id"); if (re.error || !(re.data || []).length) return vaFicha(false, "Unidad cargada, pero no se ha actualizado el elemento", `${nom} · ${re.error ? re.error.message : "sin permiso para actualizar el elemento"}`); }
   S.dirty = true;
-  return vaFicha(true, n === todas.length ? "Cargada · elemento completo" : "Cargada", `${nom} · ${n}/${todas.length} unidades`);
+  return vaFicha(true, n === todas.length ? "Cargada · elemento completo" : "Cargada", `${nom} · ${n}/${todas.length} unidades${cambioP}`);
 }
 
 // Deshacer el último escaneo (vuelve la pieza y el elemento a como estaban)
