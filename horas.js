@@ -122,7 +122,7 @@ export async function vHoras(ctx, dia) {
         ${filas.map(fila).join("") || `<div class="empty">No hay personas de taller ni externos activas.</div>`}
       </div>
       <p class="hint">Tramos de media hora. Cada ✓ se guarda al momento. Los montadores salen con su proyecto; si no sabes sus horas, déjalos pendientes y la app te lo recordará mañana.</p>
-      <div class="card" style="position:sticky;bottom:calc(70px + env(safe-area-inset-bottom));display:flex;align-items:center;gap:12px">
+      <div class="card hx-tot">
         <div style="flex:1"><div class="code">${pen ? `<span style="color:var(--amber);font-weight:700">${pen} pendiente${pen === 1 ? "" : "s"} de validar</span>` : "Todo validado ✓"}</div><b style="font-size:20px">${nf(t)} h · ${n} persona${n === 1 ? "" : "s"}</b></div>
       </div>
     </div>`;
