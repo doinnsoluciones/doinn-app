@@ -20,7 +20,8 @@ async function esperados(ctx, desde, hasta) {
     sb.from("festivos").select("fecha,ambito").gte("fecha", desde).lte("fecha", hasta),
   ]);
   const fest = new Set((fe.data || []).filter(f => f.ambito !== "Comunidad de Madrid").map(f => f.fecha));
-  const gente = S.operarios.filter(o => o.activo !== false && (o.grupo === "Taller" || o.grupo === "Externos"));
+  // Said (jefe de taller) no hace parte de horas extra
+  const gente = S.operarios.filter(o => o.activo !== false && (o.grupo === "Taller" || o.grupo === "Externos") && !/jefe de taller/i.test(o.puesto || "") && !/^said\b/i.test(o.nombre || ""));
   const dias = []; for (let d = desde; d <= hasta; d = suma(d, 1)) dias.push(d);
   const R = new Map();
   dias.forEach(d => {

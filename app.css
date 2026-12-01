@@ -1219,4 +1219,4 @@ button.mu-m{width:100%;text-align:left;font:inherit;cursor:pointer;border-top:0;
 .hx-ok .hx-val[disabled]{opacity:1;background:transparent;border-color:#93D500;color:#4E7300}
 .hx-st{color:#4E7300;font-weight:700}
 .hx-pe{color:var(--amber);font-weight:700}
-.hx-tot{position:sticky;bottom:calc(70px + env(safe-area-inset-bottom));display:flex;align-items:center;gap:12px;z-index:5;border:2px solid #93D500;box-shadow:0 8px 24px rgba(18,28,38,.22),0 2px 6px rgba(18,28,38,.12)}
+.hx-tot{position:sticky;bottom:calc(70px + env(safe-area-inset-bottom));display:flex;align-items:center;gap:12px;z-index:5;box-shadow:0 8px 24px rgba(18,28,38,.22),0 2px 6px rgba(18,28,38,.12)}
