@@ -19,6 +19,7 @@ async function datosProyecto(sb, pid) {
 
 function estadoPill(x, subs = []) {
   if (x.estado_carga === "Cargado") return ["Cargado", "ok"];
+  if (x.adicional && x.recepcion && x.recepcion !== "Recibido") return [{ Pendiente: "Pendiente de recibir", Parcial: "Recibido parcial", Incidencia: "Recibido con incidencia", Cancelado: "Pedido cancelado" }[x.recepcion] || x.recepcion, "warn"];
   if (x.estado_fab === "Hecho") return ["Listo para carga", "ok"];
   if (x.estado_doc === "Hecho" && (x.fases || subs.length) && !faltanFases(x, subs).length) return ["Fases terminadas · escanear QR", "info"];
   if (x.estado_fab === "En curso") return ["Fab · en curso", "warn"];
@@ -37,12 +38,14 @@ export async function vElementos(ctx, p, cont) {
     ["todos", "Todos", () => true],
     ["doc", "Falta doc.", x => x.estado_doc !== "Hecho"],
     ["fab", "Falta fabricar", x => x.estado_doc === "Hecho" && x.estado_fab !== "Hecho"],
-    ["carga", "Listo para carga", x => x.estado_fab === "Hecho" && x.estado_carga !== "Cargado"],
+    ["carga", "Listo para carga", x => x.estado_fab === "Hecho" && x.estado_carga !== "Cargado" && !(x.adicional && x.recepcion && x.recepcion !== "Recibido")],
     ["inc", "Incidencias", x => x.incidencia],
   ];
   const f = S.filtroEl || "todos";
   const fn = (filtros.find(x => x[0] === f) || filtros[0])[2];
   const n = els.length, cnt = k => els.filter(k).length;
+  // Doc. técnica y Fabricación cuentan solo la fabricación propia; las cargas adicionales (A01…) van aparte
+  const nP = els.filter(x => !x.adicional).length, cntP = k => els.filter(x => !x.adicional && k(x)).length;
   // avance por fase de fabricación (elementos que la necesitan)
   // Avance por fase: cuenta el elemento si necesita la fase (él o alguno de sus subelementos);
   // hecha si la marcó el elemento, todos sus subelementos que la llevan, o ya está fabricado. Corte también si todas sus unidades están cortadas.
@@ -59,16 +62,17 @@ export async function vElementos(ctx, p, cont) {
   cont.innerHTML = `
   ${barras ? `<div class="card"><h2>Avance por fases <small class="code">elementos</small></h2>${barras}</div>` : ""}
   <div class="kpis">
-    <div class="card k"><span>Doc. técnica</span><b>${cnt(x => x.estado_doc === "Hecho")}/${n}</b></div>
-    <div class="card k"><span>Fabricación</span><b>${cnt(x => x.estado_fab === "Hecho")}/${n}</b></div>
+    <div class="card k"><span>Doc. técnica</span><b>${cntP(x => x.estado_doc === "Hecho")}/${nP}</b></div>
+    <div class="card k"><span>Fabricación</span><b>${cntP(x => x.estado_fab === "Hecho")}/${nP}</b></div>
     <div class="card k"><span>Carga</span><b>${cnt(x => x.estado_carga === "Cargado")}/${n}</b></div>
   </div>
   <div class="chips">${filtros.map(([k, l, g]) => `<button class="chip ${k === f ? "on" : ""}" data-f="${k}">${l} · ${cnt(g)}</button>`).join("")}</div>
-  ${els.filter(fn).map(x => {
+  ${els.filter(fn).map((x, i, arr) => {
     const pzs = d.pz.filter(z => z.elemento_id === x.id), subs = d.sub.filter(s => s.elemento_id === x.id);
     const [sl, sc] = estadoPill(x, subs);
-    return `<a class="card el" href="#/p/${p.id}/el/${x.id}">
-      <div class="pj-top"><div><span class="num">${String(x.num_item ?? "").padStart(3, "0")}</span> <b>${esc(x.elemento || x.referencia)}</b> <span class="code">· ${x.cantidad || 1} ud${(x.cantidad || 1) > 1 ? "s" : ""}</span></div><span class="pill ${sc}">${sl}</span></div>
+    const cab = x.adicional && !(arr[i - 1] && arr[i - 1].adicional) ? `<div class="code" style="margin:16px 2px 6px;font-weight:700;color:var(--amber);letter-spacing:.06em">CARGAS ADICIONALES · no las fabrica Doinn</div>` : "";
+    return `${cab}<a class="card el" href="#/p/${p.id}/el/${x.id}"${x.adicional ? ` style="border-left:4px solid var(--amber)"` : ""}>
+      <div class="pj-top"><div><span class="num">${x.adicional ? "A" + String((x.num_item || 900) - 900).padStart(2, "0") : String(x.num_item ?? "").padStart(3, "0")}</span> <b>${esc(x.elemento || x.referencia)}</b> <span class="code">· ${x.cantidad || 1} ud${(x.cantidad || 1) > 1 ? "s" : ""}</span></div><span class="pill ${sc}">${sl}</span></div>
       <div class="pj-meta"><span>${esc(x.referencia || "")}</span>${medidasTxt(x) ? `<span>📐 ${medidasTxt(x)}</span>` : ""}${origenTxt(x.origen) === "Almacén" ? `<span class="pill info">Almacén</span>` : ""}${x.acabado ? `<span>${esc(x.acabado)}</span>` : ""}${x.ral ? `<span>${ralChips(x.ral, esc)}</span>` : ""}${pzs.length ? `<span>QR ${pzs.filter(z => z.fabricada).length}/${pzs.length}</span>` : ""}${subs.length ? `<span>Sub ${subs.filter(s => s.terminado).length}/${subs.length}</span>` : ""}${x.es_extra ? `<span class="pill warn">Extra</span>` : ""}${x.incidencia ? `<span class="pill bad">Incidencia</span>` : ""}</div>
     </a>`;
   }).join("") || `<div class="empty">${n ? "Ningún elemento con este filtro." : "Este proyecto aún no tiene despiece."}</div>`}`;
