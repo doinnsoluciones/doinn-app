@@ -230,6 +230,7 @@ function vProyectos() {
   <div class="row" style="gap:14px">${S.verArch ? "" : `<button class="link" id="vc">${S.verCerrados ? "Ocultar" : "Ver"} proyectos terminados (${nCerr}) ▾</button>`}
   ${nArch || S.verArch ? `<button class="link" id="va">${S.verArch ? "‹ Volver a los proyectos activos" : `Ver archivados (${nArch})`}</button>` : ""}</div>
   ${S.verArch ? "" : sinCargar() + incidenciasParaMi()}
+  ${!S.verArch && can("horasExtra") ? `<div id="hpend"></div>` : ""}
   ${S.verArch ? `<p class="hint"><b>Proyectos archivados.</b> No aparecen en planificación, panel ni muelle. Ábrelos para desarchivarlos.</p>` : ""}
   ${ps.map(card).join("") || `<div class="empty">No hay proyectos que coincidan.</div>`}`;
   const qi = document.getElementById("q");
@@ -237,6 +238,7 @@ function vProyectos() {
   const vcb = document.getElementById("vc"); if (vcb) vcb.onclick = () => { S.verCerrados = !S.verCerrados; vProyectos(); };
   const vab = document.getElementById("va"); if (vab) vab.onclick = () => { S.verArch = !S.verArch; vProyectos(); };
   const nb = document.getElementById("nuevo"); if (nb) nb.onclick = () => location.hash = "#/nuevo";
+  const hp = document.getElementById("hpend"); if (hp) import("./horas.js" + V).then(m => m.avisoHoras(ctx(), hp));
   alineaMeta();
 }
 // Alinea en columna los datos de todas las tarjetas: cada columna mide lo que su texto más largo
