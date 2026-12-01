@@ -165,6 +165,11 @@ export function vFicha(ctx, p) {
   const pmSync = () => { $("pm_todas").checked = PM_MOT.every(([k]) => $("pm_" + k).checked); };
   PM_MOT.forEach(([k]) => $("pm_" + k).addEventListener("change", pmSync));
   $("pm_todas").addEventListener("change", e => { if (!e.isTrusted) return; const on = $("pm_todas").checked; PM_MOT.forEach(([k]) => $("pm_" + k).checked = on); });
+  // Cada calendario abre como mínimo en la última fecha ya puesta antes (fase anterior o «desde» de la misma fase)
+  const fechasOrden = FASES.flatMap(f => [f[3], f[4]]);
+  const mins = () => { let ult = ""; fechasOrden.forEach(id => { const el = $(id); if (!el) return; el.min = ult; if (el.value && el.value > ult) ult = el.value; }); };
+  fechasOrden.forEach(id => $(id) && $(id).addEventListener("change", mins));
+  mins();
   const limpiaBorrador = borrador($("ff"), BKEY(nuevo ? null : p), $("borr"));
   // Código propuesto: AAMMDD de la fecha del evento + siguiente número libre de ese día
   let codAuto = nuevo && !p.codigo ? "" : null;
