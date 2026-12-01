@@ -96,7 +96,6 @@ export async function vHoras(ctx, dia) {
       </div>
       <div class="ayuda" style="margin:10px 0 0">⏱ <b>Solo se apuntan las horas extra</b> (lo que se trabaja por encima de la jornada normal), no la jornada completa. <b>Valida a cada persona</b>, también si ha hecho 0 h: así se sabe que está revisada.</div>
       <div class="row" style="gap:8px;margin:10px 0">
-        <button class="btn ghost" id="hcop" style="flex:1" ${deUlt.length ? "" : "disabled"}>${deUlt.length ? `Copiar del ${pd(ult).toLocaleDateString("es-ES", { weekday: "short", day: "numeric" })}` : "Nada que copiar"}</button>
         <button class="btn ghost" id="hresto" style="flex:1">Pendientes de fábrica a 0 h ✓</button>
       </div>
       <div class="card" style="padding:0">
@@ -132,7 +131,6 @@ export async function vHoras(ctx, dia) {
     $app.querySelectorAll("[data-m]").forEach(b => b.onclick = () => pon(+b.dataset.m, val0(+b.dataset.m) - 0.5));
     $app.querySelectorAll("[data-val]").forEach(b => b.onclick = () => pon(+b.dataset.val, val0(+b.dataset.val)));
     $app.querySelector("#hresto").onclick = () => { let k = 0; filas.forEach(f => { if (f.espera && est.get(f.o.id) === null && !f.pid) { pon(f.o.id, 0); k++; } }); toast(k ? `${k} validados a 0 h. Los que están en montaje siguen pendientes.` : "No quedan pendientes de fábrica"); };
-    const cp = $app.querySelector("#hcop"); if (cp) cp.onclick = () => { let k = 0; deUlt.forEach(r => { const f = filas.find(x => x.o.id === r.operario_id); if (f && f.espera) { pon(r.operario_id, +r.horas); k++; } }); toast(k ? "Copiado: revisa y pulsa Guardar" : "Nada que copiar para este día"); };
     $app.querySelector("#hgua").onclick = async ev => {
       const b = ev.currentTarget; b.disabled = true; b.textContent = "Guardando…";
       const autor = (S.perfilReal && S.perfilReal.nombre) || (S.perfil && S.perfil.nombre) || S.user.email.split("@")[0];
@@ -184,12 +182,13 @@ export async function vDireccion(ctx, mes) {
     <div class="card k kt"><b>${personas ? nf(tMes / personas) : "—"} h</b><span>Media por persona</span></div>
   </div>
   <div class="card"><h2>Horas extra por mes <small class="code">12 meses</small></h2>
-    <div style="display:flex;align-items:flex-end;gap:8px;height:180px;border-bottom:1px solid var(--line);padding-bottom:4px">
+    ${porMes.some(v => v) ? "" : `<div class="empty">Sin horas extra registradas todavía.</div>`}
+    <div style="display:${porMes.some(v => v) ? "flex" : "none"};align-items:flex-end;gap:8px;height:180px;border-bottom:1px solid var(--line);padding-bottom:4px">
       ${porMes.map((v, i) => `<a href="#/panel/direccion/${meses[i]}" title="${nf(v)} h" style="flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;height:100%;gap:4px;text-decoration:none">
         <span class="code" style="font-size:11px">${v ? nf(v) : ""}</span>
         <span style="width:100%;height:${Math.round(v / maxM * 100)}%;min-height:${v ? 3 : 0}px;border-radius:6px 6px 0 0;background:${meses[i] === mes ? "#93D500" : "#C9D2DA"}"></span></a>`).join("")}
     </div>
-    <div style="display:flex;gap:8px">${meses.map(k => `<span class="code" style="flex:1;text-align:center;font-size:11px">${MESES[+k.slice(5) - 1]}</span>`).join("")}</div>
+    <div style="display:${porMes.some(v => v) ? "flex" : "none"};gap:8px">${meses.map(k => `<span class="code" style="flex:1;text-align:center;font-size:11px">${MESES[+k.slice(5) - 1]}</span>`).join("")}</div>
   </div>
   <div class="card"><div class="pj-top"><h2>Por persona</h2><button class="btn sm ghost" id="dcsv">Descargar CSV del mes</button></div>
     ${porPersona.length ? `<table class="f"><tr><th>Persona</th><th style="text-align:right">${esc(MESES[m - 1])}</th><th style="text-align:right">Año ${y}</th></tr>
@@ -197,7 +196,7 @@ export async function vDireccion(ctx, mes) {
         <tr data-det="${id}" hidden><td colspan="3"><div class="code">${delMes.filter(r => r.operario_id === id).sort((a, b) => a.fecha.localeCompare(b.fecha)).map(r => `${pd(r.fecha).toLocaleDateString("es-ES", { weekday: "short", day: "numeric" })}: ${nf(+r.horas)} h · ${esc(r.proyecto_id && P.get(r.proyecto_id) ? P.get(r.proyecto_id).nombre : "Fábrica")}`).join("<br>")}</div></td></tr>`).join("")}</table>` : `<div class="empty">Sin horas extra este mes.</div>`}
   </div>
   <div class="card"><h2>Por proyecto</h2>
-    ${porProy.length ? `<table class="f">${porProy.map(([id, h]) => `<tr><td>${id && P.get(id) ? `<a href="#/p/${id}">${esc(P.get(id).nombre)}</a>` : "Fábrica (sin proyecto)"}</td><td style="text-align:right"><b>${nf(h)} h</b></td></tr>`).join("")}</table>` : `<div class="empty">—</div>`}
+    ${porProy.length ? `<table class="f">${porProy.map(([id, h]) => `<tr><td>${id && P.get(id) ? `<a href="#/p/${id}">${esc(P.get(id).nombre)}</a>` : "Fábrica (sin proyecto)"}</td><td style="text-align:right"><b>${nf(h)} h</b></td></tr>`).join("")}</table>` : `<div class="empty">Sin horas extra este mes.</div>`}
   </div>`;
   $app.querySelectorAll("[data-per]").forEach(tr => tr.onclick = () => { const d = $app.querySelector(`[data-det="${tr.dataset.per}"]`); d.hidden = !d.hidden; });
   $app.querySelector("#dcsv").onclick = () => {

@@ -87,14 +87,14 @@ export async function vCarga(ctx, p, cont) {
       ${its.map(c => { const x = elDe(c), pe = c.pedido_id && pedDe(c.pedido_id), rc = x && x.recepcion && x.recepcion !== "Recibido" ? REC[x.recepcion] : null; return `<div class="crow"><span>${x ? `<span class="num">${numTxt(x)}</span> ` : ""}<b>${esc(c.descripcion)}</b> <span class="code">${c.cantidad ? c.cantidad + " " + esc(c.unidad || "") + " · " : ""}${c.bultos || 1} bulto${(c.bultos || 1) > 1 ? "s" : ""}${c.proveedor ? " · " + esc(c.proveedor) : ""}${pe ? " · pedido: " + esc(pe.proveedor) + " (" + esc(pe.estado) + ")" : ""}</span>
         ${x ? ` <span class="pill ${x.estado_carga === "Cargado" ? "ok" : rc ? rc[1] : "info"}">${x.estado_carga === "Cargado" ? "Cargado" : rc ? rc[0] : "Listo para cargar"}</span>` : !p.listado_cerrado ? "" : ` <span class="pill warn">Sin QR</span>`}</span>
         ${editaPM && !p.listado_cerrado ? `<button class="link" data-cdel="${c.id}">Quitar</button>` : ""}</div>`; }).join("") || `<div class="code" style="padding:4px 0">—</div>`}</div>`; }).join("")}
-    ${editaPM && !p.listado_cerrado ? `<form id="fc" class="frm addc">
-      <select id="c_fam">${FAM.map(f => `<option>${f}</option>`).join("")}</select>
-      <input id="c_desc" placeholder="Descripción" required>
-      <input id="c_cant" type="number" min="0" step="any" placeholder="Cant.">
-      <input id="c_ud" placeholder="Ud.">
-      <input id="c_bul" type="number" min="1" step="1" value="1" title="Bultos: una etiqueta QR por bulto" placeholder="Bultos">
-      <input id="c_prov" placeholder="Proveedor">
-      <select id="c_ped" title="Si viene de un pedido del Muelle, no estará listo hasta que logística registre su llegada">${pedOpts("")}</select>
+    ${editaPM && !p.listado_cerrado ? `<form id="fc" class="frm addca">
+      <label class="ca-tip">Tipo<select id="c_fam">${FAM.map(f => `<option>${f}</option>`).join("")}</select></label>
+      <label class="ca-desc">Descripción<input id="c_desc" placeholder="Ej. TIRA LED 24 V" required></label>
+      <label>Cantidad<input id="c_cant" type="number" min="0" step="any" inputmode="decimal"></label>
+      <label>Unidad<input id="c_ud" placeholder="m, ud, kg…"></label>
+      <label>Bultos<input id="c_bul" type="number" min="1" step="1" value="1" inputmode="numeric" title="Una etiqueta QR por bulto"></label>
+      <label class="ca-prov">Proveedor<input id="c_prov"></label>
+      <label class="ca-ped">Pedido del Muelle<select id="c_ped" title="Si viene de un pedido del Muelle, no estará listo hasta que logística registre su llegada">${pedOpts("")}</select></label>
       <button class="btn sm">Añadir</button></form>
       <p class="hint" style="margin:4px 0 0">Bultos: una etiqueta por bulto (20 m de LED en una caja = 1 bulto). Si viene de un pedido del Muelle, elígelo: no estará listo para cargar hasta que logística registre su llegada.</p>` : ""}
     ${editaPM && p.listado_cerrado && d.cargas.some(c => !elDe(c)) ? `<button class="btn wide" id="cgenera" style="margin-top:10px">Generar QR de las líneas sin código (${d.cargas.filter(c => !elDe(c)).length})</button>` : ""}

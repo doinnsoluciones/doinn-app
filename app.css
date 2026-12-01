@@ -153,7 +153,7 @@ details.card summary{cursor:pointer;font-weight:600}
 .lg.ko{color:var(--red)}
 /* panel */
 .kgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:10px}
-a.card.kt{display:flex;flex-direction:column;gap:2px;margin:0}
+a.card.kt,.card.k.kt{display:flex;flex-direction:column;gap:2px;margin:0}
 .kt b{font-size:28px}
 .kt span{font-size:13px;color:var(--muted2)}
 .kt.okc b{color:var(--lime-d)}
@@ -1200,3 +1200,11 @@ button.mu-m{width:100%;text-align:left;font:inherit;cursor:pointer;border-top:0;
 .pm-ck input:focus-visible+span{outline:2px solid var(--lime)}
 .pm-all span{border-style:dashed}
 @media(max-width:560px){.pm-med{grid-template-columns:1fr 1fr}}
+
+/* Cargas adicionales: formulario con etiquetas */
+.addca{display:grid;grid-template-columns:150px 1.6fr 80px 80px 70px 1fr;gap:8px;margin-top:12px;align-items:end}
+.addca label{margin:0;font-size:12px}
+.addca input,.addca select{margin:4px 0 0;height:38px;width:100%}
+.addca .ca-ped{grid-column:1/6}
+.addca .btn{height:38px}
+@media (max-width:760px){.addca{grid-template-columns:1fr 1fr 1fr}.addca .ca-desc,.addca .ca-tip,.addca .ca-prov{grid-column:1/-1}.addca .ca-ped{grid-column:1/-1}.addca .btn{grid-column:1/-1}}
