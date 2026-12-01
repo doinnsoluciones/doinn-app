@@ -1257,3 +1257,22 @@ a.card.pjc{display:grid;grid-template-columns:76px 1fr 210px;gap:16px;align-item
 .pjc-e::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--c)}
 @media (min-width:641px) and (max-width:1100px){a.card.pjc{grid-template-columns:70px 1fr 170px;gap:14px}.pjc-s{grid-template-columns:var(--pc0,140px) minmax(110px,1fr) var(--pc2,96px) var(--pc3,130px);column-gap:12px}.pjc-s>:nth-child(5){display:none}}
 @media (min-width:641px) and (max-width:860px){.pjc-s{grid-template-columns:var(--pc0,140px) minmax(110px,1fr) var(--pc3,130px)}.pjc-s>:nth-child(3){display:none}}
+
+/* Subelementos: unidades por conjunto y total a fabricar */
+.cjp{display:inline-block;margin-left:6px;padding:2px 9px;border-radius:6px;background:var(--ink);color:#fff;font-size:11px;font-weight:700;letter-spacing:.04em;vertical-align:2px}
+.cjp.uno{background:var(--bg);color:var(--muted2);border:1px solid var(--line)}
+.subl .sbh,.subl .sbr{display:grid;grid-template-columns:30px minmax(0,1fr) auto;gap:4px 12px;align-items:center}
+.subl .sbh{grid-template-columns:30px minmax(0,1fr) 150px 120px;font-size:10px;letter-spacing:.06em;color:var(--muted2);font-weight:700}
+.subl .sbh span:nth-child(3),.subl .sbh span:nth-child(4){text-align:right}
+.subl .sbr{padding:5px 0;border-bottom:1px solid var(--line)}
+.subl .sbr:last-of-type{border-bottom:0}
+.sbn{min-width:0}
+.sbq{display:grid;grid-template-columns:150px 120px;align-items:baseline;gap:12px;text-align:right;white-space:nowrap}
+.sbq small{font-size:12px;color:var(--muted2)}
+.sbq b{font-size:16px;font-weight:800;color:var(--ink)}
+.sbq:not(:has(small)){grid-template-columns:120px}
+.sbt{text-align:right;font-size:12px;color:var(--muted2);padding-top:6px;border-top:1px dashed var(--line);margin-top:2px}
+.sbt b{color:var(--ink);font-size:14px}
+.sfsub .sbq{margin-top:4px;justify-content:start;text-align:left;grid-template-columns:auto auto}
+@media (max-width:640px){.subl .sbh{display:none}.subl .sbr{grid-template-columns:28px minmax(0,1fr)}.subl .sbr .sbq{grid-column:2;grid-template-columns:auto auto;justify-content:space-between;text-align:left}.sbq b{font-size:17px}}
+.cjw .cjp{margin-left:0}

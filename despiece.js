@@ -48,6 +48,12 @@ export function faltanFases(x, subs = []) {
 // Orden visual del despiece (columna «orden»); sin orden, por número de elemento y al final
 export const ordenEl = (a, b) => (a.orden ?? 1e6 + (a.num_item || 0)) - (b.orden ?? 1e6 + (b.num_item || 0));
 // Medidas en orden alto × ancho × fondo (el fondo se guarda en la columna «largo»)
+// Unidades de un subelemento: «4 por conjunto × 6 = 24 uds» (el total va destacado para el taller)
+export const nConj = x => Math.max(1, +x.cantidad || 1);
+export const totSub = (s, x) => (+s.cantidad || 1) * nConj(x);
+export const cantSub = (s, x) => { const u = +s.cantidad || 1, n = nConj(x);
+  return n > 1 ? `<span class="sbq"><small>${u} por conjunto × ${n}</small><b>${u * n} uds</b></span>` : `<span class="sbq"><b>${u} ud${u > 1 ? "s" : ""}</b></span>`; };
+export const conjPill = (x, conSubs) => nConj(x) > 1 ? `<span class="cjp">${nConj(x)} ${conSubs ? "CONJUNTOS" : "UDS"}</span>` : `<span class="cjp uno">1 ${conSubs ? "CONJUNTO" : "UD"}</span>`;
 export const medidasTxt = x => (x.alto || x.ancho || x.largo) ? `${x.alto || "–"} × ${x.ancho || "–"} × ${x.largo || "–"} mm` : "";
 
 export function urlEtiquetas(p, els) {
@@ -84,11 +90,12 @@ export async function vDespiece(ctx, p, cont, reordenar = false) {
   <div style="height:10px"></div>
   ${d.els.map(x => { const ss = d.subs.filter(s => s.elemento_id === x.id); const fs = (x.fases || "").split("|").filter(Boolean); return `
     <div class="card el desp" data-href="#/p/${p.id}/desp/${x.id}">
-      <div class="pj-top"><div><span class="num">${pad(x.num_item ?? 0)}</span> <b>${esc(x.elemento)}</b> <span class="code">×${x.cantidad || 1}</span></div>
+      <div class="pj-top"><div><span class="num">${pad(x.num_item ?? 0)}</span> <b>${esc(x.elemento)}</b> ${conjPill(x, ss.length > 0)}</div>
       <span class="row" style="gap:6px">${x.es_extra ? `<span class="pill warn">Extra</span>` : ""}<span class="pill ${origenTxt(x.origen) === "Almacén" ? "info" : ""}">${esc(origenTxt(x.origen))}</span>${edita ? `<button class="link cp" data-copia="${x.id}" title="Crear un elemento nuevo copiando este">⧉ Copiar</button>` : ""}</span></div>
       <div class="pj-meta">${medidasTxt(x) ? `<span>📐 ${medidasTxt(x)}</span>` : ""}${!ss.length && fs.length ? `<span>${esc(fs.join(" · "))}</span>` : ""}${x.acabado ? `<span>${esc(x.acabado)}</span>` : ""}${x.ral ? `<span>${ralChips(x.ral, esc)}</span>` : ""}</div>
       ${x.observaciones ? `<div class="code obs">${esc(x.observaciones)}</div>` : ""}
-      ${ss.length ? `<div class="subl">${ss.map(s => `<div><span class="code">S${s.num_sub}</span> <b>${esc(s.desc_sub || s.titulo)}</b> <span class="code">· ${s.cantidad || 1} pieza${(s.cantidad || 1) > 1 ? "s" : ""}${origenTxt(s.origen) === "Almacén" ? " · Almacén" : ""}${s.acabado ? " · " + esc(s.acabado) : ""}${s.fases ? " · " + esc(s.fases.split("|").filter(Boolean).join(" · ")) : ""}</span> ${ralChips(s.ral, esc)}</div>`).join("")}</div>` : ""}
+      ${ss.length ? `<div class="subl">${nConj(x) > 1 ? `<div class="sbh"><span></span><span></span><span>POR CONJUNTO</span><span>TOTAL A FABRICAR</span></div>` : ""}${ss.map(s => `<div class="sbr"><span class="code">S${s.num_sub}</span><div class="sbn"><b>${esc(s.desc_sub || s.titulo)}</b><div class="code">${[origenTxt(s.origen) === "Almacén" ? "Almacén" : "", s.acabado ? esc(s.acabado) : "", s.fases ? esc(s.fases.split("|").filter(Boolean).join(" · ")) : ""].filter(Boolean).join(" · ")} ${ralChips(s.ral, esc)}</div></div>${cantSub(s, x)}</div>`).join("")}
+        ${nConj(x) > 1 ? `<div class="sbt">Total de los ${nConj(x)} conjuntos: <b>${ss.reduce((a, s) => a + totSub(s, x), 0)} uds</b></div>` : ""}</div>` : ""}
     </div>`; }).join("") || `<div class="empty">Este proyecto aún no tiene despiece. Crea los elementos o importa el listado Excel de oficina técnica.</div>`}`;
   cont.querySelectorAll(".card.desp").forEach(c => c.onclick = () => location.hash = c.dataset.href);
   cont.querySelectorAll("[data-copia]").forEach(b => b.onclick = e => { e.stopPropagation(); location.hash = `#/p/${p.id}/desp/copia-${b.dataset.copia}`; });
@@ -179,9 +186,9 @@ export async function vElementoForm(ctx, p, eid) {
       ${conSub ? `<div id="subs">${subs.map((s, i) => `
         <div class="subf" data-i="${i}">
           <div class="pj-top"><b>Subelemento ${i + 1}</b><button type="button" class="link" data-del="${i}">Quitar</button></div>
-          <div class="two"><label>Nombre<input data-s="desc_sub" value="${esc(s.desc_sub || "")}"></label><label>Nº de piezas<input data-s="cantidad" type="number" min="1" value="${s.cantidad || 1}"></label></div>
+          <div class="two"><label>Nombre<input data-s="desc_sub" value="${esc(s.desc_sub || "")}"></label><label>Uds por conjunto <small>se multiplica por el nº de conjuntos</small><input data-s="cantidad" type="number" min="1" value="${s.cantidad || 1}"></label></div>
           <div class="two"><label>Origen<select data-s="origen" data-ori="${i}">${ORIGENES.map(o => `<option value="${o}" ${o === (s.origen || "Fabricación") ? "selected" : ""}>${ORI_TXT[o]}</option>`).join("")}</select></label>${esAlm(s.origen) ? selInv(`data-s="inv_modelo_id" data-inv="${i}"`, s.inv_modelo_id) : `<label>Acabado<input data-s="acabado" value="${esc(s.acabado || "")}"></label>`}</div>
-          ${esAlm(s.origen) ? `<div data-av="${i}">${avisoInv(s.inv_modelo_id, (+s.cantidad || 1) * (x.cantidad || 1))}</div><p class="hint">De almacén: sin fases de fabricación. Nº de piezas = por cada unidad del elemento.</p>` : `<label>Color RAL <small>(uno o varios)</small><div class="ralbox" data-sral="${i}"></div></label>
+          ${esAlm(s.origen) ? `<div data-av="${i}">${avisoInv(s.inv_modelo_id, (+s.cantidad || 1) * (x.cantidad || 1))}</div><p class="hint">De almacén: sin fases de fabricación. Uds por conjunto = por cada unidad del elemento.</p>` : `<label>Color RAL <small>(uno o varios)</small><div class="ralbox" data-sral="${i}"></div></label>
           <div class="fasesck">${chkF("s" + i, s.fases)}</div>`}
         </div>`).join("")}</div>
         <button type="button" class="btn ghost wide" id="addsub">+ Añadir subelemento</button>`

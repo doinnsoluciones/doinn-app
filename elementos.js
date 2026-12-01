@@ -1,6 +1,6 @@
 // Pestaña Elementos del proyecto y detalle de elemento (fases, piezas, subelementos)
 const V = new URL(import.meta.url).search;
-const { origenTxt, medidasTxt, ralChips, ordenEl, faltanFases } = await import("./despiece.js" + V);
+const { origenTxt, medidasTxt, ralChips, ordenEl, faltanFases, cantSub, conjPill } = await import("./despiece.js" + V);
 const ORD = ["Corte", "Carpintería", "Cerrajería", "Pintura"];
 const sigFase = (fases, hechas) => ORD.find(f => tiene(fases, f) && !tiene(hechas, f)) || null;
 const tiene = (lista, f) => (lista || "").includes("|" + f + "|");
@@ -137,7 +137,7 @@ export async function vElemento(ctx, p, eid) {
   if (sel === "fab") {
     const lock = !docH;
     det = `
-      ${subs.length ? subs.map(s => `<div class="sfsub"><div class="pj-top"><div><b>${esc(s.desc_sub || s.titulo)}</b><div class="code">${[`${s.cantidad || 1} pieza${(s.cantidad || 1) > 1 ? "s" : ""}`, origenTxt(s.origen), s.acabado].filter(Boolean).map(esc).join(" · ")} ${ralChips(s.ral, esc)}</div></div>${origenTxt(s.origen) === "Almacén" ? `<span class="pill info">📦 De almacén · sin fabricación</span>` : fasesDe(s).length || editF ? "" : `<button class="fzb ${s.terminado ? "on" : ""}" data-term="${s.id}" ${edita && !lock ? "" : "disabled"}>${s.terminado ? "✓ Listo" : "Marcar listo"}</button>`}</div>${origenTxt(s.origen) !== "Almacén" && (fasesDe(s).length || editF) ? subfases(s, "s", lock) : ""}</div>`).join("") : origenTxt(x.origen) === "Almacén" ? `<div class="f3s">📦 Sale del almacén (inventario): no pasa por fabricación. Se valida escaneando al cargar.</div>` : subfases(x, "e", lock)}
+      ${subs.length ? subs.map(s => `<div class="sfsub"><div class="pj-top"><div><b>${esc(s.desc_sub || s.titulo)}</b><div class="code">${[origenTxt(s.origen), s.acabado].filter(Boolean).map(esc).join(" · ")} ${ralChips(s.ral, esc)}</div>${cantSub(s, x)}</div>${origenTxt(s.origen) === "Almacén" ? `<span class="pill info">📦 De almacén · sin fabricación</span>` : fasesDe(s).length || editF ? "" : `<button class="fzb ${s.terminado ? "on" : ""}" data-term="${s.id}" ${edita && !lock ? "" : "disabled"}>${s.terminado ? "✓ Listo" : "Marcar listo"}</button>`}</div>${origenTxt(s.origen) !== "Almacén" && (fasesDe(s).length || editF) ? subfases(s, "s", lock) : ""}</div>`).join("") : origenTxt(x.origen) === "Almacén" ? `<div class="f3s">📦 Sale del almacén (inventario): no pasa por fabricación. Se valida escaneando al cargar.</div>` : subfases(x, "e", lock)}
       <div class="f3s ${lock ? "lk" : ""}">${lock ? "🔒 Se desbloquea cuando la documentación esté hecha" : fabH ? `✓ Fabricado${x.operario_fab ? " · " + esc(x.operario_fab) : ""}` : editF ? "Toca una fase para añadirla o quitarla de este elemento." : faltan.length ? `Falta: <b>${faltan.map(f => esc(LBL(f))).join(" · ")}</b> <span class="code">· toca una fase: 1 vez en curso, 2 veces hecha</span>` : `<span class="ok-t">✓ Fases terminadas · escanea el QR de cada unidad</span>`}</div>
       <div class="row">${editaDoc && !fabH ? `<button class="btn sm ghost" data-a="editf">${editF ? "✓ Listo" : "✎ Editar fases"}</button>` : ""}${fabH && ctx.can("fabDeshacer") ? `<button class="btn sm ghost" data-a="fab-undo">Deshacer fabricado</button>` : ""}</div>`;
   }
@@ -186,7 +186,8 @@ export async function vElemento(ctx, p, eid) {
   const verScan = deScan && Date.now() - deScan.t < 3 * 60e3;
   $app.innerHTML = `${verScan ? `<div class="scanres ${deScan.ok ? "ok" : "ko"} scanvuelta"><b>${deScan.ok ? "✓" : "✕"} ${esc(deScan.msg)}</b>${deScan.det ? `<div>${esc(deScan.det)}</div>` : ""}</div>` : ""}<a class="back" href="#/p/${p.id}/elementos">‹ ${esc(p.nombre)}</a>
   <div class="code">Ref. ${esc(x.referencia || "")}</div><h1>${esc(x.elemento || "")}</h1>
-  <div class="code" style="margin:-8px 0 12px">${[medidasTxt(x) ? "Alto × ancho × fondo: " + medidasTxt(x) : "", x.acabado, origenTxt(x.origen)].filter(Boolean).map(esc).join(" · ")}</div>
+  <div class="cjw" style="margin:-6px 0 10px">${conjPill(x, subs.length > 0)}</div>
+  <div class="code" style="margin:0 0 12px">${[medidasTxt(x) ? "Alto × ancho × fondo: " + medidasTxt(x) : "", x.acabado, origenTxt(x.origen)].filter(Boolean).map(esc).join(" · ")}</div>
   ${planoHtml}
   ${pasos}${piezasHtml}${incHtml}
   <div class="card"><dl class="kv">${dato("Unidades", x.cantidad)}${dato("Origen", esc(origenTxt(x.origen)))}${dato("Medidas (alto × ancho × fondo)", medidasTxt(x))}${dato("Acabado", esc(x.acabado))}${x.ral ? dato("Color RAL", ralChips(x.ral, esc)) : ""}${dato("Fases", esc((subs.length ? ORD.filter(f => subs.some(k => tiene(k.fases, f))) : fasesDe(x)).map(f => f === "Cerrajería" ? "Calderería" : f).join(" · ")))}${x.es_extra ? dato("Extra", "Sí, pedido de última hora") : ""}${dato("Etiquetas", x.num_etiquetas)}${dato("Camión", esc(x.camion))}${dato("Orden de carga", x.orden_carga)}${dato("Ubicación nave", esc(x.ubicacion_nave))}${dato("Observaciones", esc(x.observaciones))}</dl></div>
