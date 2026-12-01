@@ -262,6 +262,13 @@ async function procesa(ctx, raw) {
     return vaFicha(true, listas === todas.length ? "Fabricada · elemento listo para carga" : "Fabricada", `${nom} · ${listas}/${todas.length} unidades`);
   }
 
+  // carga · material de cargas adicionales que viene de un pedido y aún no consta recibido en el Muelle
+  if (x.adicional && x.recepcion && x.recepcion !== "Recibido") {
+    try { navigator.vibrate && navigator.vibrate([300, 120, 300]); } catch { }
+    pita(false);
+    const si = await confirmaRojo(`¿Cargar «${x.elemento || x.referencia}»?`, `Este material no consta como recibido en el Muelle (${x.recepcion === "Pendiente" ? "pendiente de llegar" : x.recepcion.toLowerCase()}).`);
+    if (!si) { ultimo = { c: txt, t: Date.now() + 20000 }; return resultado(ctx, false, "Carga cancelada · material no recibido", nom); }
+  }
   // carga · ¿este elemento toca en este camión?
   // Referencia: el proyecto que se está cargando en esta sesión (últimas 3 h) o, si no hay, los que tienen la carga planificada hoy
   {
