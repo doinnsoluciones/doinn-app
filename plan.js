@@ -154,6 +154,7 @@ export async function vPlan(ctx, modo, ini, opt = {}) {
   const { $app, S, sb, esc, puede, toast } = ctx;
   // Estadísticas: por defecto solo SuperAdmin
   const verStats = ctx.can("stats");
+  if (modo === "horas") return (await import("./horas.js" + V)).vHoras(ctx, ini);
   modo = ["personal", "stats"].includes(modo) ? modo : "proyectos";
   if (modo === "stats" && !verStats) modo = "proyectos";
   if (modo === "stats") return vStats(ctx, ini);
@@ -198,7 +199,7 @@ export async function vPlan(ctx, modo, ini, opt = {}) {
 
   // Pestañas, filtros (en el centro, siempre visibles) y botones en una sola línea
   const navDe = f => tv ? "" : `<div class="pnav">
-    <div class="seg2"><a href="#/plan/proyectos/${d0}" class="${modo === "proyectos" ? "on" : ""}">Proyectos</a><a href="#/plan/personal/${d0}" class="${modo === "personal" ? "on" : ""}">Recursos</a>${verStats ? `<a href="#/plan/stats">Estadísticas</a>` : ""}</div>
+    <div class="seg2"><a href="#/plan/proyectos/${d0}" class="${modo === "proyectos" ? "on" : ""}">Proyectos</a><a href="#/plan/personal/${d0}" class="${modo === "personal" ? "on" : ""}">Recursos</a>${ctx.can("horasExtra") ? `<a href="#/plan/horas">Horas</a>` : ""}${verStats ? `<a href="#/plan/stats">Estadísticas</a>` : ""}</div>
     ${f}
     <div class="row">
       <button class="btn sm ghost" id="bmin" type="button" title="${S.planMin ? "Mostrar leyenda y barra inferior" : "Ocultar leyenda y barra inferior para ver más filas"}">${S.planMin ? "▾ Mostrar leyenda" : "▴ Ocultar leyenda"}</button>
