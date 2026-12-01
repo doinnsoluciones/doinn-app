@@ -55,7 +55,7 @@ const CAP = {
   incidencias: "*", escaner: "*", marcarProd: ["front", "encargado", "team_leader"],
   panel: "-op", muelleVer: "-op", invVer: "-op", invEditar: ["front", "ot", "encargado", "team_leader", "logistica", "administracion"], invForzar: ["front", "encargado", "team_leader"],
   cartera: ["front", "administracion"], presupuestos: ["front", "administracion"], calculadora: ["front", "administracion", "ot", "encargado", "team_leader"],
-  capacidad: ["encargado", "team_leader"], usuarios: [], stats: [],
+  capacidad: ["encargado", "team_leader"], usuarios: [], stats: [], horasExtra: ["encargado", "team_leader"],
   historial: ["ot", "encargado", "team_leader"],
   pedidos: ["front", "administracion", "encargado", "team_leader"], recibir: ["logistica", "encargado", "team_leader"],
 };
@@ -493,6 +493,7 @@ async function route() {
   if (h[0] === "tv") return vTv(ctx());
   if (h[0] === "escanear") return vEscanear(ctx());
   if (h[0] === "muelle") return vMuelle(ctx(), h[1] || "");
+  if (h[0] === "panel" && h[1] === "direccion") return (await import("./horas.js" + V)).vDireccion(ctx(), h[2] || "");
   if (h[0] === "panel") { if (S.dirty) { S.dirty = false; try { await cargar(); } catch { } } return vPanel(ctx(), h[1] || ""); }
   if (S.dirty) { S.dirty = false; try { await cargar(); } catch { } }
   return vProyectos();
