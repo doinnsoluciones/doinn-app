@@ -1208,3 +1208,14 @@ button.mu-m{width:100%;text-align:left;font:inherit;cursor:pointer;border-top:0;
 .addca .ca-ped{grid-column:1/6}
 .addca .btn{height:38px}
 @media (max-width:760px){.addca{grid-template-columns:1fr 1fr 1fr}.addca .ca-desc,.addca .ca-tip,.addca .ca-prov{grid-column:1/-1}.addca .ca-ped{grid-column:1/-1}.addca .btn{grid-column:1/-1}}
+
+/* Horas extra: fila validada en verde */
+.hx-f{padding:10px 14px;gap:8px;align-items:center;transition:background .15s}
+.hx-f.hx-ok{background:#E6F2CF}
+[data-theme=dark] .hx-f.hx-ok{background:#2F3F17}
+.hx-b{width:44px;height:44px;padding:0;font-size:20px}
+.hx-v{width:40px;text-align:center;font-size:20px}
+.hx-val{height:44px;min-width:64px}
+.hx-ok .hx-val[disabled]{opacity:1;background:transparent;border-color:#93D500;color:#4E7300}
+.hx-st{color:#4E7300;font-weight:700}
+.hx-pe{color:var(--amber);font-weight:700}

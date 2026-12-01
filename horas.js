@@ -79,10 +79,30 @@ export async function vHoras(ctx, dia) {
   const deUlt = ult ? prev.data.filter(r => r.fecha === ult) : [];
   const filas = (E.get(dia) || []).map(f => ({ ...f, dond: f.aus ? f.aus : f.pid && P.get(f.pid) ? `${f.fase ? f.fase + " · " : ""}${P.get(f.pid).nombre}` : "Fábrica" }))
     .sort((a, b) => (a.espera === b.espera ? 0 : a.espera ? -1 : 1) || (a.o.grupo === b.o.grupo ? 0 : a.o.grupo === "Taller" ? -1 : 1) || a.o.nombre.localeCompare(b.o.nombre, "es"));
-  // null = pendiente (sin validar); número = validado (también 0)
-  const est = new Map(filas.map(f => [f.o.id, H.has(f.o.id) ? H.get(f.o.id) : null]));
-  const cuenta = () => { let t = 0, n = 0, pen = 0; filas.forEach(f => { const v = est.get(f.o.id); if (v === null) { if (f.espera) pen++; } else if (v > 0) { t += v; n++; } }); return [t, n, pen]; };
+  // guardado = lo validado en la base de datos (también 0 h) · borr = lo que se está tocando con − / + antes de validar
+  const guardado = new Map(H), borr = new Map();
+  const valor = id => borr.has(id) ? borr.get(id) : guardado.has(id) ? guardado.get(id) : null;
+  const okFila = id => guardado.has(id) && !borr.has(id);
+  const cuenta = () => { let t = 0, n = 0, pen = 0; filas.forEach(f => { const id = f.o.id; if (!okFila(id)) { if (f.espera) pen++; } else if (guardado.get(id) > 0) { t += guardado.get(id); n++; } }); return [t, n, pen]; };
   const otros = pend.filter(x => x.d !== dia);
+  const autor = (S.perfilReal && S.perfilReal.nombre) || (S.perfil && S.perfil.nombre) || S.user.email.split("@")[0];
+  const fila = f => { const id = f.o.id, v = valor(id), ok = okFila(id), cambiando = borr.has(id);
+    if (!f.espera && v === null) return `<div class="crow hx-f" data-fila="${id}" style="opacity:.55">
+      <div style="flex:1;min-width:0"><b>${esc(f.o.nombre)}</b><div class="code">${f.o.grupo === "Externos" ? "Externo · " : ""}${esc(f.dond)}</div></div>
+      <span class="code">${f.aus ? "No cuenta" : "Libre"}</span><button class="btn ghost sm" data-add="${id}">Añadir</button></div>`;
+    return `<div class="crow hx-f${ok ? " hx-ok" : ""}" data-fila="${id}">
+      <div style="flex:1;min-width:0"><b>${esc(f.o.nombre)}</b><div class="code">${f.o.grupo === "Externos" ? "Externo · " : ""}${esc(f.dond)}${ok ? ` · <span class="hx-st">validado</span>` : f.espera ? ` · <span class="hx-pe">${cambiando ? "sin validar" : "pendiente"}</span>` : ""}</div></div>
+      <button class="btn ghost hx-b" data-m="${id}" aria-label="Quitar media hora">−</button>
+      <b class="hx-v">${v === null ? "—" : nf(v)}</b>
+      <button class="btn lime hx-b" data-p="${id}" aria-label="Sumar media hora">+</button>
+      <button class="btn ${ok ? "ghost" : ""} sm hx-val" data-val="${id}" ${ok ? "disabled" : ""} aria-label="Validar">${ok ? "✓" : `${v === null ? "0" : nf(v)} ✓`}</button>
+    </div>`; };
+  const guarda = async ids => {
+    const up = ids.map(id => { const f = filas.find(x => x.o.id === id); return { operario_id: id, fecha: dia, horas: valor(id) ?? 0, proyecto_id: f.pid, autor, actualizado: new Date().toISOString() }; });
+    const { error } = await sb.from("horas_extra").upsert(up);
+    if (error) { toast("No se pudo validar: " + error.message); return false; }
+    up.forEach(r => { guardado.set(r.operario_id, r.horas); borr.delete(r.operario_id); }); return true;
+  };
   const pinta = () => {
     const [t, n, pen] = cuenta();
     $app.innerHTML = `
@@ -94,52 +114,27 @@ export async function vHoras(ctx, dia) {
         <div style="text-align:center"><b style="font-size:17px">${esc(larga)}</b><div class="code">${dia === hoy ? "Hoy · " : ""}horas extra del día</div></div>
         <a class="btn ghost" href="#/plan/horas/${suma(dia, 1)}" aria-label="Día siguiente" style="min-width:44px">›</a>
       </div>
-      <div class="ayuda" style="margin:10px 0 0">⏱ <b>Solo se apuntan las horas extra</b> (lo que se trabaja por encima de la jornada normal), no la jornada completa. <b>Valida a cada persona</b>, también si ha hecho 0 h: así se sabe que está revisada.</div>
+      <div class="ayuda" style="margin:10px 0 0">⏱ <b>Solo se apuntan las horas extra</b> (lo que se trabaja por encima de la jornada normal), no la jornada completa. Ajusta con − / + y pulsa <b>✓</b> para validar a cada persona, también si ha hecho 0 h. <b>En verde, validadas</b>; sin fondo, pendientes.</div>
       <div class="row" style="gap:8px;margin:10px 0">
-        <button class="btn ghost" id="hresto" style="flex:1">Pendientes de fábrica a 0 h ✓</button>
+        <button class="btn ghost" id="hresto" style="flex:1">Validar a 0 h los pendientes de fábrica</button>
       </div>
       <div class="card" style="padding:0">
-        ${filas.map(f => { const v = est.get(f.o.id), pend = v === null; return `<div class="crow" data-fila="${f.o.id}" style="padding:10px 14px;gap:8px;align-items:center${!f.espera && pend ? ";opacity:.55" : ""}">
-          <span data-ok="${f.o.id}" style="width:24px;text-align:center;font-weight:800;color:${pend ? "var(--amber)" : "#4E7300"}" aria-label="${pend ? "Pendiente" : "Validado"}">${pend ? (f.espera ? "●" : "") : "✓"}</span>
-          <div style="flex:1;min-width:0"><b>${esc(f.o.nombre)}</b><div class="code">${f.o.grupo === "Externos" ? "Externo · " : ""}${esc(f.dond)}${pend && f.espera ? ` · <span style="color:var(--amber);font-weight:700">pendiente</span>` : ""}</div></div>
-          ${!f.espera && pend ? `<span class="code">${f.aus ? "No cuenta" : "Libre"}</span><button class="btn ghost sm" data-val="${f.o.id}">Añadir</button>` : `
-          <button class="btn ghost" data-m="${f.o.id}" aria-label="Quitar media hora" style="width:44px;height:44px;padding:0;font-size:20px">−</button>
-          <b data-v="${f.o.id}" style="width:40px;text-align:center;font-size:20px;${pend ? "color:var(--muted2)" : ""}">${pend ? "—" : nf(v)}</b>
-          <button class="btn lime" data-p="${f.o.id}" aria-label="Sumar media hora" style="width:44px;height:44px;padding:0;font-size:20px">+</button>
-          <button class="btn ${pend ? "" : "ghost"} sm" data-val="${f.o.id}" style="height:44px;min-width:56px">${pend ? "0 ✓" : "✓"}</button>`}
-        </div>`; }).join("") || `<div class="empty">No hay personas de taller ni externos activas.</div>`}
+        ${filas.map(fila).join("") || `<div class="empty">No hay personas de taller ni externos activas.</div>`}
       </div>
-      <p class="hint">● pendiente · ✓ validado. Tramos de media hora. Los montadores salen con su proyecto; si no sabes sus horas, déjalos pendientes y la app te lo recordará mañana.</p>
+      <p class="hint">Tramos de media hora. Cada ✓ se guarda al momento. Los montadores salen con su proyecto; si no sabes sus horas, déjalos pendientes y la app te lo recordará mañana.</p>
       <div class="card" style="position:sticky;bottom:calc(70px + env(safe-area-inset-bottom));display:flex;align-items:center;gap:12px">
-        <div style="flex:1"><div class="code" id="hpen">${pen ? `<span style="color:var(--amber);font-weight:700">${pen} pendiente${pen === 1 ? "" : "s"} de validar</span>` : "Todo validado ✓"}</div><b id="htot" style="font-size:20px">${nf(t)} h · ${n} persona${n === 1 ? "" : "s"}</b></div>
-        <button class="btn" id="hgua" style="height:52px;padding:0 26px;font-size:16px">Guardar</button>
+        <div style="flex:1"><div class="code">${pen ? `<span style="color:var(--amber);font-weight:700">${pen} pendiente${pen === 1 ? "" : "s"} de validar</span>` : "Todo validado ✓"}</div><b style="font-size:20px">${nf(t)} h · ${n} persona${n === 1 ? "" : "s"}</b></div>
       </div>
     </div>`;
-    const tot = () => { const [t2, n2, p2] = cuenta(); $app.querySelector("#htot").textContent = `${nf(t2)} h · ${n2} persona${n2 === 1 ? "" : "s"}`; $app.querySelector("#hpen").innerHTML = p2 ? `<span style="color:var(--amber);font-weight:700">${p2} pendiente${p2 === 1 ? "" : "s"} de validar</span>` : "Todo validado ✓"; };
-    const pon = (id, v) => {
-      v = Math.max(0, Math.min(16, Math.round(v * 2) / 2)); est.set(id, v);
-      const f = filas.find(x => x.o.id === id), fila = $app.querySelector(`[data-fila="${id}"]`);
-      if (!f.espera && !fila.querySelector("[data-v]")) return pinta();
-      const b = $app.querySelector(`[data-v="${id}"]`); b.textContent = nf(v); b.style.color = "";
-      const ok = $app.querySelector(`[data-ok="${id}"]`); ok.textContent = "✓"; ok.style.color = "#4E7300";
-      const bv = fila.querySelector("[data-val]"); bv.textContent = "✓"; bv.classList.add("ghost");
-      const sp = fila.querySelector(".code span"); if (sp) sp.remove();
-      tot();
-    };
-    const val0 = id => est.get(id) === null ? 0 : est.get(id);
-    $app.querySelectorAll("[data-p]").forEach(b => b.onclick = () => pon(+b.dataset.p, val0(+b.dataset.p) + 0.5));
-    $app.querySelectorAll("[data-m]").forEach(b => b.onclick = () => pon(+b.dataset.m, val0(+b.dataset.m) - 0.5));
-    $app.querySelectorAll("[data-val]").forEach(b => b.onclick = () => pon(+b.dataset.val, val0(+b.dataset.val)));
-    $app.querySelector("#hresto").onclick = () => { let k = 0; filas.forEach(f => { if (f.espera && est.get(f.o.id) === null && !f.pid) { pon(f.o.id, 0); k++; } }); toast(k ? `${k} validados a 0 h. Los que están en montaje siguen pendientes.` : "No quedan pendientes de fábrica"); };
-    $app.querySelector("#hgua").onclick = async ev => {
-      const b = ev.currentTarget; b.disabled = true; b.textContent = "Guardando…";
-      const autor = (S.perfilReal && S.perfilReal.nombre) || (S.perfil && S.perfil.nombre) || S.user.email.split("@")[0];
-      const ahora = new Date().toISOString();
-      const up = filas.filter(f => est.get(f.o.id) !== null).map(f => ({ operario_id: f.o.id, fecha: dia, horas: est.get(f.o.id), proyecto_id: f.pid, autor, actualizado: ahora }));
-      const { error } = up.length ? await sb.from("horas_extra").upsert(up) : { error: null };
-      if (error) { b.disabled = false; b.textContent = "Guardar"; return toast("No se pudo guardar: " + error.message); }
-      const [t2, , p2] = cuenta();
-      toast(`Guardado: ${nf(t2)} h${p2 ? ` · quedan ${p2} pendientes` : " · día completo ✓"}`); vHoras(ctx, dia);
+    const cambia = (id, d) => { const v = valor(id) ?? 0; borr.set(id, Math.max(0, Math.min(16, Math.round((v + d) * 2) / 2))); if (guardado.has(id) && borr.get(id) === guardado.get(id)) borr.delete(id); pinta(); };
+    $app.querySelectorAll("[data-p]").forEach(b => b.onclick = () => cambia(+b.dataset.p, 0.5));
+    $app.querySelectorAll("[data-m]").forEach(b => b.onclick = () => cambia(+b.dataset.m, -0.5));
+    $app.querySelectorAll("[data-add]").forEach(b => b.onclick = () => { borr.set(+b.dataset.add, 0); pinta(); });
+    $app.querySelectorAll("[data-val]").forEach(b => b.onclick = async () => { b.disabled = true; if (await guarda([+b.dataset.val])) pinta(); else b.disabled = false; });
+    $app.querySelector("#hresto").onclick = async ev => {
+      const ids = filas.filter(f => f.espera && !okFila(f.o.id) && !borr.has(f.o.id) && !f.pid).map(f => f.o.id);
+      if (!ids.length) return toast("No quedan pendientes de fábrica");
+      ev.currentTarget.disabled = true; if (await guarda(ids)) { toast(`${ids.length} validados a 0 h. Los que están en montaje siguen pendientes.`); pinta(); }
     };
   };
   pinta();
