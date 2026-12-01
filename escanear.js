@@ -170,6 +170,11 @@ async function procesa(ctx, raw) {
     return resultado(ctx, true, `Hola, ${op.nombre}`, "Ya puedes escanear piezas");
   }
 
+  // Máquina (etiqueta DOINN|MAQ|MAQ-05|… o código MAQ-05): abre su pantalla para registrar limpieza o avería
+  const { esCodigoMaq } = await import("./mantenimiento.js" + V);
+  const cm = esCodigoMaq(txt);
+  if (cm) { parar(); location.hash = "#/maq/" + cm; return; }
+
   // Material de inventario (etiqueta DOINN|INVENTARIO|… o código MOS-0001)
   const { esCodigoInv, escaneaInv } = await import("./inventario.js" + V);
   const ci = esCodigoInv(txt);
