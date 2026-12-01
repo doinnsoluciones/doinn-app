@@ -1276,3 +1276,19 @@ a.card.pjc{display:grid;grid-template-columns:76px 1fr 210px;gap:16px;align-item
 .sfsub .sbq{margin-top:4px;justify-content:start;text-align:left;grid-template-columns:auto auto}
 @media (max-width:640px){.subl .sbh{display:none}.subl .sbr{grid-template-columns:28px minmax(0,1fr)}.subl .sbr .sbq{grid-column:2;grid-template-columns:auto auto;justify-content:space-between;text-align:left}.sbq b{font-size:17px}}
 .cjw .cjp{margin-left:0}
+
+/* Escáner: cámara en horizontal, botón de abrir en horizontal y zoom */
+.cam video{aspect-ratio:16/9;max-height:none;transform-origin:center;transition:transform .15s}
+.cam.on{padding:0}
+.cam.on .aim{inset:auto;top:50%;left:50%;transform:translate(-50%,-50%);height:64%;aspect-ratio:1/1}
+.camtap{flex-direction:row;justify-content:center;gap:18px;padding:16px 20px;text-align:left}
+.camtap .cmark{width:64px;height:64px;border-width:3px;border-radius:14px;flex:none}
+.camtap .cmark i{left:10px;right:10px}
+.camtap .ctxt{font-size:15px;font-weight:600}
+.czoom{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);z-index:3;display:flex;align-items:center;gap:8px;background:rgba(19,30,41,.72);border-radius:999px;padding:6px 10px}
+.czoom[hidden]{display:none}
+.czoom button{width:38px;height:38px;border-radius:50%;border:0;background:rgba(255,255,255,.15);color:#fff;font-size:22px;line-height:1;cursor:pointer}
+.czoom input{width:150px;accent-color:#93D500}
+.czoom b{color:#fff;font-size:13px;min-width:34px;text-align:center}
+.cam.on .scanov{top:10px;bottom:auto;right:70px}
+@media (max-width:640px){.cam video{aspect-ratio:4/3}.czoom{bottom:8px;padding:4px 8px;gap:6px}.czoom input{width:110px}.czoom button{width:32px;height:32px;font-size:19px}.cam.on .scanov{font-size:12px;padding:6px 10px}.scanov b{font-size:15px}}

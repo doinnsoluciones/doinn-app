@@ -48,6 +48,7 @@ export function vEscanear(ctx) {
     <div class="aim" id="aim"></div>
     <div class="scanov" id="sov"><span class="sov-idle">Buscando código… centra el QR en el recuadro</span></div>
     <button class="linterna" id="blinterna" type="button" hidden title="Linterna">🔦</button>
+    <div class="czoom" id="czoom" hidden><button type="button" id="zm" aria-label="Alejar">−</button><input type="range" id="zr" min="1" max="4" step="0.1" value="1" aria-label="Zoom"><button type="button" id="zp" aria-label="Acercar">+</button><b id="zv">1×</b></div>
     <button class="camtap" id="bcam" type="button"><span class="cmark"><i></i></span><span class="ctxt">Toca aquí para abrir la cámara</span></button>
   </div>
   <form id="fman" class="search"><input id="man" placeholder="Pistola o código a mano (ej. 261123.01-001-P1)" autocomplete="off"><button class="btn">OK</button></form>
@@ -63,6 +64,13 @@ export function vEscanear(ctx) {
   if (stream || st.autoCam) { st.autoCam = false; abrirCamara(ctx); }
 }
 
+// Guarda y comprueba que de verdad se ha guardado (si falta permiso, la base de datos no da error: devuelve 0 filas)
+let _sb = null;
+async function guarda(tabla, cambios, id) {
+  const { data, error } = await _sb.from(tabla).update(cambios).eq("id", id).select("id");
+  if (error) throw new Error(error.message);
+  if (!data || !data.length) throw new Error("tu usuario no tiene permiso para guardar este cambio");
+}
 async function abrirCamara(ctx) {
   const vid = document.getElementById("vid"), cv = document.getElementById("cv"), b = document.getElementById("bcam");
   try {
@@ -76,6 +84,21 @@ async function abrirCamara(ctx) {
     // Linterna (si el móvil la ofrece): ayuda mucho en zonas oscuras de la nave
     const lt = document.getElementById("blinterna");
     if (lt && cap.torch) { lt.hidden = false; let on = false; lt.onclick = async () => { on = !on; try { await tr.applyConstraints({ advanced: [{ torch: on }] }); lt.classList.toggle("on", on); } catch { } }; }
+    // Zoom: el de la cámara si el móvil lo permite; si no, zoom digital (se amplía la imagen y se analiza solo el centro)
+    let zoom = 1; const zc = document.getElementById("czoom"), zr = document.getElementById("zr"), zv = document.getElementById("zv");
+    const zHw = cap.zoom && cap.zoom.max > cap.zoom.min, zMin = zHw ? cap.zoom.min : 1, zMax = zHw ? Math.min(cap.zoom.max, 8) : 4;
+    if (zc) {
+      zr.min = zMin; zr.max = zMax; zr.step = zHw && cap.zoom.step ? cap.zoom.step : 0.1;
+      const pon = async v => { zoom = Math.max(zMin, Math.min(zMax, +v)); zr.value = zoom; zv.textContent = (Math.round(zoom * 10) / 10).toString().replace(".", ",") + "×";
+        if (zHw) { try { await tr.applyConstraints({ advanced: [{ zoom }] }); } catch { } } else vid.style.transform = `scale(${zoom})`;
+        try { localStorage.setItem("doinn_zoom", zoom); } catch { } };
+      zr.oninput = () => pon(zr.value);
+      document.getElementById("zm").onclick = () => pon(zoom - (zMax - zMin) / 10);
+      document.getElementById("zp").onclick = () => pon(zoom + (zMax - zMin) / 10);
+      let z0 = 1; try { z0 = +localStorage.getItem("doinn_zoom") || zMin; } catch { }
+      zc.hidden = false; pon(z0);
+    }
+    const zDig = () => (zHw ? 1 : zoom);
     await preparaLector();
     if (!detector) await cargaLibQR().catch(() => { }); else cargaLibQR().catch(() => { }); // jsQR de reserva
     const g = cv.getContext("2d", { willReadFrequently: true });
@@ -86,7 +109,7 @@ async function abrirCamara(ctx) {
         let txt = null;
         const vw = vid.videoWidth, vh = vid.videoHeight;
         // Alterna recorte central (QR pequeño o lejos) y fotograma completo (QR grande o descentrado)
-        const lado = Math.min(vw, vh) * (n % 3 === 2 ? 1 : 0.65), sx = (vw - lado) / 2, sy = (vh - lado) / 2, w = Math.min(720, Math.round(lado));
+        const lado = Math.min(vw, vh) * (n % 3 === 2 ? 1 : 0.65) / zDig(), sx = (vw - lado) / 2, sy = (vh - lado) / 2, w = Math.min(720, Math.round(lado));
         cv.width = w; cv.height = w; g.drawImage(vid, sx, sy, lado, lado, 0, 0, w, w);
         n++;
         if (detector && fallos < 20) { try { const r = await detector.detect(cv); if (r[0]) txt = r[0].rawValue; } catch { fallos++; } }
@@ -154,7 +177,7 @@ function pita(ok) {
 }
 
 async function procesa(ctx, raw) {
-  const { S, sb } = ctx;
+  const { S, sb } = ctx; _sb = sb;
   const txt = raw.trim();
   if (txt === ultimo.c && Date.now() - ultimo.t < 10000) return;
   ultimo = { c: txt, t: Date.now() };
@@ -235,7 +258,7 @@ async function procesa(ctx, raw) {
   if (paso === "corte") {
     if (x.estado_doc !== "Hecho") return vaFicha(false, "Esta pieza no se puede marcar como cortada · falta: documentación técnica", `${nom} · Oficina Técnica debe marcarla como hecha`);
     st.undo = foto();
-    await sb.from("piezas").update({ cortada: true, fecha_corte: now, operario_corte: quien }).eq("id", z.id);
+    try { await guarda("piezas", { cortada: true, fecha_corte: now, operario_corte: quien }, z.id); } catch (e) { return vaFicha(false, "No se ha guardado el corte", `${nom} · ${e.message}`); }
     const { data: todas } = await sb.from("piezas").select("id,cortada,fabricada").eq("elemento_id", x.id);
     const nCort = (todas || []).filter(k => k.cortada || k.fabricada || k.id === z.id).length, tot = (todas || []).length;
     const ce = {};
@@ -258,7 +281,7 @@ async function procesa(ctx, raw) {
     const falta = faltanFases(x, subs || []);
     if (falta.length) return vaFicha(false, `Esta pieza no se puede marcar como fabricada · falta: ${falta.join(" · ")}`, nom);
     st.undo = foto();
-    await sb.from("piezas").update({ fabricada: true, fecha_fab: now, operario_fab: quien, cortada: true }).eq("id", z.id);
+    try { await guarda("piezas", { fabricada: true, fecha_fab: now, operario_fab: quien, cortada: true }, z.id); } catch (e) { return vaFicha(false, "No se ha guardado la fabricación", `${nom} · ${e.message}`); }
     const { data: todas } = await sb.from("piezas").select("id,fabricada").eq("elemento_id", x.id);
     const listas = todas.filter(k => k.fabricada || k.id === z.id).length;
     if (listas === todas.length) await sb.from("elementos").update({ estado_fab: "Hecho", fecha_fab: now, operario_fab: quien }).eq("id", x.id);
@@ -299,10 +322,10 @@ async function procesa(ctx, raw) {
     st.carga = { pid: act && motivo ? act : pid, t: Date.now() };
   }
   st.undo = foto();
-  await sb.from("piezas").update({ cargada: true, fecha_cargada: now, operario_carga: quien }).eq("id", z.id);
+  try { await guarda("piezas", { cargada: true, fecha_cargada: now, operario_carga: quien }, z.id); } catch (e) { return vaFicha(false, "No se ha guardado la carga", `${nom} · ${e.message}`); }
   const { data: todas } = await sb.from("piezas").select("id,cargada").eq("elemento_id", x.id);
   const n = todas.filter(k => k.cargada || k.id === z.id).length;
-  await sb.from("elementos").update(n === todas.length ? { estado_carga: "Cargado", fecha_cargado: now, operario_carga: quien, piezas_cargadas: n } : { estado_carga: "Parcial", piezas_cargadas: n }).eq("id", x.id);
+  { const re = await sb.from("elementos").update(n === todas.length ? { estado_carga: "Cargado", fecha_cargado: now, operario_carga: quien, piezas_cargadas: n } : { estado_carga: "Parcial", piezas_cargadas: n }).eq("id", x.id).select("id"); if (re.error || !(re.data || []).length) return vaFicha(false, "Unidad cargada, pero no se ha actualizado el elemento", `${nom} · ${re.error ? re.error.message : "sin permiso para actualizar el elemento"}`); }
   S.dirty = true;
   return vaFicha(true, n === todas.length ? "Cargada · elemento completo" : "Cargada", `${nom} · ${n}/${todas.length} unidades`);
 }
