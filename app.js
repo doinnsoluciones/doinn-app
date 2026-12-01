@@ -75,7 +75,7 @@ const enProduccion = p => (p.estado_com || "Confirmado") === "Confirmado" || (p.
 async function cargar() {
   const [p, e, o] = await Promise.all([
     sb.from("proyectos").select("*").order("fecha_carga", { ascending: true, nullsFirst: false }),
-    sb.from("elementos").select("id,proyecto_id,cantidad,estado_doc,estado_fab,estado_carga,incidencia,elemento,num_item"),
+    sb.from("elementos").select("id,proyecto_id,cantidad,estado_doc,estado_fab,estado_carga,incidencia,elemento,num_item,adicional,recepcion"),
     sb.from("operarios").select("id,nombre,grupo,subgrupo,activo,codigo,puesto").order("nombre"),
   ]);
   for (const r of [p, e, o]) if (r.error) throw r.error;
@@ -98,11 +98,12 @@ async function autoArchivar() {
 const ctx = () => ({ $app, S, sb, esc, toast, puede, can, recargar: cargar, stats, salud, fd, dias, cabNav: pintaNav, marcaCoordinacion });
 function stats(pid) {
   const els = S.elementos.filter(x => x.proyecto_id === pid);
-  const n = els.length;
-  const doc = els.filter(x => x.estado_doc === "Hecho").length;
-  const fab = els.filter(x => x.estado_fab === "Hecho").length;
+  // Doc. y fabricación: solo lo que fabrica Doinn. Carga: también las cargas adicionales (A01…)
+  const prop = els.filter(x => !x.adicional), n = prop.length, nC = els.length;
+  const doc = prop.filter(x => x.estado_doc === "Hecho").length;
+  const fab = prop.filter(x => x.estado_fab === "Hecho").length;
   const car = els.filter(x => x.estado_carga === "Cargado").length;
-  return { n, faltaFab: n - fab, faltaCar: n - car, doc: pct(doc, n), fab: pct(fab, n), car: pct(car, n), av: n ? Math.round((pct(doc, n) + pct(fab, n) + pct(car, n)) / 3) : 0, inc: els.some(x => x.incidencia) };
+  return { n, faltaFab: n - fab, faltaCar: nC - car, doc: pct(doc, n), fab: pct(fab, n), car: pct(car, nC), av: nC ? Math.round((pct(doc, n) + pct(fab, n) + pct(car, nC)) / 3) : 0, inc: els.some(x => x.incidencia), sinRecibir: els.filter(x => x.adicional && x.recepcion && x.recepcion !== "Recibido").length };
 }
 // Regla única de riesgo (etiqueta, aviso y Panel):
 //  · Sin despiece y la carga en 7 días o menos → riesgo
