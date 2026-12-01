@@ -185,7 +185,8 @@ export function vFicha(ctx, p) {
   const limpiaErr = id => { const e = document.querySelector(`[data-err="${id}"]`); if (e) e.remove(); const f = $(id); if (f) f.classList.remove("inv"); };
   const err = (id, msg) => { limpiaErr(id); const f = $(id); if (!f) return toast(msg); f.classList.add("inv"); const d = document.createElement("div"); d.className = "ferr"; d.dataset.err = id; d.textContent = msg; (f.closest("label") || f.parentElement).appendChild(d); f.scrollIntoView({ block: "center", behavior: "smooth" }); f.focus({ preventScroll: true }); return false; };
   ["codigo", "nombre", "front_id", "fecha_carga", "evento_inicio"].forEach(id => { const f = $(id); if (f) f.addEventListener("input", () => limpiaErr(id)); });
-  $("evento_inicio").onchange = () => { if (!$("evento_fin").value || $("evento_fin").value < $("evento_inicio").value) $("evento_fin").value = $("evento_inicio").value; proponCod(); };
+  // Sin relleno automático del fin del evento (igual que el resto de fechas)
+  $("evento_inicio").onchange = () => proponCod();
 
   $("ff").onsubmit = async ev => {
     ev.preventDefault();
