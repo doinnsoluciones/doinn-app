@@ -55,7 +55,7 @@ const CAP = {
   incidencias: "*", escaner: "*", marcarProd: ["front", "encargado", "team_leader"],
   panel: "-op", muelleVer: "-op", invVer: "-op", invEditar: ["front", "ot", "encargado", "team_leader", "logistica", "administracion"], invForzar: ["front", "encargado", "team_leader"],
   cartera: ["front", "administracion"], presupuestos: ["front", "administracion"], calculadora: ["front", "administracion", "ot", "encargado", "team_leader"],
-  capacidad: ["encargado", "team_leader"], usuarios: [], stats: [], horasExtra: ["encargado", "team_leader"],
+  capacidad: ["encargado", "team_leader"], usuarios: [], stats: [], horasExtra: ["encargado", "team_leader"], mant: ["encargado", "team_leader"],
   historial: ["ot", "encargado", "team_leader"],
   pedidos: ["front", "administracion", "encargado", "team_leader"], recibir: ["logistica", "encargado", "team_leader"],
 };
@@ -80,6 +80,8 @@ async function cargar() {
   ]);
   for (const r of [p, e, o]) if (r.error) throw r.error;
   S.proyectos = p.data; S.elementos = e.data; S.operarios = o.data;
+  // Nº de líneas de cargas adicionales por proyecto (la alerta «sin cerrar» solo sale si hay líneas)
+  try { const r = await sb.from("cargas").select("proyecto_id"); S.nCargas = new Map(); (r.data || []).forEach(x => S.nCargas.set(x.proyecto_id, (S.nCargas.get(x.proyecto_id) || 0) + 1)); } catch { S.nCargas = new Map(); }
   try { const r = await sb.from("incidencias").select("id,elemento_id,proyecto_id,tipo,para,texto,fecha,usuario").eq("resuelta", false).order("fecha", { ascending: false }); S.incs = r.data || []; } catch { S.incs = []; }
   await autoArchivar();
 }
@@ -307,7 +309,7 @@ function card(p, x) {
   if (estadoCom(p) === "Cancelado") al.push(["Cancelado", "bad"]);
   if (scl === "bad" || scl === "warn") al.push([slab, scl]);
   if (!p.coordinacion_ok && grp !== "carg" && grp !== "term") al.push(["Sin coordinar", "warn"]);
-  if (!p.listado_cerrado && d !== null && d >= 0 && d <= 2 && grp !== "carg") al.push(["Cargas adicionales sin cerrar", "warn"]);
+  if (!p.listado_cerrado && S.nCargas && S.nCargas.get(p.id) && d !== null && d >= 0 && d <= 2 && grp !== "carg") al.push(["Cargas adicionales sin cerrar", "warn"]);
   if (st.inc) al.push(["Incidencia abierta", "bad"]);
   const otros = riesgos(p, st.n).filter(r => /^Fechas incompletas/.test(r));
   if (otros.length && grp !== "term") al.push([otros[0], ""]);
@@ -543,6 +545,8 @@ async function route() {
   if (h[0] === "usuarios") return vUsuarios();
   if (h[0] === "cartera") return vCartera(ctx());
   if (h[0] === "melamina") return vMelamina(ctx());
+  if (h[0] === "mant") return (await import("./mantenimiento.js" + V)).vMant(ctx(), h[1] || "", h[2] || "");
+  if (h[0] === "maq") return (await import("./mantenimiento.js" + V)).vMaqQR(ctx(), h[1] || "");
   if (h[0] === "historial") return vHistorial(ctx());
   if (h[0] === "inventario") return vInventario(ctx(), h[1] || "lista");
   if (h[0] === "inv") return vInventario(ctx(), h[1] || "lista", h[2], h[3]);
@@ -557,7 +561,7 @@ async function route() {
   return vProyectos();
 }
 window.addEventListener("hashchange", route);
-iniciaCabecera({ S, sb, esc, toast, puede, perfilTxt: () => PERFIL_TXT[miPerfil()] || "", verHerr, verInv, verPres, verCartera, verHist: () => can("historial"), verTv: () => ver("plan"), rerender: () => route(),
+iniciaCabecera({ S, sb, esc, toast, puede, perfilTxt: () => PERFIL_TXT[miPerfil()] || "", verHerr, verInv, verPres, verCartera, verMant: () => can("mant"), verHist: () => can("historial"), verTv: () => ver("plan"), rerender: () => route(),
   verComo: { real: () => !!(S.perfilReal && S.perfilReal.rol === "superadmin"), actual: () => S.verComo || "superadmin", opciones: PERFILES.map(([k, l]) => [k, l]), set: k => verComo(k) } });
 
 async function arrancar(session) {
