@@ -194,6 +194,8 @@ export async function vDireccion(ctx, mes) {
   <div class="card"><h2>Por proyecto</h2>
     ${porProy.length ? `<table class="f">${porProy.map(([id, h]) => `<tr><td>${id && P.get(id) ? `<a href="#/p/${id}">${esc(P.get(id).nombre)}</a>` : "Fábrica (sin proyecto)"}</td><td style="text-align:right"><b>${nf(h)} h</b></td></tr>`).join("")}</table>` : `<div class="empty">Sin horas extra este mes.</div>`}
   </div>`;
+  // Costes de mantenimiento (mismo año que el mes elegido)
+  { const dm = document.createElement("div"); $app.appendChild(dm); import("./mantenimiento.js" + new URL(import.meta.url).search).then(m => m.bloqueDireccion(ctx, dm, mes)).catch(() => { }); }
   $app.querySelectorAll("[data-per]").forEach(tr => tr.onclick = () => { const d = $app.querySelector(`[data-det="${tr.dataset.per}"]`); d.hidden = !d.hidden; });
   $app.querySelector("#dcsv").onclick = () => {
     const filas = [["Fecha", "Persona", "Grupo", "Horas", "Proyecto"]].concat(delMes.sort((a, b) => a.fecha.localeCompare(b.fecha)).map(r => [r.fecha, (O.get(r.operario_id) || {}).nombre || "", (O.get(r.operario_id) || {}).grupo || "", String(r.horas).replace(".", ","), r.proyecto_id && P.get(r.proyecto_id) ? P.get(r.proyecto_id).nombre : "Fábrica"]));
