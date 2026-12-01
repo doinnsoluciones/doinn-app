@@ -16,7 +16,10 @@ export function vPanel(ctx, h) {
   const sel = h && (grupos[h] ? act.filter(p => els.some(e => e.proyecto_id === p.id && grupos[h].e(e))) : h === "riesgo" ? riesgo : []);
   const prox = act.filter(p => { const d = dias(p.fecha_carga); return d !== null && d >= 0 && d <= 14; }).sort((a, b) => (a.fecha_carga || "").localeCompare(b.fecha_carga || ""));
   const tile = (k, n, l, c = "") => `<a class="card k kt ${c} ${h === k ? "sel" : ""}" href="#/panel/${h === k ? "" : k}"><b>${n}</b><span>${l}</span></a>`;
+  // Pestaña Dirección: solo SuperAdmin real (no aparece en «Ver como…»)
+  const dir = !!(S.perfilReal && S.perfilReal.rol === "superadmin" && !S.verComo);
   $app.innerHTML = `
+  ${dir ? `<div class="pnav"><div class="seg2"><a class="on" href="#/panel">Producción</a><a href="#/panel/direccion">Dirección</a></div></div>` : ""}
   <div class="kgrid">
     ${tile("", act.length, "Proyectos activos")}
     ${tile("taller", els.filter(grupos.taller.e).length, "Elementos en taller")}
