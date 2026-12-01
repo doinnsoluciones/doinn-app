@@ -13,7 +13,7 @@ const { vMelamina } = await import("./melamina.js" + V);
 const { vHistorial } = await import("./historial.js" + V);
 const { vInventario } = await import("./inventario.js" + V);
 const { vPresupuestos } = await import("./presupuestos.js" + V);
-const { COL_COM, estadoCom, confirmado, riesgos, neonOn, ordenProyectos } = await import("./estados.js" + V);
+const { COL_COM, estadoCom, confirmado, riesgos, neonOn, ordenProyectos, ESTADOS_OP, COL_OP, estadoAuto, estadoOp } = await import("./estados.js" + V);
 const { iniciaCabecera, pintaUsuario, pintaNav } = await import("./cabecera.js" + V);
 const { vCartera } = await import("./cartera.js" + V);
 
@@ -103,7 +103,7 @@ function stats(pid) {
   const doc = prop.filter(x => x.estado_doc === "Hecho").length;
   const fab = prop.filter(x => x.estado_fab === "Hecho").length;
   const car = els.filter(x => x.estado_carga === "Cargado").length;
-  return { n, faltaFab: n - fab, faltaCar: nC - car, doc: pct(doc, n), fab: pct(fab, n), car: pct(car, nC), av: nC ? Math.round((pct(doc, n) + pct(fab, n) + pct(car, nC)) / 3) : 0, inc: els.some(x => x.incidencia), sinRecibir: els.filter(x => x.adicional && x.recepcion && x.recepcion !== "Recibido").length };
+  return { n, faltaFab: n - fab, faltaCar: nC - car, doc: pct(doc, n), fab: pct(fab, n), car: pct(car, nC), av: nC ? Math.round((pct(doc, n) + pct(fab, n) + pct(car, nC)) / 3) : 0, inc: els.some(x => x.incidencia), fabIni: prop.some(x => x.estado_fab === "Hecho" || x.estado_fab === "En curso"), sinRecibir: els.filter(x => x.adicional && x.recepcion && x.recepcion !== "Recibido").length };
 }
 // Regla única de riesgo (etiqueta, aviso y Panel):
 //  · Sin despiece y la carga en 7 días o menos → riesgo
@@ -281,14 +281,14 @@ let _alineaT; addEventListener("resize", () => { clearTimeout(_alineaT); _alinea
 const MES3 = ["ENE", "FEB", "MAR", "ABR", "MAY", "JUN", "JUL", "AGO", "SEP", "OCT", "NOV", "DIC"];
 function card(p, x) {
   const st = x ? x.st : stats(p.id), grp = x ? x.g : grupoDe(p, st), [slab, scl] = x ? x.sl : salud(p, st);
-  const d = dias(p.fecha_carga), f = p.fecha_carga ? pd(p.fecha_carga) : null;
+  const d = dias(p.fecha_carga), f = p.fecha_carga ? pd(p.fecha_carga) : null, eo = estadoOp(p, st);
   const cuando = d === null ? "sin fecha" : grp === "carg" ? (d < 0 ? `cargado hace ${-d} día${d === -1 ? "" : "s"}` : "cargado") : d === 0 ? "hoy" : d === 1 ? "mañana" : `en ${d} días`;
   const falta = st.faltaFab > 0 || !st.n;
   const tono = grp === "carg" || grp === "term" ? "ok" : d !== null && d <= 1 && falta ? "bad" : d !== null && d <= 3 && falta ? "warn" : "";
   // Solo alertas: si no hay, no sale ninguna píldora
   const al = [];
   if (p.archivado) al.push(["Archivado", ""]);
-  if (!confirmado(p)) al.push([estadoCom(p), "com", COL_COM[estadoCom(p)]]);
+  if (estadoCom(p) === "Cancelado") al.push(["Cancelado", "bad"]);
   if (scl === "bad" || scl === "warn") al.push([slab, scl]);
   if (!p.coordinacion_ok && grp !== "carg" && grp !== "term") al.push(["Sin coordinar", "warn"]);
   if (!p.listado_cerrado && d !== null && d >= 0 && d <= 2 && grp !== "carg") al.push(["Cargas adicionales sin cerrar", "warn"]);
@@ -299,7 +299,7 @@ function card(p, x) {
   return `<a class="card pjc" href="#/p/${p.id}">
     <div class="pjc-f ${tono}">${f ? `<b>${String(f.getDate()).padStart(2, "0")}</b><span>${MES3[f.getMonth()]}</span>` : `<b>—</b>`}<small>${cuando}</small></div>
     <div class="pjc-m"><div class="pj-name">${esc(p.nombre || p.codigo)}</div>
-      <div class="pjc-s">${p.cliente ? `<b>${esc(p.cliente)}</b> · ` : ""}${esc(p.codigo)} · ${esc(p.front_nombre || "Sin Front")} · ${st.n} elem.</div>
+      <div class="pjc-s"><span class="pjc-e" style="--c:${COL_OP[eo] || "#8E9C9C"}">${esc(eo)}${p.estado_forzado ? " ✎" : ""}</span>${p.cliente ? `<b>${esc(p.cliente)}</b> · ` : ""}${esc(p.codigo)} · ${esc(p.front_nombre || "Sin Front")} · ${st.n} elem.</div>
       ${al.length ? `<div class="pjc-a">${al.map(([t, c, col]) => `<span class="pill ${c === "com" ? "" : c}" ${col ? `style="background:${col}33;color:var(--ink)"` : ""}>${esc(t)}</span>`).join("")}</div>` : ""}</div>
     <div class="pjc-p">${barra("Doc", st.doc)}${barra("Fab", st.fab)}${barra("Carga", st.car)}</div></a>`;
 }
@@ -369,7 +369,8 @@ function fichaLectura(p) {
   const rs = riesgos(p, S.elementos.filter(e => e.proyecto_id === p.id).length);
   const fila = (on, l, a, b, h, ev) => on === false ? "" : `<tr class="${ev ? "ev" : ""}"><td>${l}</td><td>${fd(a)}${b && b !== a ? "–" + fd(b) : ""}</td><td>${esc(h || "—")}</td></tr>`;
   return `${rs.length ? `<div class="card avisos ${neonOn() ? "neon" : ""}">${rs.map(r => `<div>⚠ ${esc(r)}</div>`).join("")}</div>` : ""}<div class="card"><dl class="kv">
-    <dt>Estado</dt><dd><span class="pill" style="background:${COL_COM[estadoCom(p)]}26;color:var(--ink)">${estadoCom(p)}</span></dd>
+    <dt>Estado</dt><dd>${(() => { const st = stats(p.id), eo = estadoOp(p, st), au = estadoAuto(p, st); return `<span class="pill" style="background:${COL_OP[eo]}26;color:var(--ink)">${esc(eo)}</span>${p.estado_forzado ? ` <span class="code">✎ puesto a mano${p.estado_forzado_nota ? ": " + esc(p.estado_forzado_nota) : ""} · automático sería «${esc(au)}»</span>` : ` <span class="code">automático</span>`}`; })()}</dd>
+    <dt>Estado comercial</dt><dd><span class="pill" style="background:${COL_COM[estadoCom(p)]}26;color:var(--ink)">${estadoCom(p)}</span></dd>
     <dt>Front</dt><dd>${esc(p.front_nombre || "—")}</dd>
     <dt>Coordinación</dt><dd class="coord">${p.coordinacion_ok ? `<span class="pill ok">✓ Coordinado</span> <span class="code">${esc(p.coordinacion_por || "")}${p.fecha_coordinacion ? " · " + new Date(p.fecha_coordinacion).toLocaleString("es-ES", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }) : ""}</span>` : `<span class="pill warn">Sin coordinar</span>`}
       ${can("coord") ? `<button class="btn sm ${p.coordinacion_ok ? "ghost" : "lime"}" id="bcoord">${p.coordinacion_ok ? "Quitar coordinación OK" : "Marcar coordinación OK"}</button>` : ""}</dd>

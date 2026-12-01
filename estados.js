@@ -36,3 +36,19 @@ export function riesgos(p, nElem) {
 // Parpadeo de avisos (se puede apagar; se guarda en este dispositivo)
 export const neonOn = () => { try { return localStorage.getItem("doinn_neon") !== "off"; } catch { return true; } };
 export const setNeon = on => { try { localStorage.setItem("doinn_neon", on ? "on" : "off"); } catch { } };
+
+// Estado operativo: dónde está el proyecto dentro de Doinn. Se calcula solo con los datos de la app;
+// se puede forzar a mano (proyectos.estado_forzado). st = stats(p.id)
+export const ESTADOS_OP = ["Oportunidad", "Confirmado", "En oficina técnica", "En fábrica", "Listo para cargar", "Cargado", "Cerrado"];
+export const COL_OP = { "Oportunidad": "#E9BA4B", "Confirmado": "#8E9C9C", "En oficina técnica": "#2F7FD8", "En fábrica": "#E8833A", "Listo para cargar": "#7BB13C", "Cargado": "#1F3A5F", "Cerrado": "#AEB9B9", "Parado": "#5B6770", "Cancelado": "#E62643" };
+export function estadoAuto(p, st) {
+  if (caido(p)) return "Cancelado";
+  if (p.estado === "Cerrado") return "Cerrado";
+  if (!confirmado(p)) return "Oportunidad";
+  if ((st.n && st.car === 100) || (p.fecha_carga && p.fecha_carga < hoyIso())) return "Cargado";
+  if (st.n && st.fab === 100) return "Listo para cargar";
+  if (st.fabIni) return "En fábrica";
+  if (p.coordinacion_ok) return "En oficina técnica";
+  return "Confirmado";
+}
+export const estadoOp = (p, st) => (p.estado_forzado && !caido(p) ? p.estado_forzado : estadoAuto(p, st));

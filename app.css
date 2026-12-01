@@ -1251,3 +1251,5 @@ a.card.pjc{display:grid;grid-template-columns:76px 1fr 210px;gap:16px;align-item
 .pjc-bar i{display:block;height:100%;border-radius:99px;background:#E8833A}
 .pjc-bar i.ok{background:var(--lime)}
 @media (max-width:640px){a.card.pjc{grid-template-columns:62px 1fr;gap:12px}.pjc-p{grid-column:1/-1;flex-direction:row;gap:10px}.pjc-b{grid-template-columns:auto 1fr;flex:1}.pjc-b b{display:none}.pjc-f b{font-size:24px}}
+.pjc-e{display:inline-flex;align-items:center;gap:5px;font-weight:700;color:var(--ink);margin-right:8px}
+.pjc-e::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--c)}

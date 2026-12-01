@@ -1,6 +1,6 @@
 // Alta y edición de la ficha de proyecto (cuadrícula de fechas)
 const HORAS = ["—", ...Array.from({ length: 48 }, (_, i) => `${String(Math.floor(i / 2)).padStart(2, "0")}:${i % 2 ? "30" : "00"}`)];
-const ESTADOS = ["En preparación", "En taller", "Cargado", "Cerrado"];
+const ESTADOS_OPF = ["Oportunidad", "Confirmado", "En oficina técnica", "En fábrica", "Listo para cargar", "Cargado", "Parado", "Cerrado"];
 const ESTADOS_COM = ["Pendiente", "Confirmado", "Cancelado"];
 const MAY = s => (s ?? "").trim().toUpperCase();
 // Tipos de vehículo (tarifa de transporte): un proyecto puede llevar varios, cada uno con su hora
@@ -86,7 +86,8 @@ export function vFicha(ctx, p) {
       <label>Front *<select id="front_id"><option value="">Elige…</option>${fronts.map(o => `<option value="${o.id}" ${o.id === frontSel ? "selected" : ""}>${esc(o.nombre)}</option>`).join("")}</select></label>
       <label>Estado comercial${sel("estado_com", ESTADOS_COM, p.estado_com || "Confirmado")}</label>
     </div>
-    <label>Estado de producción${sel("estado", ESTADOS, p.estado)}</label>
+    <label>Estado operativo <small>se calcula solo; ponlo a mano solo si hace falta (p. ej. proyecto parado)</small><select id="estado_forzado"><option value="">Automático</option>${ESTADOS_OPF.map(o => `<option ${o === p.estado_forzado ? "selected" : ""}>${esc(o)}</option>`).join("")}</select></label>
+    <label id="lfn" ${p.estado_forzado ? "" : "hidden"}>Motivo del cambio manual<input id="estado_forzado_nota" value="${esc(p.estado_forzado_nota || "")}" placeholder="Ej. PARADO A LA ESPERA DEL CLIENTE"></label>
     <label>Carpeta del proyecto <small>pega el enlace de SharePoint</small><input id="carpeta" value="${v("carpeta")}" placeholder="https://somosfirm.sharepoint.com/…"></label>
   </div>
   <div class="card frm">
@@ -170,6 +171,7 @@ export function vFicha(ctx, p) {
   const mins = () => { let ult = ""; fechasOrden.forEach(id => { const el = $(id); if (!el) return; el.min = ult; if (el.value && el.value > ult) ult = el.value; }); };
   fechasOrden.forEach(id => $(id) && $(id).addEventListener("change", mins));
   mins();
+  $("estado_forzado").addEventListener("change", () => { $("lfn").hidden = !$("estado_forzado").value; });
   const limpiaBorrador = borrador($("ff"), BKEY(nuevo ? null : p), $("borr"));
   // Código propuesto: AAMMDD de la fecha del evento + siguiente número libre de ese día
   let codAuto = nuevo && !p.codigo ? "" : null;
@@ -200,7 +202,7 @@ export function vFicha(ctx, p) {
     const num = id => { const x = Math.round(+$(id).value); return x > 0 ? x : null; };
     const row = {
       codigo, nombre: MAY($("nombre").value), cliente: MAY($("cliente").value) || null,
-      front_id: front.id, front_nombre: front.nombre, estado: $("estado").value, estado_com: $("estado_com").value,
+      front_id: front.id, front_nombre: front.nombre, estado_forzado: $("estado_forzado").value || null, estado_forzado_nota: $("estado_forzado").value ? (MAY($("estado_forzado_nota").value) || null) : null, ...($("estado_forzado").value === "Cerrado" ? { estado: "Cerrado" } : p.estado === "Cerrado" && $("estado_forzado").value && $("estado_forzado").value !== "Cerrado" ? { estado: "En preparación" } : {}), estado_com: $("estado_com").value,
       carpeta: limpiaCarpeta($("carpeta").value),
       ubicacion: MAY($("ubicacion").value) || null, vehiculos: leeVeh(), tipo_vehiculo: vehResumen(leeVeh()) || null,
       // El transporte de ida/vuelta sale de los vehículos de carga y de desmontaje (sin vehículos se conserva el dato antiguo)
