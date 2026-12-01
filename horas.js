@@ -50,6 +50,7 @@ export async function vHoras(ctx, dia) {
         <div style="text-align:center"><b style="font-size:17px">${esc(larga)}</b><div class="code">${dia === hoy ? "Hoy · " : ""}horas extra del día</div></div>
         <a class="btn ghost" href="#/plan/horas/${suma(dia, 1)}" aria-label="Día siguiente" style="min-width:44px">›</a>
       </div>
+      <div class="ayuda" style="margin:10px 0 0">⏱ <b>Solo se apuntan las horas extra</b> (lo que se trabaja por encima de la jornada normal), no la jornada completa.</div>
       <div class="row" style="gap:8px;margin:10px 0">
         <button class="btn ghost" id="hcop" style="flex:1" ${deUlt.length ? "" : "disabled"}>${deUlt.length ? `Copiar del ${pd(ult).toLocaleDateString("es-ES", { weekday: "short", day: "numeric" })}` : "Nada que copiar"}</button>
         <button class="btn ghost" id="hcero" style="flex:1">Poner todo a 0</button>
