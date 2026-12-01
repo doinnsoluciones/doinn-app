@@ -299,7 +299,7 @@ function card(p, x) {
   return `<a class="card pjc" href="#/p/${p.id}">
     <div class="pjc-f ${tono}">${f ? `<b>${String(f.getDate()).padStart(2, "0")}</b><span>${MES3[f.getMonth()]}</span>` : `<b>—</b>`}<small>${cuando}</small></div>
     <div class="pjc-m"><div class="pj-name">${esc(p.nombre || p.codigo)}</div>
-      <div class="pjc-s"><span class="pjc-e" style="--c:${COL_OP[eo] || "#8E9C9C"}">${esc(eo)}${p.estado_forzado ? " ✎" : ""}</span>${p.cliente ? `<b>${esc(p.cliente)}</b> · ` : ""}${esc(p.codigo)} · ${esc(p.front_nombre || "Sin Front")} · ${st.n} elem.</div>
+      <div class="pjc-s"><span class="pjc-e" style="--c:${COL_OP[eo] || "#8E9C9C"}">${esc(eo)}${p.estado_forzado ? " ✎" : ""}</span><b class="pjc-c" title="${esc(p.cliente || "")}">${esc(p.cliente || "—")}</b><span>${esc(p.codigo)}</span><span class="pjc-c">${esc(p.front_nombre || "Sin Front")}</span><span>${st.n} elem.</span></div>
       ${al.length ? `<div class="pjc-a">${al.map(([t, c, col]) => `<span class="pill ${c === "com" ? "" : c}" ${col ? `style="background:${col}33;color:var(--ink)"` : ""}>${esc(t)}</span>`).join("")}</div>` : ""}</div>
     <div class="pjc-p">${barra("Doc", st.doc)}${barra("Fab", st.fab)}${barra("Carga", st.car)}</div></a>`;
 }
