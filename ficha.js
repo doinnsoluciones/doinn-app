@@ -91,8 +91,8 @@ export function vFicha(ctx, p) {
     <label>Carpeta del proyecto <small>pega el enlace de SharePoint</small><input id="carpeta" value="${v("carpeta")}" placeholder="https://somosfirm.sharepoint.com/…"></label>
   </div>
   <div class="card frm">
-    <h2>2 · Fechas y transporte</h2>
-    <p class="ok-hint">Pon la fecha de carga y se proponen las demás. Debajo de Carga y de Desmontaje elige los vehículos con su hora.</p>
+    <div class="pj-top"><h2>2 · Fechas y transporte</h2><button class="btn ghost sm" id="bfechas" type="button">↺ Borrar fechas</button></div>
+    <p class="ok-hint">Pon cada fecha con su hora. Debajo de Carga y de Desmontaje elige los vehículos con su hora.</p>
     <div class="grid-f">
       <div class="g-row g-h"><div></div><div>Sí / No</div><div>Desde</div><div>Hasta</div><div>Hora</div></div>
       ${filas}
@@ -129,16 +129,13 @@ export function vFicha(ctx, p) {
     const pinta = () => { const on = $(hay).checked; $(hay).nextElementSibling.nextElementSibling.textContent = on ? "Sí" : "No"; [d1, d2, h, t].forEach(f => f && $(f) && ($(f).disabled = !on)); if (VEHF[k]) $("gv_" + VEHF[k][1]).hidden = !on; };
     $(hay).onchange = pinta; pinta();
   });
-  // Propuesta de fechas a partir de la carga
-  $("fecha_carga").onchange = () => {
-    const c = $("fecha_carga").value; if (!c) return;
-    const pon = (id, val) => { if (!$(id).value) $(id).value = val; };
-    pon("fecha_montaje", sumaDias(c, 1));
-    pon("evento_inicio", sumaDias($("fecha_montaje").value || c, 1));
-    pon("evento_fin", $("evento_inicio").value);
-    pon("fecha_desmontaje", $("evento_fin").value);
-    pon("fecha_descarga", sumaDias($("fecha_desmontaje").value, 1));
-    proponCod();
+  // Sin propuesta automática de fechas: cada fecha la pone el Front
+  $("fecha_carga").onchange = () => proponCod();
+  // Borrar todas las fechas y horas de las fases (los vehículos y el resto de la ficha no se tocan)
+  $("bfechas").onclick = () => {
+    if (!confirm("¿Borrar todas las fechas y horas de carga, montaje, evento, desmontaje y descarga?")) return;
+    FASES.forEach(([, , , d1, d2, h]) => [d1, d2, h].forEach(id => { const el = id && $(id); if (el && !el.disabled) { el.value = ""; el.dispatchEvent(new Event("change", { bubbles: true })); } }));
+    toast("Fechas borradas");
   };
   // Vehículos por fase: filas «Vehículo N» con tipo, proveedor y hora
   const conVeh = Array.isArray(p.vehiculos) && p.vehiculos.length;
