@@ -1239,8 +1239,9 @@ a.card.pjc{display:grid;grid-template-columns:76px 1fr 210px;gap:16px;align-item
 .pjc-f.warn b,.pjc-f.warn small{color:var(--amber)}
 .pjc-f.ok b{color:var(--muted2)}
 .pjc-m{min-width:0}
-.pjc-s{display:grid;grid-template-columns:140px minmax(0,1.2fr) 96px minmax(120px,1fr) 56px;column-gap:14px;align-items:center;font-size:12px;color:var(--muted2);margin-top:4px}
+.pjc-s{display:grid;grid-template-columns:var(--pc0,140px) minmax(0,1fr) var(--pc2,96px) var(--pc3,130px) var(--pc4,60px);column-gap:18px;align-items:center;font-size:12px;color:var(--muted2);margin-top:4px}
 .pjc-s>*{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pjc-s>.pjc-e{overflow:visible}
 .pjc-s b{color:var(--ink);font-weight:600}
 .pjc-a{display:flex;flex-wrap:wrap;gap:5px;margin-top:8px}
 .pjc-a .pill{font-size:11px}

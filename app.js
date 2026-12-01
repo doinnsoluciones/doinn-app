@@ -265,6 +265,22 @@ function vProyectos() {
   const vab = document.getElementById("va"); if (vab) vab.onclick = () => { S.verArch = !S.verArch; vProyectos(); };
   const nb = document.getElementById("nuevo"); if (nb) nb.onclick = () => location.hash = "#/nuevo";
   const hp = document.getElementById("hpend"); if (hp) import("./horas.js" + V).then(m => m.avisoHoras(ctx(), hp));
+  anchoCols();
+}
+// Columnas de la línea de datos: estado, código, Front y elementos miden lo que su texto más largo; el cliente se queda el resto
+function anchoCols() {
+  const filas = [...$app.querySelectorAll(".pjc-s")]; if (!filas.length) return;
+  // Se mide el valor más largo que puede tener cada columna (todos los estados, códigos OP-, todos los Fronts), no solo lo visible
+  const posibles = {
+    0: ESTADOS_OP.concat(["Parado", "Cancelado"]).map(e => e + " ✎"),
+    2: ["OP-000000.00", ...S.proyectos.map(p => p.codigo || "")],
+    3: ["Sin Front", ...(S.operarios || []).filter(o => o.grupo === "Fronts").map(o => o.nombre), ...S.proyectos.map(p => p.front_nombre || "")],
+    4: ["000 elem."],
+  };
+  const f0 = filas[0], ws = {};
+  [0, 2, 3, 4].forEach(i => { const ref = f0.children[i]; const m = ref.cloneNode(false); m.style.cssText = "position:absolute;visibility:hidden;width:auto;overflow:visible"; f0.appendChild(m);
+    ws[i] = Math.max(...posibles[i].map(t => { m.textContent = t; return m.getBoundingClientRect().width + (i === 0 ? 14 : 0); })); m.remove(); });
+  [0, 2, 3, 4].forEach(i => $app.style.setProperty("--pc" + i, Math.ceil(ws[i]) + 1 + "px"));
 }
 // Alinea en columna los datos de todas las tarjetas: cada columna mide lo que su texto más largo
 function alineaMeta() {
