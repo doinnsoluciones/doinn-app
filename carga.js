@@ -45,6 +45,10 @@ export async function vCarga(ctx, p, cont) {
   const adC = ad.filter(x => x.estado_carga === "Cargado").length;
   const recarga = () => vCarga(ctx, p, cont);
   const hoyS = iso(new Date());
+  // Estado del bloque: Cerrado (cerrado a mano o proyecto ya cargado) · Fuera de plazo (pasó la fecha límite) · Abierto
+  const yaCargado = !p.listado_cerrado && ((p.fecha_carga && p.fecha_carga < hoyS) || (propios.length > 0 && elsC === propios.length));
+  const fueraPlazo = !p.listado_cerrado && !yaCargado && limite && hoyS > limite;
+  const estAd = p.listado_cerrado || yaCargado ? ["Cerrado", "ok"] : fueraPlazo ? ["Fuera de plazo", "bad"] : ["Abierto", "warn"];
   const pedDe = id => d.ped.find(x => x.id === id);
   const REC = { Pendiente: ["Pendiente de recibir", "warn"], Parcial: ["Recibido parcial", "warn"], Incidencia: ["Recibido con incidencia", "bad"], Cancelado: ["Pedido cancelado", "bad"], Recibido: ["Recibido", "ok"] };
   const avisosAd = d.cargas.filter(c => c.pedido_id).map(c => {
@@ -79,8 +83,8 @@ export async function vCarga(ctx, p, cont) {
     <div class="card k"><span>Carga</span><b style="font-size:18px">${p.fecha_carga ? fd(p.fecha_carga) : "—"}${p.hora_carga ? " · " + esc(p.hora_carga) : ""}</b></div>
   </div>
   <div class="card">
-    <div class="pj-top"><h2>Cargas adicionales</h2><span class="pill ${p.listado_cerrado ? "ok" : "warn"}">${p.listado_cerrado ? "Cerrado" : "Abierto"}</span></div>
-    <p class="hint">Lo que va en el camión y no fabrica Doinn: material extra, subcontratado y herramientas. Al cerrar, cada línea se convierte en un elemento del proyecto con su QR (A01, A02…), que expediciones etiqueta y carga escaneando.${limite && !p.listado_cerrado ? ` Fecha límite para cerrarlo: <b>${fd(limite)}</b> (48 h antes de la carga).` : ""}${p.listado_cerrado && p.fecha_cierre_listado ? ` Cerrado el ${new Date(p.fecha_cierre_listado).toLocaleDateString("es-ES")}.` : ""}</p>
+    <div class="pj-top"><h2>Cargas adicionales</h2><span class="pill ${estAd[1]}">${estAd[0]}</span></div>
+    <p class="hint">Lo que va en el camión y no fabrica Doinn: material extra, subcontratado y herramientas. Al cerrar, cada línea se convierte en un elemento del proyecto con su QR (A01, A02…), que expediciones etiqueta y carga escaneando.${yaCargado ? ` <b>El proyecto ya está cargado.</b>` : limite && !p.listado_cerrado ? ` Fecha límite para cerrarlo: <b${fueraPlazo ? ' style="color:var(--red)"' : ""}>${fd(limite)}</b> (48 h antes de la carga)${fueraPlazo ? ` · <b style="color:var(--red)">fuera de plazo</b>` : ""}.` : ""}${p.listado_cerrado && p.fecha_cierre_listado ? ` Cerrado el ${new Date(p.fecha_cierre_listado).toLocaleDateString("es-ES")}.` : ""}</p>
     ${avisosAd.length ? `<div class="card avisos" style="border-color:var(--red);margin:8px 0">${avisosAd.map(a => `<div>⚠ ${a}</div>`).join("")}</div>` : ""}
     ${FAM.map(f => { const its = d.cargas.filter(c => c.familia === f); return `
       <div class="fam"><div class="code">${f} · ${its.length}</div>
