@@ -298,32 +298,22 @@ async function procesa(ctx, raw) {
     if (!si) { ultimo = { c: txt, t: Date.now() + 20000 }; return resultado(ctx, false, "Carga cancelada · material no recibido", nom); }
   }
   let cambioP = "";
-  // carga · ¿este elemento toca en este camión?
-  // Referencia: el proyecto que se está cargando en esta sesión (últimas 3 h) o, si no hay, los que tienen la carga planificada hoy
+  // carga · ¿este elemento es del proyecto que se está cargando ahora?
+  // Sin restricción por fecha u hora planificada (puede haber retrasos de producción o el camión llegar a otra hora).
+  // Solo avisa si en esta sesión (últimas 3 h) se estaba cargando otro proyecto; si se confirma, la sesión pasa al nuevo proyecto.
   {
     const pid = z.proyecto_id || x.proyecto_id;
     const P = id => (S.proyectos || []).find(p => p.id === id);
     const nomP = p => p ? `${p.codigo} · ${p.nombre}` : "otro proyecto";
-    const hoy = new Date().toLocaleDateString("sv-SE"), f10 = v => String(v || "").slice(0, 10);
-    const cargaHoy = p => !!(p && p.fecha_carga && f10(p.fecha_carga) <= hoy && hoy <= f10(p.fecha_carga_fin || p.fecha_carga));
     const act = st.carga && Date.now() - st.carga.t < 3 * 3600e3 ? st.carga.pid : null;
-    // Si el proyecto del elemento también carga hoy, no se pregunta: varios proyectos pueden cargarse el mismo día
-    let motivo = null;
-    if (cargaHoy(P(pid))) motivo = null;
-    else if (act && act !== pid) motivo = `Este elemento no pertenece al proyecto ${nomP(P(act))}.`;
-    else if (!act) {
-      const deHoy = (S.proyectos || []).filter(p => p.id !== pid && cargaHoy(p));
-      const prev = P(pid) && P(pid).fecha_carga ? ` (carga prevista: ${f10(P(pid).fecha_carga).split("-").reverse().join("/")})` : "";
-      motivo = deHoy.length ? `Este elemento no pertenece al proyecto ${deHoy.map(nomP).join(" / ")}, que es el que se carga hoy.` : `La carga de este proyecto no está planificada para hoy${prev}.`;
-    }
-    if (motivo) {
+    if (act && act !== pid) {
       try { navigator.vibrate && navigator.vibrate([300, 120, 300]); } catch { }
       pita(false); aviso("ko", "✕ ¿Elemento de otro proyecto?", nomP(P(pid)));
-      const si = await confirmaRojo(`¿Estás seguro de que quieres cargar «${x.elemento || x.referencia}»?`, `${motivo} Es de ${nomP(P(pid))}.`);
+      const si = await confirmaRojo(`¿Estás seguro de que quieres cargar «${x.elemento || x.referencia}»?`, `Estás cargando ${nomP(P(act))} y este elemento es de ${nomP(P(pid))}.`);
       if (!si) { ultimo = { c: txt, t: Date.now() + 20000 }; return resultado(ctx, false, "Carga cancelada · elemento de otro proyecto", nom); }
+      cambioP = ` · ahora cargando ${nomP(P(pid))}`;
     }
-    if (act && act !== pid && !motivo) cambioP = ` · ahora cargando ${nomP(P(pid))}`;
-    st.carga = { pid: act && motivo ? act : pid, t: Date.now() };
+    st.carga = { pid, t: Date.now() };
   }
   st.undo = foto();
   try { await guarda("piezas", { cargada: true, fecha_cargada: now, operario_carga: quien }, z.id); } catch (e) { return vaFicha(false, "No se ha guardado la carga", `${nom} · ${e.message}`); }
