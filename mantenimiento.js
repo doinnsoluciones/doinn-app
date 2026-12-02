@@ -250,16 +250,16 @@ async function calendario(ctx, d, ini) {
     <div class="mu-res">${TIPO_CITA.map(t => `<span><i class="mu-k" style="background:${COL_CITA[t]}"></i>${t}</span>`).join("")}<span>${C.filter(x => x.estado !== "Cancelada").length} citas en pantalla</span></div>
   </div>
   <div id="mc_panel"></div>
-  ${pend.length ? `<details class="card mc-pend" ${ss("mc_pend") === "0" ? "" : "open"}><summary><b>Del plan para ${MESES[mo].toLowerCase()} · sin fecha</b> <span class="code">${pend.length}</span><span class="hint">Toca «Agendar» para darle día y hora.</span></summary>
-    <div class="mc-pl">${pend.map((t, i) => `<div class="ctask">${kdot(t.k)}<div class="ct-b"><b>${esc(t.t)}</b><span><a href="#/mant/m/${t.maq.id}">${esc(t.maq.codigo)} · ${esc(t.maq.nombre)}</a> · ${esc(t.q || "")} · ${esc(FREQ_T[t.f] || t.f)}</span></div>${ptag(esc, t.b)}<button class="btn ghost sm" data-agenda="${i}">Agendar</button></div>`).join("")}</div></details>` : ""}
-  <div class="mu-cal mc-cal">
+  <div class="mc-lay"><div class="mc-main"><div class="mu-cal mc-cal">
     <div class="mu-hd"><div></div>${["Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado", "Domingo"].map((n, i) => `<div class="${i > 4 ? "we" : ""}">${n}</div>`).join("")}</div>
     ${Array.from({ length: nSem }, (_, w) => { const ds = dias.slice(w * 7, w * 7 + 7); const n = C.filter(x => ds.includes(x.fecha) && x.estado !== "Cancelada").length; const act = ds.includes(hoyS); return `
     <div class="mu-sem ${act ? "actual" : ""}"><div class="mu-sl"><b>S${semISO(pdD(ds[0]))}</b><span>${pdD(ds[0]).getDate()} ${MES3[pdD(ds[0]).getMonth()].toLowerCase()} – ${pdD(ds[6]).getDate()} ${MES3[pdD(ds[6]).getMonth()].toLowerCase()}</span><small>${n || "—"}${n ? " citas" : ""}</small></div>
       ${ds.map((s, i) => { const dd = pdD(s), L = C.filter(x => x.fecha === s); return `<div class="mu-d ${i > 4 ? "we" : ""} ${s === hoyS ? "hoy" : ""} ${s < hoyS ? "pas" : ""} ${dd.getMonth() !== mo ? "fuera" : ""} ${L.length ? "" : "vacio"}" data-dia="${s}">
         <div class="mu-dn"><span class="mu-dw">${["L", "M", "X", "J", "V", "S", "D"][i]}</span><b>${dd.getDate()}</b>${dd.getDate() === 1 ? `<span class="mu-mes">${MES3[dd.getMonth()]}</span>` : ""}${s === hoyS ? `<span class="mu-hoy">Hoy</span>` : ""}<button class="mc-add" data-nd="${s}" title="Nuevo mantenimiento el ${dd.getDate()}" aria-label="Nuevo mantenimiento este día">+</button></div>
         ${L.map(tarj).join("")}</div>`; }).join("")}</div>`; }).join("")}
-  </div>
+  </div></div>
+  <aside class="mc-side">${pend.length ? `<details class="card mc-pend" ${(ss("mc_pend") || (innerWidth >= 1200 ? "1" : "0")) === "1" ? "open" : ""}><summary><b>Del plan para ${MESES[mo].toLowerCase()} · sin fecha</b> <span class="code">${pend.length}</span><span class="hint">Toca «Agendar» para darle día y hora.</span></summary>
+    <div class="mc-pl">${pend.map((t, i) => `<div class="ctask">${kdot(t.k)}<div class="ct-b"><b>${esc(t.t)}</b><span><a href="#/mant/m/${t.maq.id}">${esc(t.maq.codigo)} · ${esc(t.maq.nombre)}</a> · ${esc(t.q || "")} · ${esc(FREQ_T[t.f] || t.f)}</span></div>${ptag(esc, t.b)}<button class="btn ghost sm" data-agenda="${i}">Agendar</button></div>`).join("")}</div></details>` : ""}</aside></div>
   <details class="card mc-rut"><summary><b>Rutinas diarias y semanales</b> <span class="code">${rutinas.length}</span><span class="hint">No ocupan el calendario; las hace cada responsable.</span></summary>
     <div class="calgrid" style="margin-top:8px">${["diaria", "semanal"].map(f => `<div><h3 class="mc-h3">${FREQ_T[f]}</h3>${rutinas.filter(t => t.f === f).map(t => `<div class="ctask">${kdot(t.k)}<div class="ct-b"><b>${esc(t.t)}</b><span><a href="#/mant/m/${t.maq.id}">${esc(t.maq.codigo)} · ${esc(t.maq.nombre)}</a> · ${esc(t.q || "")}</span></div>${ptag(esc, t.b)}</div>`).join("")}</div>`).join("")}</div></details>`;
 }
