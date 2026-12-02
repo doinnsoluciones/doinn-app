@@ -1294,7 +1294,7 @@ a.card.pjc{display:grid;grid-template-columns:76px 1fr 210px;gap:16px;align-item
 @media (max-width:640px){.cam video{aspect-ratio:4/3}.czoom{bottom:8px;padding:4px 8px;gap:6px}.czoom input{width:110px}.czoom button{width:32px;height:32px;font-size:19px}.cam.on .scanov{font-size:12px;padding:6px 10px}.scanov b{font-size:15px}}
 
 /* ===== Rediseño 12/2026 · ancho fluido y legibilidad ===== */
-:root{--muted:#66767A;--wmax:1680px;--gut:clamp(16px,2.6vw,44px)}
+:root{--muted:#66767A;--wmax:1320px;--gut:clamp(16px,2.6vw,44px)}
 [data-theme=dark]{--muted:#8A9898}
 /* Ancho: la página ocupa la pantalla con margen lateral; formularios, detalle y escáner mantienen un ancho cómodo de lectura */
 main{max-width:var(--wmax);padding:18px var(--gut) 104px}
@@ -1360,3 +1360,84 @@ table.tact .tmaq{min-width:150px;font-weight:600}
 @media (min-width:1100px){.mdocs{display:grid;grid-template-columns:1fr 1fr;gap:12px;align-items:start}.mdocs>.card{margin:0}}
 @media (max-width:640px){.mqtabs .ftab{padding:0 6px;font-size:13px;gap:4px}.mqtabs .ftab .mtn{min-width:18px;height:18px;font-size:11px;padding:0 4px}}
 @media (min-width:1100px){.fpanel>a.btn.wide,.fpanel>button.btn.wide{width:auto;display:inline-flex;align-items:center;padding:0 24px;margin:4px 8px 0 0!important}}
+/* ===== Mantenimiento: pestañas superiores, selector de máquinas y calendario ===== */
+.mt-acts{display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap;margin-bottom:8px}
+.mtw{margin-top:0}
+.mtw>.fpanel{padding:14px}
+.mz-h{margin:16px 2px 8px;font-size:15px;color:var(--muted2);text-transform:uppercase;letter-spacing:.06em}
+.mzon{margin:2px 0 4px}
+.mgrid2{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px}
+.mgrid2>.card{margin:0}
+.mcard{display:flex;flex-direction:column;gap:6px;text-decoration:none}
+.mcard .pj-top b{font-size:16px;line-height:1.25}
+/* Selector de máquinas dentro de la ficha */
+.mstrip{display:flex;gap:6px;overflow-x:auto;padding:2px 2px 10px;margin:0 -2px 6px;scroll-snap-type:x proximity;scrollbar-width:thin}
+.msep{flex:none;align-self:center;font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);padding:0 4px 0 8px;writing-mode:horizontal-tb}
+.msep:first-child{padding-left:2px}
+.mchip{flex:none;scroll-snap-align:center;display:flex;flex-direction:column;justify-content:center;min-width:120px;max-width:190px;padding:7px 12px;border-radius:12px;background:var(--card);border:1px solid var(--line);color:var(--ink);text-decoration:none;line-height:1.2}
+.mchip b{font-size:12px;color:var(--muted2)}
+.mchip span{font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mchip:hover{border-color:var(--ink)}
+.mchip.on{background:var(--ink);border-color:var(--ink);color:var(--on-ink)}
+.mchip.on b{color:var(--lime)}
+.mq-h1{margin:4px 0 4px}
+/* Subpestañas de la ficha de máquina */
+.stabs{display:flex;gap:6px;overflow-x:auto;margin:4px 0 12px;padding-bottom:2px;scrollbar-width:none}
+.stabs::-webkit-scrollbar{display:none}
+.stabs button{flex:none;height:40px;padding:0 16px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:inherit;font-size:14px;font-weight:600;display:inline-flex;align-items:center;gap:8px}
+.stabs button.on{background:var(--ink);border-color:var(--ink);color:var(--on-ink)}
+.stabs .mtn{display:inline-grid;place-items:center;min-width:22px;height:20px;padding:0 6px;border-radius:999px;background:var(--bg);color:var(--muted2);font-size:12px;font-weight:700}
+.stabs button.on .mtn{background:var(--lime);color:#131E29}
+[data-mp]>.card:last-child,[data-mp]>.mdocs>.card:last-child{margin-bottom:0}
+/* Tareas del plan */
+.kdot{display:inline-block;flex:none;width:12px;height:12px;border-radius:50%;vertical-align:-1px}
+.ctask{display:flex;align-items:flex-start;gap:10px;padding:10px 0;border-top:1px solid var(--line)}
+.ctask:first-of-type{border-top:0}
+.ctask .kdot{margin-top:4px}
+.ct-b{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.ct-b b{font-size:14px;font-weight:600;line-height:1.35}
+.ct-b span{font-size:13px;color:var(--muted2)}
+.ct-b span a{color:var(--ink);font-weight:600}
+.ct-b small{font-size:12px;color:var(--muted)}
+.ptag{flex:none;font-size:11px;font-weight:700;border-radius:6px;padding:2px 7px;text-transform:uppercase;letter-spacing:.03em;background:var(--bg);color:var(--muted2)}
+.ptag.manual{background:#E3F0FB;color:#1E5A8E}.ptag.factura{background:var(--lime-bg);color:var(--lime-d)}.ptag.legal{background:#EEEAF7;color:#4B3F72}.ptag.propuesta{background:var(--amber-bg);color:var(--amber)}
+[data-theme=dark] .ptag.manual{background:#132a3d;color:#8CC3F0}[data-theme=dark] .ptag.legal{background:#241f36;color:#B9AEE6}
+/* Calendario */
+.calbar{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:10px}
+.cal-modo a{cursor:pointer}
+.calnav{display:flex;align-items:center;gap:6px;margin-left:auto}
+.calnav b{min-width:150px;text-align:center;font-size:17px}
+.cnb{width:40px;height:40px;border-radius:50%;border:1px solid var(--line);background:var(--card);color:var(--ink);font-size:20px;line-height:1}
+.cnb:disabled{opacity:.35}
+.cleg{display:flex;flex-wrap:wrap;gap:6px 16px;align-items:center;font-size:13px;color:var(--muted2);margin:6px 0}
+.cleg span{display:inline-flex;align-items:center;gap:6px}
+.cleg-b{margin-left:auto}
+.calgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:12px;align-items:start}
+.calgrid>.card{margin:0}
+.cbl h3{margin:0 0 4px;font-size:16px;display:flex;align-items:center;gap:8px}
+.cbl .hint{margin:0 0 6px;font-size:13px}
+.cbl-ext{box-shadow:inset 4px 0 0 #E8922A,0 0 0 1px rgba(19,30,41,.05)}
+.cy-card{padding:10px}
+.cy-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch}
+table.cy{border-collapse:separate;border-spacing:0;width:100%;min-width:760px;font-size:13px}
+table.cy th{font-size:12px;font-weight:700;color:var(--muted2);text-transform:uppercase;padding:6px 2px;border-bottom:2px solid var(--line);position:sticky;top:0;background:var(--card)}
+table.cy th a{display:block;padding:4px 0;border-radius:6px}
+table.cy th a:hover{background:var(--bg)}
+table.cy td{padding:6px 2px;border-bottom:1px solid var(--line);text-align:center;vertical-align:middle}
+table.cy .cy-t{position:sticky;left:0;z-index:1;background:var(--card);text-align:left;min-width:230px;max-width:300px;padding-right:10px;box-shadow:1px 0 0 var(--line)}
+table.cy td.cy-t{font-weight:600;line-height:1.3}
+table.cy td.cy-t span{display:block;font-weight:400;font-size:12px;color:var(--muted2)}
+table.cy tr.cy-m td{background:var(--bg);text-align:left;font-weight:700;font-size:13px;padding:7px 8px;position:sticky;left:0}
+table.cy .now{background:color-mix(in srgb,var(--lime) 10%,var(--card))}
+table.cy th.now{color:var(--lime-d)}
+.cy-rib{display:block;height:6px;border-radius:3px;opacity:.55;margin:0 -2px}
+@media (max-width:640px){
+  .mt-acts{justify-content:stretch}.mt-acts>*{flex:1 1 auto}
+  .mtw>.fpanel{padding:10px}
+  .mgrid2{grid-template-columns:1fr}
+  .calnav{margin-left:0;width:100%;justify-content:space-between}
+  .calgrid{grid-template-columns:1fr}
+  .cleg-b{margin-left:0}
+  table.cy .cy-t{min-width:150px;max-width:170px}
+  .mchip{min-width:104px}
+}
