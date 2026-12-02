@@ -120,15 +120,23 @@ const planDe = m => (Array.isArray(m.plan) ? m.plan : []).slice().sort((a, b) =>
 const ss = (k, v) => { try { if (v === undefined) return sessionStorage.getItem(k); sessionStorage.setItem(k, v); } catch { } return null; };
 const ptag = (esc, b) => b ? `<span class="ptag ${esc(b)}">${esc(b)}</span>` : "";
 const kdot = k => `<i class="kdot" style="background:${(KPL[k] || KPL.P)[1]}" title="${(KPL[k] || KPL.P)[0]}"></i>`;
+const isoD = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+const pdD = s => { const [y, m, d] = s.split("-").map(Number); return new Date(y, m - 1, d); };
+const fLarga = s => pdD(s).toLocaleDateString("es-ES", { weekday: "long", day: "numeric", month: "long" });
+// Citas de mantenimiento (tabla mant_citas): colores por tipo
+const TIPO_CITA = ["Preventivo", "Revisión", "Limpieza", "Correctivo", "Otros"];
+const COL_CITA = { Preventivo: "#5FA82A", "Revisión": "#7C6BB0", Limpieza: "#1DCAD3", Correctivo: "#D37B3E", Otros: "#8A949C" };
+const tipoDeTarea = k => k === "L" ? "Limpieza" : k === "R" ? "Revisión" : "Preventivo";
 
-// Cabecera común: pestañas Máquinas · Calendario · Historial y botones de acción
+// Cabecera común: título, selector Máquinas · Calendario · Historial (como en Planificación) y botones
 function cabMant(ctx, d, on) {
-  return `<div class="mt-acts"><a class="btn ghost sm" target="_blank" rel="noopener" href="${urlQR(d.maq.filter(m => m.activa && m.num > 0))}">Imprimir QR de máquinas</a><button class="btn lime sm" id="mnew">+ Registrar actuación</button></div>
-  <div class="ftw mtw"><div class="ftabs" role="tablist">${[["maq", "Máquinas", "#/mant"], ["cal", "Calendario", "#/mant/cal"], ["his", "Historial", "#/mant/historial"]].map(([k, l, h]) => `<a class="ftab ${k === on ? "on" : ""}" href="${h}" role="tab">${l}</a>`).join("")}</div><div class="fpanel">`;
+  return `<h1>Mantenimiento</h1>
+  <div class="pnav"><div class="seg2">${[["maq", "Máquinas", "#/mant"], ["cal", "Calendario", "#/mant/cal"], ["his", "Historial", "#/mant/historial"]].map(([k, l, h]) => `<a class="${k === on ? "on" : ""}" href="${h}">${l}</a>`).join("")}</div>
+    <div class="row mt-acts">${on === "maq" ? `<a class="btn ghost sm" target="_blank" rel="noopener" href="${urlQR(d.maq.filter(m => m.activa && m.num > 0))}">Imprimir QR</a>` : ""}${on === "cal" ? `<button class="btn sm" id="mc_new">+ Nuevo mantenimiento</button>` : ""}<button class="btn lime sm" id="mnew">+ Registrar actuación</button></div></div>`;
 }
-const finCab = `</div></div>`;
 const zonasDe = d => [...new Set(d.maq.filter(m => m.activa).map(m => m.zona || "Otros"))];
-const chipsZona = (esc, zonas, z, cuenta) => `<div class="chips mzon" role="tablist">${["Todas", ...zonas].map(n => `<button class="chip ${n === z ? "on" : ""}" data-z="${esc(n)}">${esc(n)}${cuenta ? ` <span class="code">${cuenta(n)}</span>` : ""}</button>`).join("")}</div>`;
+// Pestañas de zona (solo en Máquinas): Todas · General · Madera · Metal…
+const tabsZona = (esc, zonas, z, cuenta) => `<div class="ftabs mzt" role="tablist">${["Todas", ...zonas].map(n => `<button type="button" class="ftab ${n === z ? "on" : ""}" data-z="${esc(n)}" role="tab">${esc(n)}${cuenta ? ` <span class="mtn">${cuenta(n)}</span>` : ""}</button>`).join("")}</div>`;
 
 // ---------- Pantalla principal (menú ⋯ › Mantenimiento) ----------
 export async function vMant(ctx, sub, id) {
@@ -156,61 +164,184 @@ export async function vMant(ctx, sub, id) {
   if (vista === "maq") {
     const nZ = n => d.maq.filter(m => m.activa && (n === "Todas" || (m.zona || "Otros") === n)).length;
     cuerpo = `${abiertas.length ? `<div class="card avisos" style="border-color:#E62643">${abiertas.map(x => { const m = d.maq.find(k => k.id === x.maquina_id) || {}; return `<div>⚠ <a href="#/mant/m/${m.id}"><b>${esc(m.nombre || "")}</b></a> · ${esc(x.descripcion || "avería")} · ${fdt(x.fecha)}${x.parada ? " · <b>parada</b>" : ""}${x.autor ? " · " + esc(x.autor) : ""}</div>`; }).join("")}</div>` : ""}
-    ${chipsZona(esc, zonas, z, nZ)}
-    ${zonas.map(n => `<section data-zs="${esc(n)}" ${z === "Todas" || z === n ? "" : "hidden"}><h2 class="mz-h">${esc(n)}</h2><div class="mgrid2">${d.maq.filter(m => (m.zona || "Otros") === n && m.activa).map(tarjeta).join("")}</div></section>`).join("")}`;
-  } else if (vista === "cal") cuerpo = calendario(ctx, d, z, zonas);
-  else cuerpo = tablaAct(ctx, d, d.act.slice(0, 200), true);
-  $app.innerHTML = cabMant(ctx, d, vista) + cuerpo + finCab;
+    <div class="ftw mtw">${tabsZona(esc, zonas, z, nZ)}<div class="fpanel">
+    ${zonas.map(n => `<section data-zs="${esc(n)}" ${z === "Todas" || z === n ? "" : "hidden"}>${z === "Todas" ? `<h2 class="mz-h">${esc(n)}</h2>` : ""}<div class="mgrid2">${d.maq.filter(m => (m.zona || "Otros") === n && m.activa).map(tarjeta).join("")}</div></section>`).join("")}</div></div>`;
+  } else if (vista === "cal") cuerpo = await calendario(ctx, d, id);
+  else cuerpo = historial(ctx, d);
+  $app.innerHTML = cabMant(ctx, d, vista) + cuerpo;
   $app.querySelector("#mnew").onclick = () => formActuacion(ctx, d.maq, null, null, recarga);
-  $app.querySelectorAll(".mzon [data-z]").forEach(b => b.onclick = () => {
+  if (vista === "maq") $app.querySelectorAll(".mzt [data-z]").forEach(b => b.onclick = () => {
     ss("mant_zona", b.dataset.z);
-    if (vista === "cal") return vMant(ctx, sub, id);
-    $app.querySelectorAll(".mzon [data-z]").forEach(x => x.classList.toggle("on", x === b));
-    $app.querySelectorAll("[data-zs]").forEach(s => s.hidden = !(b.dataset.z === "Todas" || s.dataset.zs === b.dataset.z));
+    $app.querySelectorAll(".mzt [data-z]").forEach(x => x.classList.toggle("on", x === b));
+    $app.querySelectorAll("[data-zs]").forEach(s => { s.hidden = !(b.dataset.z === "Todas" || s.dataset.zs === b.dataset.z); const h = s.querySelector(".mz-h"); if (b.dataset.z === "Todas" && !h) s.insertAdjacentHTML("afterbegin", `<h2 class="mz-h">${esc(s.dataset.zs)}</h2>`); if (b.dataset.z !== "Todas" && h) h.remove(); });
   });
-  if (vista === "cal") enganchaCal(ctx, () => vMant(ctx, sub, id));
-  enganchaTabla(ctx, d, recarga);
+  if (vista === "cal") enganchaCal(ctx, d);
+  if (vista === "his") enganchaHist(ctx, d, recarga);
+  else enganchaTabla(ctx, d, recarga);
 }
 
-// ---------- Calendario de mantenimiento: vista del mes (pensada para móvil) y vista anual ----------
-function calendario(ctx, d, z, zonas) {
+// ---------- Historial con filtros ----------
+function historial(ctx, d) {
   const { esc } = ctx;
-  const hoy = new Date(), anio = hoy.getFullYear();
-  const mes = Math.min(12, Math.max(1, +(ss("mant_cal_mes") || hoy.getMonth() + 1)));
-  const modo = ss("mant_cal_vista") === "anio" ? "anio" : "mes";
-  const maqs = d.maq.filter(m => m.activa && (z === "Todas" || (m.zona || "Otros") === z));
-  const filas = maqs.flatMap(m => planDe(m).map(x => ({ ...x, maq: m })));
-  const nT = filas.length;
-  const fila = x => `<div class="ctask">${kdot(x.k)}<div class="ct-b"><b>${esc(x.t)}</b><span><a href="#/mant/m/${x.maq.id}">${esc(x.maq.codigo)} · ${esc(x.maq.nombre)}</a> · ${esc(x.q || "")}${["diaria", "semanal"].includes(x.f) ? "" : " · " + esc(FREQ_T[x.f] || x.f)}</span>${x.n ? `<small>${esc(x.n)}</small>` : ""}</div>${ptag(esc, x.b)}</div>`;
-  const bloque = (tit, sub, lista, cls = "") => `<section class="card cbl ${cls}"><h3>${tit} <span class="code">${lista.length}</span></h3>${sub ? `<p class="hint">${sub}</p>` : ""}${lista.length ? lista.map(fila).join("") : `<div class="code">Nada este mes.</div>`}</section>`;
-  const cab = `<div class="calbar">
-    <div class="seg2 cal-modo"><a href="#" data-cm="mes" class="${modo === "mes" ? "on" : ""}">Mes</a><a href="#" data-cm="anio" class="${modo === "anio" ? "on" : ""}">Año</a></div>
-    ${modo === "mes" ? `<div class="calnav"><button class="cnb" data-cmes="${mes - 1}" ${mes <= 1 ? "disabled" : ""} aria-label="Mes anterior">‹</button><b>${MESES[mes - 1]} ${anio}</b><button class="cnb" data-cmes="${mes + 1}" ${mes >= 12 ? "disabled" : ""} aria-label="Mes siguiente">›</button></div>` : `<div class="calnav"><b>Año ${anio}</b></div>`}
+  const f = (() => { try { return JSON.parse(ss("mant_hf") || "{}"); } catch { return {}; } })();
+  const provs = [...new Set(d.act.map(x => x.proveedor).filter(Boolean))].sort();
+  return `<div class="card hfil">
+    <input id="hf_q" type="search" placeholder="Buscar en descripción, proveedor o factura…" value="${esc(f.q || "")}">
+    <select id="hf_m"><option value="">Todas las máquinas</option>${d.maq.map(m => `<option value="${m.id}" ${+f.m === m.id ? "selected" : ""}>${esc(m.codigo)} · ${esc(m.nombre)}</option>`).join("")}</select>
+    <select id="hf_t"><option value="">Todos los tipos</option>${TIPOS.map(t => `<option ${f.t === t ? "selected" : ""}>${t}</option>`).join("")}</select>
+    <select id="hf_p"><option value="">Todos los proveedores</option>${provs.map(p => `<option ${f.p === p ? "selected" : ""}>${esc(p)}</option>`).join("")}</select>
+    <label>Desde<input id="hf_d" type="date" value="${esc(f.d || "")}"></label>
+    <label>Hasta<input id="hf_h" type="date" value="${esc(f.h || "")}"></label>
+    <button type="button" class="link" id="hf_x">Quitar filtros</button>
   </div>
-  ${chipsZona(esc, zonas, z)}
-  <div class="cleg">${Object.entries(KPL).map(([k, [l]]) => `<span>${kdot(k)}${l}</span>`).join("")}<span class="cleg-b">Base: ${["manual", "factura", "propuesta", "legal"].map(b => ptag(esc, b)).join(" ")}</span></div>
-  <p class="hint">Propuesta inicial para validar: <b>manual</b> sale del manual del fabricante, <b>factura</b> del histórico de facturas, <b>legal</b> de una norma y <b>propuesta</b> es práctica habitual en talleres de carpintería. Agosto concentra los servicios grandes por ser el mes de menos carga.</p>`;
-  if (!nT) return cab + `<div class="card"><div class="empty">Sin tareas planificadas para esta zona.</div></div>`;
-  if (modo === "mes") {
-    const delMes = filas.filter(x => !["diaria", "semanal"].includes(x.f) && mesesDe(x).includes(mes));
-    const ext = delMes.filter(x => x.k === "E" || x.k === "R"), inter = delMes.filter(x => !(x.k === "E" || x.k === "R"));
-    return cab + `<div class="calgrid">
-      ${bloque("Servicios externos y revisiones legales", "Hay que llamar o reservar al proveedor con antelación.", ext, "cbl-ext")}
-      ${bloque(`Tareas del mes`, "Una vez en el mes (o cada 15 días si lo indica).", inter)}
-      ${bloque("Cada semana", "", filas.filter(x => x.f === "semanal"))}
-      ${bloque("Cada día", "", filas.filter(x => x.f === "diaria"))}
-    </div>`;
-  }
-  const mesHoy = hoy.getMonth() + 1;
-  return cab + `<div class="card cy-card"><div class="cy-wrap"><table class="cy"><thead><tr><th class="cy-t">Máquina y tarea</th>${MES3.map((m, i) => `<th class="${i + 1 === mesHoy ? "now" : ""}"><a href="#" data-cir="${i + 1}" title="Ver ${MESES[i]}">${m}</a></th>`).join("")}</tr></thead><tbody>
-    ${maqs.filter(m => planDe(m).length).map(m => `<tr class="cy-m"><td colspan="13"><a href="#/mant/m/${m.id}">${esc(m.codigo)} · ${esc(m.nombre)}</a></td></tr>` + planDe(m).map(x => `<tr><td class="cy-t">${esc(x.t)}<span>${esc(FREQ_T[x.f] || x.f)} · ${esc(x.q || "")}</span></td>${TODOS.map(i => `<td class="${i === mesHoy ? "now" : ""}">${["diaria", "semanal"].includes(x.f) ? `<i class="cy-rib" style="background:${(KPL[x.k] || KPL.P)[1]}"></i>` : mesesDe(x).includes(i) ? kdot(x.k) : ""}</td>`).join("")}</tr>`).join("")).join("")}
-  </tbody></table></div><p class="hint" style="margin:8px 0 0">La franja continua son tareas diarias o semanales. Toca un mes para ver su lista.</p></div>`;
+  <div id="hf_res"></div>`;
 }
-function enganchaCal(ctx, rehacer) {
+function enganchaHist(ctx, d, recarga) {
   const { $app } = ctx;
-  $app.querySelectorAll("[data-cm]").forEach(a => a.onclick = ev => { ev.preventDefault(); ss("mant_cal_vista", a.dataset.cm); rehacer(); });
-  $app.querySelectorAll("[data-cmes]").forEach(b => b.onclick = () => { ss("mant_cal_mes", b.dataset.cmes); rehacer(); });
-  $app.querySelectorAll("[data-cir]").forEach(a => a.onclick = ev => { ev.preventDefault(); ss("mant_cal_mes", a.dataset.cir); ss("mant_cal_vista", "mes"); rehacer(); });
+  const $ = id => $app.querySelector("#" + id);
+  const pinta = () => {
+    const f = { q: $("hf_q").value.trim(), m: $("hf_m").value, t: $("hf_t").value, p: $("hf_p").value, d: $("hf_d").value, h: $("hf_h").value };
+    ss("mant_hf", JSON.stringify(f));
+    const q = f.q.toUpperCase();
+    const L = d.act.filter(x => (!f.m || x.maquina_id === +f.m) && (!f.t || x.tipo === f.t) && (!f.p || x.proveedor === f.p)
+      && (!f.d || String(x.fecha).slice(0, 10) >= f.d) && (!f.h || String(x.fecha).slice(0, 10) <= f.h)
+      && (!q || [x.descripcion, x.proveedor, x.autor].some(v => (v || "").toUpperCase().includes(q))));
+    const tot = L.reduce((s, x) => s + (+x.coste || 0), 0);
+    $("hf_res").innerHTML = `<div class="hf-sum"><b>${L.length}</b> actuacion${L.length === 1 ? "" : "es"} · <b>${eur(tot)}</b>${L.length > 300 ? " · se muestran las 300 más recientes" : ""}</div>${tablaAct(ctx, d, L.slice(0, 300), true)}`;
+    enganchaTabla(ctx, d, recarga);
+  };
+  ["hf_q", "hf_m", "hf_t", "hf_p", "hf_d", "hf_h"].forEach(id => $(id).addEventListener(id === "hf_q" ? "input" : "change", pinta));
+  $("hf_x").onclick = () => { ["hf_q", "hf_m", "hf_t", "hf_p", "hf_d", "hf_h"].forEach(id => $(id).value = ""); pinta(); };
+  pinta();
+}
+
+// ---------- Calendario de mantenimiento: rejilla por semanas como el Muelle ----------
+// Citas con fecha y hora (mant_citas) + tareas del plan del mes pendientes de agendar
+async function calendario(ctx, d, ini) {
+  const { esc, sb } = ctx;
+  const hoy = new Date(); hoy.setHours(0, 0, 0, 0);
+  const base = ini && /^\d{4}-\d{2}$/.test(ini) ? pdD(ini + "-01") : new Date(hoy.getFullYear(), hoy.getMonth(), 1);
+  const y = base.getFullYear(), mo = base.getMonth();
+  const p1 = new Date(y, mo, 1), pn = new Date(y, mo + 1, 0);
+  const lun = new Date(p1); lun.setDate(lun.getDate() - ((lun.getDay() + 6) % 7));
+  const dom = new Date(pn); dom.setDate(dom.getDate() + (7 - ((dom.getDay() + 6) % 7) - 1));
+  const dias = []; for (let x = new Date(lun); x <= dom; x.setDate(x.getDate() + 1)) dias.push(isoD(x));
+  const { data: cit, error } = await sb.from("mant_citas").select("*").gte("fecha", dias[0]).lte("fecha", dias[dias.length - 1]).order("hora", { ascending: true });
+  const C = error ? [] : (cit || []);
+  d.citas = C; d.calIni = `${y}-${String(mo + 1).padStart(2, "0")}`;
+  const hoyS = isoD(hoy);
+  const M = id => d.maq.find(m => m.id === id) || {};
+  const tarj = x => `<button class="mu-m mc ${x.estado === "Hecha" ? "ok" : x.estado === "Cancelada" ? "canc" : x.fecha < hoyS ? "retr" : ""}" data-cita="${x.id}" style="--cc:${COL_CITA[x.tipo] || COL_CITA.Otros}" title="${esc([x.titulo, M(x.maquina_id).nombre, x.empresa].filter(Boolean).join(" · "))}">
+      <div class="mu-h"><b>${esc(x.hora || "--:--")}${x.hora_fin ? "–" + esc(x.hora_fin) : ""}</b><span>${x.estado === "Hecha" ? "✓ Hecho" : x.estado === "Cancelada" ? "Cancelado" : x.estado === "Confirmada" ? "Confirmado" : esc(x.tipo)}</span></div>
+      <div class="mu-n">${esc(M(x.maquina_id).nombre || x.titulo)}</div>
+      <div class="mu-s">${esc([x.titulo !== M(x.maquina_id).nombre ? x.titulo : "", x.empresa || "Interno"].filter(Boolean).join(" · "))}</div></button>`;
+  // Tareas del plan de este mes (no diarias ni semanales) que aún no tienen cita en el mes
+  const mesN = mo + 1;
+  const agendadas = new Set(C.filter(x => x.fecha.slice(0, 7) === d.calIni && x.estado !== "Cancelada").map(x => x.maquina_id + "|" + (x.titulo || "").toUpperCase()));
+  const pend = d.maq.filter(m => m.activa).flatMap(m => planDe(m).filter(t => !["diaria", "semanal"].includes(t.f) && mesesDe(t).includes(mesN)).map(t => ({ ...t, maq: m })))
+    .filter(t => !agendadas.has(t.maq.id + "|" + t.t.toUpperCase()))
+    .sort((a, b) => ("ER".includes(b.k) - "ER".includes(a.k)));
+  d.pendPlan = pend;
+  const rutinas = d.maq.filter(m => m.activa).flatMap(m => planDe(m).filter(t => ["diaria", "semanal"].includes(t.f)).map(t => ({ ...t, maq: m })));
+  const nSem = dias.length / 7;
+  const sig = new Date(y, mo + 1, 1), ant = new Date(y, mo - 1, 1), ym = x => `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, "0")}`;
+  return `<div class="calbar">
+    <div class="calnav"><a class="cnb" href="#/mant/cal/${ym(ant)}" aria-label="Mes anterior">‹</a><b>${MESES[mo]} ${y}</b><a class="cnb" href="#/mant/cal/${ym(sig)}" aria-label="Mes siguiente">›</a><a class="btn ghost sm" href="#/mant/cal">Hoy</a></div>
+    <div class="mu-res">${TIPO_CITA.map(t => `<span><i class="mu-k" style="background:${COL_CITA[t]}"></i>${t}</span>`).join("")}<span>${C.filter(x => x.estado !== "Cancelada").length} citas en pantalla</span></div>
+  </div>
+  <div id="mc_panel"></div>
+  ${pend.length ? `<details class="card mc-pend" ${ss("mc_pend") === "0" ? "" : "open"}><summary><b>Del plan para ${MESES[mo].toLowerCase()} · sin fecha</b> <span class="code">${pend.length}</span><span class="hint">Toca «Agendar» para darle día y hora.</span></summary>
+    <div class="mc-pl">${pend.map((t, i) => `<div class="ctask">${kdot(t.k)}<div class="ct-b"><b>${esc(t.t)}</b><span><a href="#/mant/m/${t.maq.id}">${esc(t.maq.codigo)} · ${esc(t.maq.nombre)}</a> · ${esc(t.q || "")} · ${esc(FREQ_T[t.f] || t.f)}</span></div>${ptag(esc, t.b)}<button class="btn ghost sm" data-agenda="${i}">Agendar</button></div>`).join("")}</div></details>` : ""}
+  <div class="mu-cal mc-cal">
+    <div class="mu-hd"><div></div>${["Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado", "Domingo"].map((n, i) => `<div class="${i > 4 ? "we" : ""}">${n}</div>`).join("")}</div>
+    ${Array.from({ length: nSem }, (_, w) => { const ds = dias.slice(w * 7, w * 7 + 7); const n = C.filter(x => ds.includes(x.fecha) && x.estado !== "Cancelada").length; const act = ds.includes(hoyS); return `
+    <div class="mu-sem ${act ? "actual" : ""}"><div class="mu-sl"><b>S${semISO(pdD(ds[0]))}</b><span>${pdD(ds[0]).getDate()} ${MES3[pdD(ds[0]).getMonth()].toLowerCase()} – ${pdD(ds[6]).getDate()} ${MES3[pdD(ds[6]).getMonth()].toLowerCase()}</span><small>${n || "—"}${n ? " citas" : ""}</small></div>
+      ${ds.map((s, i) => { const dd = pdD(s), L = C.filter(x => x.fecha === s); return `<div class="mu-d ${i > 4 ? "we" : ""} ${s === hoyS ? "hoy" : ""} ${s < hoyS ? "pas" : ""} ${dd.getMonth() !== mo ? "fuera" : ""} ${L.length ? "" : "vacio"}" data-dia="${s}">
+        <div class="mu-dn"><span class="mu-dw">${["L", "M", "X", "J", "V", "S", "D"][i]}</span><b>${dd.getDate()}</b>${dd.getDate() === 1 ? `<span class="mu-mes">${MES3[dd.getMonth()]}</span>` : ""}${s === hoyS ? `<span class="mu-hoy">Hoy</span>` : ""}<button class="mc-add" data-nd="${s}" title="Nuevo mantenimiento el ${dd.getDate()}" aria-label="Nuevo mantenimiento este día">+</button></div>
+        ${L.map(tarj).join("")}</div>`; }).join("")}</div>`; }).join("")}
+  </div>
+  <details class="card mc-rut"><summary><b>Rutinas diarias y semanales</b> <span class="code">${rutinas.length}</span><span class="hint">No ocupan el calendario; las hace cada responsable.</span></summary>
+    <div class="calgrid" style="margin-top:8px">${["diaria", "semanal"].map(f => `<div><h3 class="mc-h3">${FREQ_T[f]}</h3>${rutinas.filter(t => t.f === f).map(t => `<div class="ctask">${kdot(t.k)}<div class="ct-b"><b>${esc(t.t)}</b><span><a href="#/mant/m/${t.maq.id}">${esc(t.maq.codigo)} · ${esc(t.maq.nombre)}</a> · ${esc(t.q || "")}</span></div>${ptag(esc, t.b)}</div>`).join("")}</div>`).join("")}</div></details>`;
+}
+const semISO = d => { const t = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate())); const dn = t.getUTCDay() || 7; t.setUTCDate(t.getUTCDate() + 4 - dn); const y0 = new Date(Date.UTC(t.getUTCFullYear(), 0, 1)); return Math.ceil(((t - y0) / 864e5 + 1) / 7); };
+
+function enganchaCal(ctx, d) {
+  const { $app, esc, sb, toast, S } = ctx;
+  const panel = $app.querySelector("#mc_panel");
+  const re = () => vMant(ctx, "cal", d.calIni);
+  const yo = (S.perfilReal || S.perfil || {}).nombre || "";
+  const M = id => d.maq.find(m => m.id === id) || {};
+  const empresas = [...new Set([...d.act.map(x => x.proveedor), ...d.maq.flatMap(m => planDe(m).filter(t => "ER".includes(t.k)).map(t => (t.q || "").toUpperCase()))].filter(Boolean))].sort();
+  const form = x => {
+    x = x || {};
+    panel.innerHTML = `<form class="card frm mu-pf" id="mc_f"><div class="pj-top"><h2>${x.id ? "Editar mantenimiento" : "Nuevo mantenimiento"}</h2><button type="button" class="link" id="mc_x">Cerrar ✕</button></div>
+      <div class="three"><label>Día<input id="mc_fe" type="date" required value="${esc(x.fecha || isoD(new Date()))}"></label><label>Hora de inicio<input id="mc_h" type="time" value="${esc(x.hora || "")}"></label><label>Hora de fin<input id="mc_hf" type="time" value="${esc(x.hora_fin || "")}"></label></div>
+      <div class="two"><label>Máquina<select id="mc_m" required>${d.maq.filter(m => m.activa || m.id === x.maquina_id).map(m => `<option value="${m.id}" ${m.id === x.maquina_id ? "selected" : ""}>${esc(m.codigo)} · ${esc(m.nombre)}</option>`).join("")}</select></label>
+        <label>Tipo<select id="mc_t">${TIPO_CITA.map(t => `<option ${t === (x.tipo || "Preventivo") ? "selected" : ""}>${t}</option>`).join("")}</select></label></div>
+      <label>Qué se va a hacer<input id="mc_ti" required value="${esc(x.titulo || "")}" placeholder="Ej. REVISIÓN ANUAL DEL COMPRESOR"></label>
+      <div class="three"><label>Empresa subcontratada<input id="mc_e" list="mc_el" value="${esc(x.empresa || "")}" placeholder="Vacío si lo hace el taller"><datalist id="mc_el">${empresas.map(e => `<option value="${esc(e)}">`).join("")}</datalist></label>
+        <label>Persona de contacto<input id="mc_c" value="${esc(x.contacto || "")}"></label><label>Teléfono<input id="mc_tel" type="tel" value="${esc(x.telefono || "")}"></label></div>
+      <div class="two"><label>Estado<select id="mc_es">${["Programada", "Confirmada"].map(s => `<option ${s === (x.estado || "Programada") ? "selected" : ""}>${s}</option>`).join("")}${x.estado && !["Programada", "Confirmada"].includes(x.estado) ? `<option selected>${esc(x.estado)}</option>` : ""}</select></label>
+        <label>Coste previsto (€, sin IVA)<input id="mc_co" type="number" min="0" step="0.01" value="${x.coste_previsto ?? ""}"></label></div>
+      <label>Notas<input id="mc_n" value="${esc(x.notas || "")}" placeholder="Ej. parar la máquina a las 8:00, traer filtros"></label>
+      <div class="row"><button class="btn lime">Guardar</button><button type="button" class="btn ghost" id="mc_x2">Cancelar</button></div></form>`;
+    panel.scrollIntoView({ block: "start", behavior: "smooth" });
+    const $ = id => panel.querySelector("#" + id);
+    $("mc_x").onclick = $("mc_x2").onclick = () => { panel.innerHTML = ""; };
+    $("mc_f").onsubmit = async ev => {
+      ev.preventDefault();
+      const row = { fecha: $("mc_fe").value, hora: $("mc_h").value || null, hora_fin: $("mc_hf").value || null, maquina_id: +$("mc_m").value, tipo: $("mc_t").value,
+        titulo: $("mc_ti").value.trim().toUpperCase(), empresa: $("mc_e").value.trim().toUpperCase() || null, contacto: $("mc_c").value.trim() || null, telefono: $("mc_tel").value.trim() || null,
+        estado: $("mc_es").value, coste_previsto: $("mc_co").value === "" ? null : +$("mc_co").value, notas: $("mc_n").value.trim() || null };
+      const r = x.id ? await sb.from("mant_citas").update({ ...row, updated_at: new Date().toISOString() }).eq("id", x.id) : await sb.from("mant_citas").insert({ ...row, creado_por: yo });
+      if (r.error) return toast("No se pudo guardar: " + r.error.message);
+      toast(x.id ? "Mantenimiento actualizado" : "Mantenimiento añadido al calendario");
+      const ym = row.fecha.slice(0, 7);
+      if (ym !== d.calIni) location.hash = "#/mant/cal/" + ym; else re();
+    };
+  };
+  const ficha = id => {
+    const x = d.citas.find(c => c.id === +id); if (!x) return;
+    const m = M(x.maquina_id);
+    panel.innerHTML = `<div class="card frm mu-pd" style="border-left:5px solid ${COL_CITA[x.tipo] || COL_CITA.Otros}"><div class="pj-top"><h2>${esc(x.titulo)}</h2><span class="pill ${x.estado === "Hecha" ? "ok" : x.estado === "Cancelada" ? "" : x.estado === "Confirmada" ? "info" : "warn"}">${esc(x.estado)}</span></div>
+      <div class="mu-dl">
+        <span>Cuándo</span><b>${esc(fLarga(x.fecha))}${x.hora ? " · " + esc(x.hora) + (x.hora_fin ? "–" + esc(x.hora_fin) : "") : ""}</b>
+        <span>Máquina</span><b><a href="#/mant/m/${m.id}">${esc(m.codigo || "")} · ${esc(m.nombre || "")}</a></b>
+        <span>Tipo</span><b>${esc(x.tipo)}</b>
+        <span>Empresa</span><b>${esc(x.empresa || "Interno (taller)")}</b>
+        ${x.contacto || x.telefono ? `<span>Contacto</span><b>${esc(x.contacto || "")}${x.telefono ? ` · <a href="tel:${esc(x.telefono.replace(/\s/g, ""))}">${esc(x.telefono)}</a>` : ""}</b>` : ""}
+        ${x.coste_previsto != null ? `<span>Coste previsto</span><b>${eur(x.coste_previsto)}</b>` : ""}
+        ${x.notas ? `<span>Notas</span><b>${esc(x.notas)}</b>` : ""}
+        <span>Creado por</span><b>${esc(x.creado_por || "—")}</b>
+      </div>
+      <div class="row" style="flex-wrap:wrap">
+        ${x.estado !== "Hecha" && x.estado !== "Cancelada" ? `<button class="btn lime" id="mc_ok">✓ Hecho · pasar al historial</button>${x.estado === "Programada" ? `<button class="btn ghost" data-est="Confirmada">Confirmado con la empresa</button>` : ""}` : ""}
+        ${x.estado === "Hecha" ? `<span class="code">Registrado en el historial de la máquina.</span>` : ""}
+        ${x.estado === "Cancelada" ? `<button class="btn ghost" data-est="Programada">Reactivar</button>` : ""}
+      </div>
+      <div class="row mu-pda"><button class="link" id="mc_ed">Editar</button>${x.estado !== "Cancelada" && x.estado !== "Hecha" ? `<button class="link" data-est="Cancelada">Cancelar cita</button>` : ""}<button class="link" id="mc_del">Eliminar</button><button class="link" id="mc_cx">Cerrar</button></div></div>`;
+    panel.scrollIntoView({ block: "start", behavior: "smooth" });
+    const $ = s => panel.querySelector(s);
+    $("#mc_cx").onclick = () => { panel.innerHTML = ""; };
+    $("#mc_ed").onclick = () => form(x);
+    $("#mc_del").onclick = async ev => {
+      const b = ev.currentTarget; if (!b.dataset.ok) { b.dataset.ok = 1; b.textContent = "¿Seguro? Pulsa otra vez para eliminar"; b.style.color = "var(--red)"; return; }
+      const { error } = await sb.from("mant_citas").delete().eq("id", x.id); if (error) return toast("No se pudo eliminar: " + error.message); toast("Cita eliminada"); re();
+    };
+    panel.querySelectorAll("[data-est]").forEach(b => b.onclick = async () => { const { error } = await sb.from("mant_citas").update({ estado: b.dataset.est, updated_at: new Date().toISOString() }).eq("id", x.id); if (error) return toast(error.message); toast("Guardado"); re(); });
+    const ok = $("#mc_ok"); if (ok) ok.onclick = async () => {
+      ok.disabled = true;
+      const a = await sb.from("mant_actuaciones").insert({ maquina_id: x.maquina_id, tipo: x.tipo, fecha: new Date(x.fecha + "T" + (x.hora || "09:00") + ":00").toISOString(), descripcion: x.titulo, proveedor: x.empresa, coste: x.coste_previsto, estado: "Cerrada", autor: yo || null }).select("id").single();
+      if (a.error) { ok.disabled = false; return toast("No se pudo registrar: " + a.error.message); }
+      await sb.from("mant_citas").update({ estado: "Hecha", actuacion_id: a.data.id, updated_at: new Date().toISOString() }).eq("id", x.id);
+      toast("Hecho: registrado en el historial. Revisa el coste real y adjunta la factura desde la máquina."); re();
+    };
+  };
+  const nb = $app.querySelector("#mc_new"); if (nb) nb.onclick = () => form();
+  $app.querySelectorAll("[data-nd]").forEach(b => b.onclick = ev => { ev.stopPropagation(); form({ fecha: b.dataset.nd }); });
+  $app.querySelectorAll("[data-cita]").forEach(b => b.onclick = () => ficha(b.dataset.cita));
+  $app.querySelectorAll("[data-agenda]").forEach(b => b.onclick = () => { const t = d.pendPlan[+b.dataset.agenda]; form({ maquina_id: t.maq.id, tipo: tipoDeTarea(t.k), titulo: t.t.toUpperCase(), empresa: "ER".includes(t.k) && !/^(encargado|pendiente)/i.test(t.q || "") ? (t.q || "").toUpperCase() : "", notas: t.n || "", fecha: d.calIni === isoD(new Date()).slice(0, 7) ? isoD(new Date()) : `${d.calIni}-01` }); });
+  const det = $app.querySelector(".mc-pend"); if (det) det.addEventListener("toggle", () => ss("mc_pend", det.open ? "1" : "0"));
 }
 function tablaAct(ctx, d, lista, conMaq) {
   const { esc } = ctx;
@@ -232,12 +363,12 @@ function fichaMaq(ctx, d, id) {
   const m = d.maq.find(x => x.id === id); if (!m) { $app.innerHTML = `<div class="empty">Máquina no encontrada.</div>`; return; }
   const e = estadoDe(m, d.act), acts = d.act.filter(x => x.maquina_id === id), docsF = d.docs.filter(k => k.maquina_id === id && !k.actuacion_id);
   const recarga = () => vMant(ctx, "m", id);
-  // Selector de máquinas: todas en una fila deslizable, agrupadas por zona, con la actual marcada
-  const lista = d.maq.filter(x => x.activa || x.id === id);
-  let zAnt = null;
-  const strip = `<div class="mstrip" role="tablist">${lista.map(x => { const zz = x.zona || "Otros"; const sep = zz !== zAnt ? `<span class="msep">${esc(zz)}</span>` : ""; zAnt = zz; return `${sep}<a class="mchip ${x.id === id ? "on" : ""}" href="#/mant/m/${x.id}" role="tab"><b>${esc(x.codigo)}</b><span>${esc(x.nombre)}</span></a>`; }).join("")}</div>`;
-  $app.innerHTML = cabMant(ctx, d, "maq") + strip + `
-  <h1 class="mq-h1">${esc(m.nombre)}</h1>
+  // Pestañas de zona arriba (la de esta máquina activa) y, dentro, las máquinas de esa zona para saltar de una a otra
+  const zonas = zonasDe(d), zm = m.zona || "Otros";
+  const deZona = d.maq.filter(x => (x.activa || x.id === id) && (x.zona || "Otros") === zm);
+  const strip = `<div class="mstrip" role="tablist">${deZona.map(x => `<a class="mchip ${x.id === id ? "on" : ""}" href="#/mant/m/${x.id}" role="tab"><b>${esc(x.codigo)}</b><span>${esc(x.nombre)}</span></a>`).join("")}</div>`;
+  $app.innerHTML = cabMant(ctx, d, "maq") + `<div class="ftw mtw">${tabsZona(esc, zonas, zm)}<div class="fpanel">` + strip + `
+  <h2 class="mq-h1">${esc(m.nombre)}</h2>
   <div class="code">${esc(m.codigo)} · ${esc(m.tipo || "")} · ${esc(m.zona || "")}${m.serie ? " · Serie " + esc(m.serie) : ""}</div>
   <div class="kgrid" style="margin-top:12px">
     <div class="card k kt"><b>${e.abiertas.length}</b><span>Averías abiertas</span></div>
@@ -268,7 +399,8 @@ function fichaMaq(ctx, d, id) {
     if (!pan[on]) on = "act";
     return `<div class="stabs" role="tablist">${tabs.map(([k, l, n]) => `<button type="button" class="${k === on ? "on" : ""}" role="tab" data-mt="${k}">${l}${n !== "" ? ` <span class="mtn">${n}</span>` : ""}</button>`).join("")}</div>
     ${tabs.map(([k]) => `<div data-mp="${k}" ${k === on ? "" : "hidden"}>${pan[k]}</div>`).join("")}`;
-  })()}` + finCab;
+  })()}</div></div>`;
+  $app.querySelectorAll(".mzt [data-z]").forEach(b => b.onclick = () => { ss("mant_zona", b.dataset.z); location.hash = "#/mant"; });
   { const on = $app.querySelector(".mchip.on"); if (on) on.scrollIntoView({ block: "nearest", inline: "center" }); }
   $app.querySelector("#mnew").onclick = () => formActuacion(ctx, d.maq, id, null, recarga);
   $app.querySelector("#mf_ok").onclick = async () => { const v = s => $app.querySelector(s).value; const r = await sb.from("maquinas").update({ limpieza_dias: v("#mf_l") === "" ? null : +v("#mf_l"), preventivo_dias: v("#mf_p") === "" ? null : +v("#mf_p"), notas: v("#mf_n").trim() || null }).eq("id", id); toast(r.error ? r.error.message : "Plan guardado"); if (!r.error) recarga(); };

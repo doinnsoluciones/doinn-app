@@ -1302,8 +1302,6 @@ main[data-w=form]{max-width:920px}
 main[data-w=det]{max-width:1240px}
 main[data-w=scan]{max-width:780px}
 main.ancho,main:has(.gwrap){max-width:none;padding-left:var(--gut);padding-right:var(--gut)}
-/* La barra inferior agrupa sus botones en el centro en pantallas anchas */
-.tabs{padding-left:max(0px,calc((100vw - 1100px)/2));padding-right:max(0px,calc((100vw - 1100px)/2))}
 /* Tipografía: tamaños mínimos legibles y contraste AA */
 h1{font-size:clamp(24px,1.2vw + 16px,32px);margin-bottom:14px}
 h2{font-size:16px}
@@ -1440,4 +1438,50 @@ table.cy th.now{color:var(--lime-d)}
   .cleg-b{margin-left:0}
   table.cy .cy-t{min-width:150px;max-width:170px}
   .mchip{min-width:104px}
+}
+/* ===== Mantenimiento v3: título + selector como Planificación, zonas en pestañas, calendario tipo Muelle, filtros del historial ===== */
+.pnav .mt-acts{margin:0;justify-content:flex-end}
+.mzt .mtn{display:inline-grid;place-items:center;min-width:22px;height:20px;padding:0 6px;border-radius:999px;background:var(--card);color:var(--muted2);font-size:12px;font-weight:700;margin-left:6px}
+.mzt .ftab.on .mtn{background:var(--lime);color:#131E29}
+.mtw>.fpanel>section:first-child .mz-h{margin-top:2px}
+h2.mq-h1{font-size:24px;font-weight:800;margin:6px 0 2px;text-transform:uppercase}
+.calbar .calnav{margin-left:0;gap:8px}
+.calbar .mu-res{margin-left:auto}
+a.cnb{display:inline-grid;place-items:center;text-decoration:none}
+.mu-m.mc{border-color:var(--cc);background:color-mix(in srgb,var(--cc) 13%,var(--card))}
+.mu-m.mc.ok{opacity:.6}
+.mu-m.mc.canc{opacity:.45;text-decoration:line-through}
+.mu-m.mc.retr{box-shadow:0 0 0 1.5px var(--red)}
+.mu-m.mc.retr .mu-h b{color:var(--red)}
+.mc-cal .mu-d{min-height:108px}
+.mc-cal .mu-d.fuera{background:color-mix(in srgb,var(--bg) 80%,var(--card))}
+.mc-cal .mu-d.fuera .mu-dn b{color:var(--muted)}
+.mc-add{margin-left:auto;width:24px;height:24px;border-radius:50%;border:1px dashed var(--line);background:transparent;color:var(--muted2);font-size:16px;line-height:1;display:grid;place-items:center;padding:0;opacity:.5;transition:opacity .15s}
+.mu-d:hover .mc-add,.mc-add:focus-visible{opacity:1;border-color:var(--lime-d);color:var(--lime-d)}
+@media (hover:none){.mc-add{opacity:.9}}
+.mc-pend,.mc-rut{margin:0 0 10px}
+.mc-rut{margin-top:12px}
+.mc-pend summary,.mc-rut summary{cursor:pointer;display:flex;align-items:center;gap:8px;flex-wrap:wrap;list-style:none}
+.mc-pend summary::-webkit-details-marker,.mc-rut summary::-webkit-details-marker{display:none}
+.mc-pend summary::before,.mc-rut summary::before{content:"▸";color:var(--muted2);transition:transform .15s}
+.mc-pend[open] summary::before,.mc-rut[open] summary::before{transform:rotate(90deg)}
+.mc-pend summary .hint,.mc-rut summary .hint{margin:0;font-size:13px}
+.mc-pl{display:grid;grid-template-columns:repeat(auto-fill,minmax(360px,1fr));column-gap:20px;margin-top:6px}
+.mc-pl .ctask{align-items:center;border-top:1px solid var(--line)}
+.mc-pl .ctask .btn{flex:none}
+.mc-h3{font-size:14px;margin:4px 0 2px;color:var(--muted2);text-transform:uppercase;letter-spacing:.05em}
+.hfil{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.hfil input,.hfil select{height:40px;border:1px solid var(--line);border-radius:10px;padding:0 10px;font:inherit;font-size:14px;background:var(--card);color:var(--ink)}
+.hfil #hf_q{flex:1 1 260px}
+.hfil select{flex:0 1 220px;min-width:0}
+.hfil label{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--muted2)}
+.hf-sum{margin:2px 4px 8px;font-size:14px;color:var(--muted2)}
+.hf-sum b{color:var(--ink)}
+@media (max-width:760px){
+  .pnav .mt-acts{width:100%}.pnav .mt-acts>*{flex:1 1 auto}
+  .calbar .mu-res{margin-left:0}
+  .mc-pl{grid-template-columns:1fr}
+  .mc-cal .mu-d{min-height:0}
+  .mc-cal .mu-d.fuera{display:none}
+  .hfil select,.hfil label{flex:1 1 100%}.hfil label input{flex:1}
 }
