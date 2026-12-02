@@ -1,7 +1,7 @@
 // Mantenimiento: máquinas, instalaciones y herramientas · actuaciones (limpieza, preventivo, correctivo, revisión) con documentos
 // Encargado y team leader (y SuperAdmin) gestionan todo y ven costes y facturas. El resto registra limpiezas y averías desde el QR.
-const TIPOS = ["Limpieza", "Preventivo", "Correctivo", "Revisión"];
-const COLT = { Limpieza: ["#E2F6F7", "#0B5C61"], Preventivo: ["#EAF6D2", "#3E5A00"], Correctivo: ["#FBE6D8", "#7A3A10"], "Revisión": ["#ECEFF2", "#33414D"] };
+const TIPOS = ["Limpieza", "Preventivo", "Correctivo", "Revisión", "Otros"];
+const COLT = { Limpieza: ["#E2F6F7", "#0B5C61"], Preventivo: ["#EAF6D2", "#3E5A00"], Correctivo: ["#FBE6D8", "#7A3A10"], "Revisión": ["#ECEFF2", "#33414D"], Otros: ["#F1EEF7", "#4B3F72"] };
 const BUCKET = "mantenimiento";
 const eur = n => n == null || n === "" ? "—" : (+n).toLocaleString("es-ES", { style: "currency", currency: "EUR" });
 const fdt = ts => new Date(ts).toLocaleDateString("es-ES", { day: "numeric", month: "short", year: "2-digit" });
@@ -58,6 +58,8 @@ async function subeDocs(ctx, files, maquina_id, actuacion_id) {
   return n;
 }
 async function abreDoc(ctx, path) {
+  // Documento enlazado (p. ej. la factura en SharePoint): se abre tal cual
+  if (/^https?:\/\//i.test(path)) { window.open(path, "_blank", "noopener"); return; }
   const w = window.open("", "_blank");
   const { data, error } = await ctx.sb.storage.from(BUCKET).createSignedUrl(path, 600);
   if (error) { if (w) w.close(); return ctx.toast("No se pudo abrir: " + error.message); }
@@ -72,7 +74,7 @@ function formActuacion(ctx, maq, m0, act, fin) {
   const md = document.createElement("div"); md.className = "modal";
   md.innerHTML = `<form class="card frm mbox" id="maf" style="max-width:520px">
     <h2>${act ? "Editar actuación" : "Registrar actuación"}</h2>
-    <label>Máquina<select id="ma_m" ${act ? "disabled" : ""}>${maq.map(m => `<option value="${m.id}" ${m.id === (x.maquina_id || m0) ? "selected" : ""}>${esc(m.codigo)} · ${esc(m.nombre)}</option>`).join("")}</select></label>
+    <label>Máquina<select id="ma_m">${maq.map(m => `<option value="${m.id}" ${m.id === (x.maquina_id || m0) ? "selected" : ""}>${esc(m.codigo)} · ${esc(m.nombre)}</option>`).join("")}</select></label>
     <div class="g2"><label>Tipo<select id="ma_t">${TIPOS.map(t => `<option ${t === x.tipo ? "selected" : ""}>${t}</option>`).join("")}</select></label>
     <label>Fecha<input id="ma_f" type="datetime-local" value="${fl}"></label></div>
     <label>Qué se ha hecho / qué pasa<textarea id="ma_d" rows="2" placeholder="Ej. Cambio de filtros · El carro no guía bien">${esc(x.descripcion || "")}</textarea></label>
@@ -97,6 +99,8 @@ function formActuacion(ctx, maq, m0, act, fin) {
     let r = act ? await sb.from("mant_actuaciones").update(row).eq("id", act.id).select("id").single()
       : await sb.from("mant_actuaciones").insert({ ...row, autor: (S.perfilReal || S.perfil || {}).nombre || null }).select("id").single();
     if (r.error) { $("ma_ok").disabled = false; $("ma_ok").textContent = "Guardar"; return toast("No se pudo guardar: " + r.error.message); }
+    // Si al editar se cambia de máquina (p. ej. un gasto de «Mantenimiento general» que se asigna después), sus documentos la acompañan
+    if (act && act.maquina_id !== row.maquina_id) await sb.from("mant_docs").update({ maquina_id: row.maquina_id }).eq("actuacion_id", act.id);
     try { const fs = [...$("ma_doc").files]; if (fs.length) { $("ma_ok").textContent = "Subiendo documentos…"; await subeDocs(ctx, fs, row.maquina_id, r.data.id); } }
     catch (e) { toast("Actuación guardada, pero falló un documento: " + e.message); }
     cierra(); toast("Actuación guardada"); fin && fin();
@@ -126,7 +130,7 @@ export async function vMant(ctx, sub, id) {
     </a>`; };
   $app.innerHTML = `
   <div class="pnav"><div class="seg2"><a class="${vista === "maquinas" ? "on" : ""}" href="#/mant">Máquinas e instalaciones</a><a class="${vista === "historial" ? "on" : ""}" href="#/mant/historial">Historial</a></div>
-    <div class="row" style="gap:8px"><a class="btn ghost sm" target="_blank" rel="noopener" href="${urlQR(d.maq.filter(m => m.activa))}">Imprimir QR de máquinas</a><button class="btn lime sm" id="mnew">+ Registrar actuación</button></div></div>
+    <div class="row" style="gap:8px"><a class="btn ghost sm" target="_blank" rel="noopener" href="${urlQR(d.maq.filter(m => m.activa && m.num > 0))}">Imprimir QR de máquinas</a><button class="btn lime sm" id="mnew">+ Registrar actuación</button></div></div>
   ${abiertas.length ? `<div class="card avisos" style="border-color:#E62643">${abiertas.map(x => { const m = d.maq.find(k => k.id === x.maquina_id) || {}; return `<div>⚠ <a href="#/mant/m/${m.id}"><b>${esc(m.nombre || "")}</b></a> · ${esc(x.descripcion || "avería")} · ${fdt(x.fecha)}${x.parada ? " · <b>parada</b>" : ""}${x.autor ? " · " + esc(x.autor) : ""}</div>`; }).join("")}</div>` : ""}
   ${vista === "maquinas" ? zonas.map(z => `<h2 style="margin:14px 2px 8px">${esc(z)}</h2><div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px">${d.maq.filter(m => (m.zona || "Otros") === z && m.activa).map(tarjeta).join("")}</div>`).join("")
     : tablaAct(ctx, d, d.act.slice(0, 200), true)}`;
@@ -222,7 +226,7 @@ export async function bloqueDireccion(ctx, el, mes) {
   const delMes = L.filter(x => String(x.fecha).startsWith(mes)), suma = rs => rs.reduce((s, x) => s + (+x.coste || 0), 0);
   const porTipo = TIPOS.map(t => [t, suma(L.filter(x => x.tipo === t))]).filter(x => x[1] > 0);
   const tA = suma(L), porMaq = [...new Set(L.map(x => x.maquina_id))].map(id => [M.get(id) || "—", suma(L.filter(x => x.maquina_id === id)), L.filter(x => x.maquina_id === id && x.tipo === "Correctivo").length]).sort((p, q) => q[1] - p[1]);
-  const COL = { Limpieza: "#1DCAD3", Preventivo: "#93D500", Correctivo: "#D37B3E", "Revisión": "#9AA5AE" };
+  const COL = { Limpieza: "#1DCAD3", Preventivo: "#93D500", Correctivo: "#D37B3E", "Revisión": "#9AA5AE", Otros: "#7C6BB0" };
   el.innerHTML = `<h2 style="margin:18px 2px 8px">Mantenimiento</h2>
   <div class="kgrid">
     <div class="card k kt"><b>${eur(suma(delMes))}</b><span>Coste del mes</span></div>
