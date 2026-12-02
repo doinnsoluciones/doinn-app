@@ -120,7 +120,7 @@ export async function vMant(ctx, sub, id) {
   const vista = sub === "historial" ? "historial" : "maquinas";
   const tarjeta = m => { const e = estadoDe(m, d.act); const borde = e.abiertas.length ? "border:2px solid #D37B3E" : ""; return `
     <a class="card" href="#/mant/m/${m.id}" style="display:flex;flex-direction:column;gap:6px;text-decoration:none;${borde}">
-      <div class="pj-top"><b style="font-size:16px">${esc(m.nombre)}</b><span class="code">${esc(m.codigo)}</span></div>
+      <div class="pj-top"><b style="font-size:16px">${esc(m.nombre)}</b><span class="code nw">${esc(m.codigo)}</span></div>
       <div class="code">${esc(m.tipo || m.categoria)}</div>
       <div class="row" style="gap:6px;flex-wrap:wrap">
         ${e.abiertas.length ? `<span class="pill bad">${e.abiertas.length} avería${e.abiertas.length > 1 ? "s" : ""} abierta${e.abiertas.length > 1 ? "s" : ""}</span>` : `<span class="pill ok">En servicio</span>`}
@@ -132,7 +132,7 @@ export async function vMant(ctx, sub, id) {
   <div class="pnav"><div class="seg2"><a class="${vista === "maquinas" ? "on" : ""}" href="#/mant">Máquinas e instalaciones</a><a class="${vista === "historial" ? "on" : ""}" href="#/mant/historial">Historial</a></div>
     <div class="row" style="gap:8px"><a class="btn ghost sm" target="_blank" rel="noopener" href="${urlQR(d.maq.filter(m => m.activa && m.num > 0))}">Imprimir QR de máquinas</a><button class="btn lime sm" id="mnew">+ Registrar actuación</button></div></div>
   ${abiertas.length ? `<div class="card avisos" style="border-color:#E62643">${abiertas.map(x => { const m = d.maq.find(k => k.id === x.maquina_id) || {}; return `<div>⚠ <a href="#/mant/m/${m.id}"><b>${esc(m.nombre || "")}</b></a> · ${esc(x.descripcion || "avería")} · ${fdt(x.fecha)}${x.parada ? " · <b>parada</b>" : ""}${x.autor ? " · " + esc(x.autor) : ""}</div>`; }).join("")}</div>` : ""}
-  ${vista === "maquinas" ? zonas.map(z => `<h2 style="margin:14px 2px 8px">${esc(z)}</h2><div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px">${d.maq.filter(m => (m.zona || "Otros") === z && m.activa).map(tarjeta).join("")}</div>`).join("")
+  ${vista === "maquinas" ? zonas.map(z => `<h2 style="margin:14px 2px 8px">${esc(z)}</h2><div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:12px">${d.maq.filter(m => (m.zona || "Otros") === z && m.activa).map(tarjeta).join("")}</div>`).join("")
     : tablaAct(ctx, d, d.act.slice(0, 200), true)}`;
   $app.querySelector("#mnew").onclick = () => formActuacion(ctx, d.maq, null, null, recarga);
   enganchaTabla(ctx, d, recarga);
@@ -140,13 +140,13 @@ export async function vMant(ctx, sub, id) {
 function tablaAct(ctx, d, lista, conMaq) {
   const { esc } = ctx;
   if (!lista.length) return `<div class="card"><div class="empty">Sin actuaciones registradas.</div></div>`;
-  return `<div class="card" style="overflow-x:auto"><table class="f" style="min-width:640px"><tr><th>Fecha</th>${conMaq ? "<th>Máquina</th>" : ""}<th>Tipo</th><th>Qué</th><th>Quién</th><th style="text-align:right">Coste</th><th>Docs</th><th></th></tr>
+  return `<div class="card" style="overflow-x:auto"><table class="f tact" style="min-width:760px"><tr><th>Fecha</th>${conMaq ? "<th>Máquina</th>" : ""}<th>Tipo</th><th>Qué</th><th>Quién</th><th style="text-align:right">Coste</th><th>Docs</th><th></th></tr>
     ${lista.map(x => { const m = d.maq.find(k => k.id === x.maquina_id) || {}; const docs = d.docs.filter(k => k.actuacion_id === x.id); return `<tr>
-      <td>${fdt(x.fecha)}</td>${conMaq ? `<td><a href="#/mant/m/${m.id}">${esc(m.nombre || "")}</a></td>` : ""}<td>${pill(x.tipo)}${x.tipo === "Correctivo" && x.estado !== "Cerrada" ? ` <span class="pill bad">Abierta</span>` : ""}</td>
+      <td class="nw">${fdt(x.fecha)}</td>${conMaq ? `<td class="tmaq"><a href="#/mant/m/${m.id}">${esc(m.nombre || "")}</a></td>` : ""}<td class="nw">${pill(x.tipo)}${x.tipo === "Correctivo" && x.estado !== "Cerrada" ? ` <span class="pill bad">Abierta</span>` : ""}</td>
       <td>${esc(x.descripcion || "")}${x.parada ? ` <span class="code">· parada${x.horas_parada ? " " + x.horas_parada + " h" : ""}</span>` : ""}${x.proveedor ? `<div class="code">${esc(x.proveedor)}</div>` : ""}</td>
-      <td class="code">${esc(x.autor || "")}</td><td style="text-align:right">${eur(x.coste)}</td>
+      <td class="code tquien">${esc(x.autor || "")}</td><td class="nw tcos">${eur(x.coste)}</td>
       <td>${docs.map(k => `<button class="link" data-doc="${esc(k.path)}" title="${esc(k.nombre)}">📎</button>`).join("")}${x.enlace_sp ? `<a href="${esc(x.enlace_sp)}" target="_blank" rel="noopener" title="SharePoint">↗</a>` : ""}</td>
-      <td><button class="link" data-edit="${x.id}">Editar</button></td></tr>`; }).join("")}</table></div>`;
+      <td class="nw"><button class="link" data-edit="${x.id}">Editar</button></td></tr>`; }).join("")}</table></div>`;
 }
 function enganchaTabla(ctx, d, recarga) {
   ctx.$app.querySelectorAll("[data-doc]").forEach(b => b.onclick = () => abreDoc(ctx, b.dataset.doc));

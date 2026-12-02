@@ -386,7 +386,7 @@ async function marcaCoordinacion(p, ok) {
 function fichaLectura(p) {
   const rs = riesgos(p, S.elementos.filter(e => e.proyecto_id === p.id).length);
   const fila = (on, l, a, b, h, ev) => on === false ? "" : `<tr class="${ev ? "ev" : ""}"><td>${l}</td><td>${fd(a)}${b && b !== a ? "–" + fd(b) : ""}</td><td>${esc(h || "—")}</td></tr>`;
-  return `${rs.length ? `<div class="card avisos ${neonOn() ? "neon" : ""}">${rs.map(r => `<div>⚠ ${esc(r)}</div>`).join("")}</div>` : ""}<div class="card"><dl class="kv">
+  return `${rs.length ? `<div class="card avisos ${neonOn() ? "neon" : ""}">${rs.map(r => `<div>⚠ ${esc(r)}</div>`).join("")}</div>` : ""}<div class="fgrid"><div class="card"><dl class="kv">
     <dt>Estado</dt><dd>${(() => { const st = stats(p.id), eo = estadoOp(p, st), au = estadoAuto(p, st); return `<span class="pill" style="background:${COL_OP[eo]}26;color:var(--ink)">${esc(eo)}</span>${p.estado_forzado ? ` <span class="code">✎ puesto a mano${p.estado_forzado_nota ? ": " + esc(p.estado_forzado_nota) : ""} · automático sería «${esc(au)}»</span>` : ` <span class="code">automático</span>`}`; })()}</dd>
     <dt>Estado comercial</dt><dd><span class="pill" style="background:${COL_COM[estadoCom(p)]}26;color:var(--ink)">${estadoCom(p)}</span></dd>
     <dt>Front</dt><dd>${esc(p.front_nombre || "—")}</dd>
@@ -407,7 +407,7 @@ function fichaLectura(p) {
     ${fila(p.hay_evento, "Evento", p.evento_inicio, p.evento_fin, p.hora_evento, true)}
     ${fila(p.hay_desmontaje, "Desmontaje", p.fecha_desmontaje, p.fecha_desmontaje_fin, p.hora_desmontaje)}
     ${fila(p.hay_retorno, "Descarga en fábrica", p.fecha_descarga, p.fecha_descarga_fin, p.hora_descarga)}
-  </table></div>
+  </table></div></div>
   ${can("proyEditar") ? `<a class="btn ghost wide" href="#/p/${p.id}/editar">Editar ficha del proyecto</a>
   <button class="btn ${p.archivado ? "lime" : "ghost"} wide" id="barch" style="margin-top:8px">${p.archivado ? "Desarchivar proyecto" : "🗄 Archivar proyecto"}</button>
   ${p.archivado ? `<p class="hint" style="text-align:center">Archivado${p.archivado_por ? " por " + esc(p.archivado_por) : ""}${p.fecha_archivado ? " el " + new Date(p.fecha_archivado).toLocaleDateString("es-ES") : ""}</p>` : ""}` : ""}`;
@@ -535,6 +535,8 @@ async function route() {
   // Escanear siempre en el centro de la barra, tenga el perfil las pestañas que tenga
   { const vis = [...document.querySelectorAll("#tabs a")].filter(a => !a.hidden), esc = vis.find(a => a.dataset.t === "escanear");
     if (esc) { const otras = vis.filter(a => a !== esc); otras.splice(Math.floor(vis.length / 2), 0, esc); otras.forEach((a, i) => a.style.order = i); } }
+  // Ancho de página: las listas y tablas ocupan toda la pantalla; formularios, fichas de detalle y escáner se quedan en un ancho cómodo de leer
+  $app.dataset.w = h[0] === "nuevo" || (h[0] === "p" && ["editar", "desp"].includes(h[2])) ? "form" : h[0] === "escanear" ? "scan" : (h[0] === "p" && h[2] === "el") || h[0] === "inv" || h[0] === "melamina" || h[0] === "usuarios" || h[0] === "presupuestos" ? "det" : "";
   const pag = h[0] === "p" ? (h[2] && ["editar", "desp", "el"].includes(h[2]) ? (h[2] === "editar" ? "ficha" : h[2] === "desp" ? "despiece" : "elementos") : null) : (h[0] === "tv" ? "plan" : h[0] || "proyectos");
   if (pag && pag !== "usuarios" && pag !== "nuevo" && !ver(pag)) { const pri = TODAS.find(x => ver(x) && ["proyectos", "plan", "escanear", "muelle", "panel"].includes(x)); if (pri && pri !== pag) { toast(`Tu perfil no tiene acceso a «${NOM_PAG[pag] || pag}».`); location.hash = pri === "proyectos" ? "#/" : "#/" + pri; return; } $app.innerHTML = `<div class="empty">No tienes acceso a esta página.</div>`; return; }
   if (h[0] === "nuevo") return can("proyCrear") ? vFicha(ctx(), null) : vProyectos();
