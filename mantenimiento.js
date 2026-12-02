@@ -187,7 +187,7 @@ function fichaMaq(ctx, d, id) {
     };
     let on = "act"; try { on = sessionStorage.getItem("mant_tab") || "act"; } catch { }
     if (!pan[on]) on = "act";
-    return `<div class="ftw mtabs"><div class="ftabs" role="tablist">${tabs.map(([k, l, n]) => `<button type="button" class="ftab ${k === on ? "on" : ""}" role="tab" data-mt="${k}">${l}${n !== "" ? ` <span class="mtn">${n}</span>` : ""}</button>`).join("")}</div>
+    return `<div class="ftw mqtabs"><div class="ftabs" role="tablist">${tabs.map(([k, l, n]) => `<button type="button" class="ftab ${k === on ? "on" : ""}" role="tab" data-mt="${k}">${l}${n !== "" ? ` <span class="mtn">${n}</span>` : ""}</button>`).join("")}</div>
     <div class="fpanel">${tabs.map(([k]) => `<div data-mp="${k}" ${k === on ? "" : "hidden"}>${pan[k]}</div>`).join("")}</div></div>`;
   })()}`;
   $app.querySelector("#mnew").onclick = () => formActuacion(ctx, d.maq, id, null, recarga);
