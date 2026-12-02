@@ -167,22 +167,37 @@ function fichaMaq(ctx, d, id) {
     <div class="card k kt"><b>${e.limT ? esc(e.limT[0].replace(/^Limpieza:? ?/, "")) : "—"}</b><span>Limpieza</span></div>
     <div class="card k kt"><b>${e.prevT ? esc(e.prevT[0].replace(/^Preventivo:? ?/, "")) : "—"}</b><span>Preventivo</span></div>
   </div>
-  <div class="card"><div class="pj-top"><h2>Plan</h2></div>
+  ${(() => {
+    // Pestañas: cada bloque de información se elige arriba en lugar de bajar con el scroll
+    const nWeb = Array.isArray(m.enlaces) ? m.enlaces.length : 0;
+    const tabs = [["act", "Actuaciones", acts.length], ["plan", "Plan", ""], ["car", "Características", ""], ["doc", "Documentación", nWeb + docsF.length]];
+    const pan = {
+      act: `<div class="pnav" style="margin:0 0 8px"><h2 style="margin:0">Actuaciones</h2><button class="btn lime sm" id="mnew">+ Registrar actuación</button></div>${tablaAct(ctx, d, acts, false)}`,
+      plan: `<div class="card"><h2>Plan de mantenimiento</h2>
     <div class="row" style="gap:10px;flex-wrap:wrap;align-items:flex-end">
       <label class="frm" style="margin:0">Limpieza cada (días)<input id="mf_l" type="number" min="0" value="${m.limpieza_dias ?? ""}" style="width:120px"></label>
       <label class="frm" style="margin:0">Preventivo cada (días)<input id="mf_p" type="number" min="0" value="${m.preventivo_dias ?? ""}" style="width:120px"></label>
       <label class="frm" style="margin:0;flex:1;min-width:200px">Notas<input id="mf_n" value="${esc(m.notas || "")}"></label>
-      <button class="btn sm" id="mf_ok">Guardar plan</button></div></div>
-  <div class="pnav" style="margin-top:6px"><h2 style="margin:0">Actuaciones</h2><button class="btn lime sm" id="mnew">+ Registrar actuación</button></div>
-  ${tablaAct(ctx, d, acts, false)}
-  ${m.caracteristicas ? `<div class="card"><h2>Características técnicas</h2><div style="white-space:pre-line;line-height:1.5">${esc(m.caracteristicas)}</div></div>` : ""}
-  ${Array.isArray(m.enlaces) && m.enlaces.length ? `<div class="card"><h2>Documentación en la web</h2><p class="hint">Manuales, catálogos y fichas del fabricante. Se abren en una pestaña nueva.</p>${m.enlaces.map(l => `<div class="crow"><a href="${esc(l.u)}" target="_blank" rel="noopener">↗ ${esc(l.t)}</a></div>`).join("")}</div>` : ""}
+      <button class="btn sm" id="mf_ok">Guardar plan</button></div></div>`,
+      car: `<div class="card"><h2>Características técnicas</h2>${m.caracteristicas ? `<div style="white-space:pre-line;line-height:1.55;max-width:900px">${esc(m.caracteristicas)}</div>` : `<div class="code">Sin características registradas.</div>`}</div>`,
+      doc: `<div class="mdocs"><div class="card"><h2>Documentación en la web</h2><p class="hint">Manuales, catálogos y fichas del fabricante. Se abren en una pestaña nueva.</p>${nWeb ? m.enlaces.map(l => `<div class="crow"><a href="${esc(l.u)}" target="_blank" rel="noopener">↗ ${esc(l.t)}</a></div>`).join("") : `<div class="code">—</div>`}</div>
   <div class="card"><div class="pj-top"><h2>Documentación de la máquina</h2><label class="btn ghost sm" style="cursor:pointer">📎 Adjuntar<input id="mf_doc" type="file" accept="application/pdf,image/*" multiple hidden></label></div>
     <p class="hint">Manual, certificados, garantía, ficha técnica…</p>
-    ${docsF.length ? docsF.map(k => `<div class="crow"><button class="link" data-doc="${esc(k.path)}">📎 ${esc(k.nombre)}</button><span class="code">${fdt(k.created_at)}</span></div>`).join("") : `<div class="code">—</div>`}</div>`;
+    ${docsF.length ? docsF.map(k => `<div class="crow"><button class="link" data-doc="${esc(k.path)}">📎 ${esc(k.nombre)}</button><span class="code">${fdt(k.created_at)}</span></div>`).join("") : `<div class="code">—</div>`}</div></div>`
+    };
+    let on = "act"; try { on = sessionStorage.getItem("mant_tab") || "act"; } catch { }
+    if (!pan[on]) on = "act";
+    return `<div class="ftw mtabs"><div class="ftabs" role="tablist">${tabs.map(([k, l, n]) => `<button type="button" class="ftab ${k === on ? "on" : ""}" role="tab" data-mt="${k}">${l}${n !== "" ? ` <span class="mtn">${n}</span>` : ""}</button>`).join("")}</div>
+    <div class="fpanel">${tabs.map(([k]) => `<div data-mp="${k}" ${k === on ? "" : "hidden"}>${pan[k]}</div>`).join("")}</div></div>`;
+  })()}`;
   $app.querySelector("#mnew").onclick = () => formActuacion(ctx, d.maq, id, null, recarga);
   $app.querySelector("#mf_ok").onclick = async () => { const v = s => $app.querySelector(s).value; const r = await sb.from("maquinas").update({ limpieza_dias: v("#mf_l") === "" ? null : +v("#mf_l"), preventivo_dias: v("#mf_p") === "" ? null : +v("#mf_p"), notas: v("#mf_n").trim() || null }).eq("id", id); toast(r.error ? r.error.message : "Plan guardado"); if (!r.error) recarga(); };
   $app.querySelector("#mf_doc").onchange = async ev => { try { const n = await subeDocs(ctx, [...ev.target.files], id, null); toast(`${n} documento${n > 1 ? "s" : ""} subido${n > 1 ? "s" : ""}`); recarga(); } catch (e) { toast("No se pudo subir: " + e.message); } };
+  $app.querySelectorAll("[data-mt]").forEach(t => t.onclick = () => {
+    const k = t.dataset.mt; try { sessionStorage.setItem("mant_tab", k); } catch { }
+    $app.querySelectorAll("[data-mt]").forEach(x => x.classList.toggle("on", x === t));
+    $app.querySelectorAll("[data-mp]").forEach(p => p.hidden = p.dataset.mp !== k);
+  });
   enganchaTabla(ctx, d, recarga);
 }
 
