@@ -1496,3 +1496,4 @@ a.cnb{display:inline-grid;place-items:center;text-decoration:none}
   .mc-side .ctask{flex-wrap:wrap}
   .mc-side .ct-b{flex:1 1 180px}
 }
+@media (max-width:760px){.mc-cal .mu-d.vacio .mu-dn::after{order:1}.mc-cal .mc-add{order:2;margin-left:auto}}
