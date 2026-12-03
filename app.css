@@ -1497,3 +1497,80 @@ a.cnb{display:inline-grid;place-items:center;text-decoration:none}
   .mc-side .ct-b{flex:1 1 180px}
 }
 @media (max-width:760px){.mc-cal .mu-d.vacio .mu-dn::after{order:1}.mc-cal .mc-add{order:2;margin-left:auto}}
+
+/* ===== Identidad Doinn · powered by roubo (acceso, cabecera) ===== */
+/* Cabecera: Doinn principal y «powered by roubo» debajo; misma altura de barra (52 px) */
+.top .marca{flex-direction:column;align-items:flex-start;justify-content:center;gap:3px;line-height:1;border-radius:4px}
+.top .marca .m-doinn{height:21px;width:auto;display:block}
+.top .m-pby{display:flex;align-items:center;gap:4px;font-size:9px;font-weight:600;color:#ADB9C1;letter-spacing:.01em;white-space:nowrap}
+.top .m-pby img{height:8px;width:auto;display:block}
+.top .marca:focus-visible{outline:2px solid var(--lime);outline-offset:4px}
+
+/* Acceso: panel azul con Doinn + panel claro con el formulario real */
+main:has(.acc){max-width:none;padding:0}
+.acc{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);min-height:100vh;min-height:100dvh}
+body:not(.noauth) .acc{min-height:calc(100dvh - 52px)}
+.acc-izq{position:relative;overflow:hidden;background:#131E29;color:#fff;border-top:4px solid var(--lime);padding:64px 7% 40px;display:flex;flex-direction:column}
+.acc-logo{width:min(270px,60%);height:auto;display:block}
+.acc-msg{margin:auto 0;padding:48px 0 220px;max-width:600px}
+.acc-ceja{font-size:13px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:#ADB9C1}
+.acc-raya{width:52px;height:4px;background:var(--lime);margin:22px 0 30px}
+.acc-h{margin:0;font-size:clamp(40px,4.4vw,64px);line-height:1.12;font-weight:800;letter-spacing:-.01em}
+.acc-sub{margin:28px 0 0;font-size:21px;line-height:1.45;color:#ADB9C1}
+.acc-agua{position:absolute;left:7%;bottom:70px;width:min(650px,80%);height:auto;opacity:.06;pointer-events:none}
+.acc-pie{position:relative;display:flex;justify-content:space-between;gap:16px;font-size:14px;color:#ADB9C1}
+.acc-movil{display:none}
+.acc-der{background:var(--bg);display:flex;flex-direction:column;justify-content:center;padding:56px 8%}
+.acc-der .auth{max-width:412px;width:100%;margin:0;padding:0;background:none;box-shadow:none;border-radius:0}
+.acc-ceja2{font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:#52616D;margin-bottom:18px}
+.acc-der .auth-t{font-size:40px;line-height:1.15;font-weight:800;margin:0 0 22px;color:var(--ink)}
+.acc-m{display:none}
+.acc h1::after{content:none}
+.acc-intro{margin:0 0 26px;font-size:16px;color:#52616D!important}
+.acc-der .auth .frm label{font-size:14px;font-weight:700;color:#52616D;margin-bottom:16px}
+.acc-der .auth .frm input,.acc-der .auth #f1 input,.acc-der .auth #f2 input{height:56px;border-radius:8px;border:1px solid #DCE2E0;background:var(--field);font-size:16px;padding:0 16px}
+.acc-der .auth #f1 input,.acc-der .auth #f2 input{width:100%;margin:8px 0 12px}
+.acc-der .auth input:focus-visible{outline:2px solid var(--lime);outline-offset:1px;border-color:var(--lime-d)}
+.acc-btn{display:flex;align-items:center;justify-content:space-between;width:100%;height:56px;border-radius:8px;padding:0 22px;background:var(--lime)!important;color:#131E29!important;font-size:16px;font-weight:700}
+.acc-btn:hover{filter:brightness(.95)}
+.acc-btn:focus-visible,.acc-der .btn:focus-visible,.acc-der .link:focus-visible{outline:3px solid #131E29;outline-offset:2px}
+.acc-fl{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.acc-der .auth-olv{margin:-4px 0 18px}
+.acc-der .auth-inv{text-align:left;border-top-color:#DCE2E0}
+.acc-der .auth-msg{text-align:left}
+.acc-firma{margin-top:64px;max-width:412px;color:#52616D}
+.acc-pby{display:flex;align-items:center;gap:14px;font-size:13px}
+.acc-pby img{height:24px;width:auto;display:block}
+.acc-firma small{display:block;margin-top:14px;font-size:13px}
+/* En acceso la barra superior no lleva marca (ya está en el panel): solo sus opciones, sobre el fondo */
+body.noauth .top{position:absolute;left:0;right:0;background:transparent;border-bottom:0;pointer-events:none}
+body.noauth .top>*{pointer-events:auto}
+body.noauth .top .logo,body.noauth .top .hd-clock{display:none}
+@media (min-width:900px){
+  body.noauth .top .hd-ic,body.noauth .top .hd-more{color:#52616D}
+  body.noauth .top .hd-ic:hover,body.noauth .top .hd-more:hover{background:#E2E7E6;color:#131E29}
+  body.noauth .top .hd-opts{border-right-color:#DCE2E0}
+}
+[data-theme=dark] .acc-ceja2,[data-theme=dark] .acc-intro,[data-theme=dark] .acc-der .auth .frm label,[data-theme=dark] .acc-firma{color:#ADB9C1!important}
+[data-theme=dark] .acc-pby img{content:url(marca-roubo-claro.svg)}
+[data-theme=dark] .acc-der .auth .frm input,[data-theme=dark] .acc-der .auth #f1 input,[data-theme=dark] .acc-der .auth #f2 input{border-color:var(--line)}
+@media (min-width:900px){[data-theme=dark] body.noauth .top .hd-ic,[data-theme=dark] body.noauth .top .hd-more{color:#ADB9C1}}
+/* Móvil y tableta vertical: bloque azul arriba, formulario en una columna, firma al final */
+@media (max-width:899px){
+  .acc{grid-template-columns:1fr;grid-template-rows:auto 1fr}
+  .acc-izq{padding:calc(36px + env(safe-area-inset-top)) 24px 32px}
+  .acc-logo{width:min(220px,62%)}
+  .acc-msg,.acc-agua,.acc-pie{display:none}
+  .acc-movil{display:block;margin-top:34px}
+  .acc-hm{margin:0;font-size:28px;line-height:1.2;font-weight:800}
+  .acc-subm{margin:10px 0 0;font-size:16px;color:#ADB9C1}
+  .acc-der{justify-content:flex-start;padding:32px 24px calc(28px + env(safe-area-inset-bottom))}
+  .acc-der .auth{max-width:520px}
+  .acc-d{display:none}.acc-m{display:inline}
+  .acc-der .auth-t{font-size:30px;margin-bottom:16px}
+  .acc-firma{margin-top:48px}
+}
+/* «Acceso desactivado» se ve con la cabecera de la app: sin repetir la marca ni la línea verde */
+body:not(.noauth) .acc-izq{border-top:0}
+body:not(.noauth) .acc-logo{display:none}
+@media (max-width:899px){body:not(.noauth) .acc-movil{margin-top:0}}

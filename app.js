@@ -122,20 +122,41 @@ function salud(p, st) {
 }
 
 // ---------- vistas ----------
+// Marco visual de las pantallas de acceso (Doinn · powered by roubo). Solo presentación: los formularios y su lógica van dentro tal cual.
+const marcoAcceso = inner => `<div class="acc">
+  <section class="acc-izq">
+    <img class="acc-logo" src="marca-doinn-blanco.svg" alt="Doinn">
+    <div class="acc-msg">
+      <div class="acc-ceja">Diseño · Producción · Equipo</div>
+      <div class="acc-raya"></div>
+      <p class="acc-h">Todo tu trabajo,<br>en un mismo lugar.</p>
+      <p class="acc-sub">Un espacio común para dar forma<br>a cada proyecto.</p>
+    </div>
+    <div class="acc-movil"><p class="acc-hm">Tu espacio de trabajo.</p><p class="acc-subm">El trabajo toma forma.</p></div>
+    <img class="acc-agua" src="marca-doinn-blanco.svg" alt="" aria-hidden="true">
+    <div class="acc-pie"><span>Doinn</span><span>El trabajo toma forma.</span></div>
+  </section>
+  <section class="acc-der">
+    <div class="auth">${inner}</div>
+    <div class="acc-firma"><div class="acc-pby"><span>powered by</span><img src="marca-roubo-oscuro.svg" alt="roubo"></div><small>Sistema de gestión para Doinn</small></div>
+  </section>
+</div>`;
+const flecha = `<svg class="acc-fl" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h15M13 6l6 6-6 6"/></svg>`;
 function vLogin(msg = "") {
   document.body.classList.add("noauth");
   pintaUsuario(); pintaNav(null);
-  $app.innerHTML = `<div class="auth">
-    <img class="logo-b" src="logo-navy.svg" alt="DOINN">
-    <h2 class="auth-t">Acceso a la plataforma<span class="us">_</span></h2>
+  $app.innerHTML = marcoAcceso(`
+    <div class="acc-ceja2">Acceso al equipo</div>
+    <h1 class="auth-t"><span class="acc-d">Tu espacio<br>de trabajo.</span><span class="acc-m">Bienvenido a Doinn</span></h1>
+    <p class="acc-intro">Accede con tu correo de empresa y tu contraseña.</p>
     <form id="f" class="frm">
       <label>Usuario<input id="em" type="email" required placeholder="nombre@doinn.es" autocomplete="username"></label>
       <label>Contraseña<span class="pwbox"><input id="pw" type="password" required minlength="8" placeholder="Mínimo 8 caracteres" autocomplete="current-password"><button type="button" class="pweye" id="beye" aria-label="Mostrar contraseña" title="Mostrar contraseña"><svg viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button></span></label>
       <div class="auth-olv"><button class="link" id="bolv" type="button">¿Has olvidado tu contraseña?</button></div>
-      <button class="btn" id="bin">Entrar</button>
-      <p id="msg" class="auth-msg">${esc(msg)}</p>
+      <button class="btn acc-btn" id="bin"><span>Entrar</span>${flecha}</button>
+      <p id="msg" class="auth-msg" role="status">${esc(msg)}</p>
       <div class="auth-inv">¿Te han invitado y es tu primera vez? <button class="link" id="bup" type="button">Activa tu cuenta</button></div>
-    </form></div>`;
+    </form>`);
   document.getElementById("beye").onclick = () => { const i = document.getElementById("pw"); i.type = i.type === "password" ? "text" : "password"; };
   const m = t => document.getElementById("msg").textContent = t;
   const datos = () => ({ email: document.getElementById("em").value.trim().toLowerCase(), password: document.getElementById("pw").value });
@@ -157,15 +178,15 @@ function vLogin(msg = "") {
 }
 // Recuperar contraseña con código de 6 cifras (sin enlaces: el filtro de Microsoft los consume)
 function vRecuperar(email = "") {
-  $app.innerHTML = `<div class="auth">
-    <img class="logo-b" src="logo-navy.svg" alt="DOINN">
+  $app.innerHTML = marcoAcceso(`
+    <div class="acc-ceja2">Recuperar contraseña</div>
     <p>Te enviamos un <b>código de 6 cifras</b> por correo. Escríbelo aquí junto con tu nueva contraseña.</p>
     <form id="f1"><input id="em" type="email" required placeholder="tu@email.com" value="${esc(email)}" autocomplete="email">
-    <button class="btn" id="benv">Enviar código</button></form>
+    <button class="btn acc-btn" id="benv"><span>Enviar código</span>${flecha}</button></form>
     <form id="f2" hidden><input id="cod" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" required placeholder="Código de 6 cifras" autocomplete="one-time-code">
     <input id="pw" type="password" required minlength="8" placeholder="Nueva contraseña (mínimo 8)" autocomplete="new-password" style="margin-top:0">
-    <button class="btn">Cambiar contraseña</button></form>
-    <p id="msg"></p><button class="link" id="bvol" type="button">Volver</button></div>`;
+    <button class="btn acc-btn"><span>Cambiar contraseña</span>${flecha}</button></form>
+    <p id="msg" role="status"></p><button class="link" id="bvol" type="button">Volver</button>`);
   const $ = id => document.getElementById(id);
   const m = t => { const e = $("msg"); if (e) e.textContent = t; };
   $("bvol").onclick = () => vLogin();
@@ -189,9 +210,9 @@ function vRecuperar(email = "") {
   };
 }
 function vPendiente() {
-  $app.innerHTML = `<div class="auth"><img class="logo-b" src="logo-navy.svg" alt="DOINN">
+  $app.innerHTML = marcoAcceso(`<div class="acc-ceja2">Acceso al equipo</div>
   <p>Tu acceso a la app está <b>desactivado</b>. Si crees que es un error, habla con el administrador.</p>
-  <button class="btn ghost" id="rl">Volver a comprobar</button></div>`;
+  <button class="btn ghost" id="rl">Volver a comprobar</button>`);
   document.getElementById("rl").onclick = () => location.reload();
 }
 // Incidencias abiertas que le tocan al usuario: OT ve las de «Oficina técnica», cada Front las de sus proyectos, SuperAdmin todas

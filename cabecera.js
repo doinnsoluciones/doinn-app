@@ -29,7 +29,7 @@ aplicaTema();
 export function iniciaCabecera(a) {
   api = a;
   const top = $("top");
-  top.innerHTML = `<a class="logo" href="#/"><img src="logo-white.svg" alt="DOINN"></a>
+  top.innerHTML = `<a class="logo marca" href="#/" aria-label="Doinn, powered by roubo · Inicio"><img class="m-doinn" src="marca-doinn-blanco.svg" alt="Doinn"><span class="m-pby"><span>powered by</span><img src="marca-roubo-claro.svg" alt="roubo"></span></a>
     <div class="hd-clock" id="hclock"></div>
     <div class="hd-nav" id="hnav"></div>
     <div class="hd-sp"></div>
