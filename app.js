@@ -334,7 +334,7 @@ function card(p, x) {
   if (st.inc) al.push(["Incidencia abierta", "bad"]);
   const otros = riesgos(p, st.n).filter(r => /^Fechas incompletas/.test(r));
   if (otros.length && grp !== "term") al.push([otros[0], ""]);
-  const barra = (t, v) => `<div class="pjc-b"><small>${t}</small><span class="pjc-bar"><i class="${v >= 100 ? "ok" : v > 0 ? "on" : ""}" style="width:${v}%"></i></span><b>${v}%</b></div>`;
+  const barra = (t, v) => `<div class="pjc-b"><span class="pjc-l"><small>${t}</small><b>${v}%</b></span><span class="pjc-bar"><i class="${v >= 100 ? "ok" : v > 0 ? "on" : ""}" style="width:${v}%"></i></span></div>`;
   return `<a class="card pjc" href="#/p/${p.id}">
     <div class="pjc-f ${tono}">${f ? `<b>${String(f.getDate()).padStart(2, "0")}</b><span>${MES3[f.getMonth()]}</span>` : `<b>—</b>`}<small>${cuando}</small></div>
     <div class="pjc-m"><div class="pj-name">${esc(p.nombre || p.codigo)}</div>
