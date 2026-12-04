@@ -95,3 +95,24 @@ test("formato de euros en español con miles", async () => {
   assert.equal(eur(1234567.891), "1.234.567,89 €");
   assert.equal(eur(0), "0,00 €");
 });
+
+test("las líneas heredan los datos de su factura y se filtran por artículo", async () => {
+  const { lineasPlanas, filtra } = await import("../compras-lib.js");
+  const fac = [{ id: 1, fecha: "2026-10-05", proveedor_id: 7, proyecto_id: 5, familia_id: 1, estado: "Validada", referencia: "A", descripcion: "MATERIAL" }];
+  const lin = [{ id: 10, factura_id: 1, descripcion: "TABLERO DM 19 MM 2440X1220", unidad: "ud", unidades: 20, precio: 21.5, importe: 430 },
+    { id: 11, factura_id: 1, descripcion: "BISAGRA CAZOLETA", unidad: "ud", unidades: 50, precio: 0.8, importe: 40, familia_id: 2 },
+    { id: 12, factura_id: 99, descripcion: "HUÉRFANA", importe: 1 }];
+  const P = lineasPlanas(lin, fac);
+  assert.equal(P.length, 2);
+  assert.equal(P[0].proyecto_id, 5); assert.equal(P[0].familia_id, 1); assert.equal(P[1].familia_id, 2);
+  assert.deepEqual(filtra(P, { q: "dm 19" }).map(x => x.id), [10]);
+  assert.deepEqual(filtra(P, { familia: 2 }).map(x => x.id), [11]);
+});
+
+test("precio medio ponderado, mínimo y máximo solo si la unidad es la misma", async () => {
+  const { statsLineas } = await import("../compras-lib.js");
+  const s = statsLineas([{ unidad: "ud", unidades: 10, precio: 20, total: 200 }, { unidad: "UD", unidades: 30, precio: 24, total: 720 }]);
+  assert.deepEqual([s.importe, s.unidades, s.pMedio, s.pMin, s.pMax], [920, 40, 23, 20, 24]);
+  const m = statsLineas([{ unidad: "ud", unidades: 1, precio: 5, total: 5 }, { unidad: "m2", unidades: 2, precio: 3, total: 6 }]);
+  assert.equal(m.pMedio, null); assert.equal(m.importe, 11);
+});
