@@ -490,7 +490,10 @@ async function vUsuarios() {
   const opNomU = id => (S.operarios.find(o => o.id === id) || {}).nombre;
   const yo = S.user.id;
   const orden = Object.fromEntries(PERFILES.map(([k], i) => [k, i]));
-  const lista = [...u.data].sort((a, b) => (orden[perfilDe(a)] - orden[perfilDe(b)]) || (a.nombre || a.email).localeCompare(b.nombre || b.email));
+  // Orden: primero los activos, del último acceso más reciente al más antiguo (sin conexiones al final); después los que no tienen acceso
+  const ult = x => (CX.get(x.user_id) || {}).ultima || "";
+  const lista = [...u.data].sort((a, b) => (!!b.aprobado - !!a.aprobado) || ult(b).localeCompare(ult(a)) || (a.nombre || a.email).localeCompare(b.nombre || b.email));
+  const abiertos = S.uAbiertos || (S.uAbiertos = new Set());
   $app.innerHTML = `<h1>Usuarios</h1>
   <p class="hint">Solo entran las personas invitadas. Invita con su email y elige su perfil: el perfil decide qué ve y qué puede hacer. Al guardar se abre un correo en tu Outlook ya redactado con el enlace y las instrucciones: solo tienes que pulsar Enviar.</p>
   <details class="card"><summary class="link">Qué puede hacer cada perfil</summary><div class="pfl">${PERFILES.map(([k, l, d]) => `<div class="crow"><b>${l}</b><span class="code">${d}</span></div>`).join("")}</div></details>
@@ -503,10 +506,10 @@ async function vUsuarios() {
     <button class="btn lime wide">Guardar invitación y preparar correo</button></form>
   ${inv.data.length ? `<div class="card"><h2>Invitaciones pendientes <small class="code">${inv.data.length}</small></h2>${inv.data.map(x => `<div class="crow"><div><b>${esc(x.email)}</b> <span class="pill">${esc(PERFIL_TXT[perfilDe(x)] || "")}</span><div class="code">${esc(x.nombre || "")}${x.operario_id ? " · ficha: " + esc(opNomU(x.operario_id) || "") : ""} · aún no ha creado su cuenta</div></div><div class="row" style="gap:10px"><button class="link" data-icor="${esc(x.email)}">✉ Enviar correo</button><button class="link" data-idel="${esc(x.email)}">Anular</button></div></div>`).join("")}</div>` : ""}
   <h2 style="margin-top:18px">Con acceso <small class="code">${u.data.length}</small></h2>
-  ${lista.map(x => { const pf = perfilDe(x); return `<div class="card u" data-id="${x.user_id}"><div class="crow" style="border:0;padding:0"><div><b>${esc(x.nombre || x.email)}</b> <span class="pill">${esc(PERFIL_TXT[pf] || pf)}</span><div class="code">${esc(x.email)} · ${x.aprobado ? "Activo" : "Sin acceso"}${x.operario_id ? " · ficha: " + esc(opNomU(x.operario_id) || "") : " · sin ficha vinculada"}</div><div class="code" style="margin-top:2px">Última conexión: ${ultTxt(x.user_id)}</div></div>
-    ${x.user_id === yo ? `<span class="pill">Tú</span>` : `<button class="btn sm ${x.aprobado ? "ghost" : "lime"}" data-acc>${x.aprobado ? "Quitar acceso" : "Dar acceso"}</button>`}</div>
-    ${x.user_id === yo ? "" : `<div class="two frm" style="margin-top:8px"><label>Perfil<select data-pf>${optPf(pf)}</select></label><label>Su ficha en planificación${selOp("data-op", x.operario_id)}</label></div>
-    <div class="code">${desc(pf)}</div>`}</div>`; }).join("")}`;
+  ${lista.map(x => { const pf = perfilDe(x); const ab = abiertos.has(x.user_id); return `<div class="card u ${ab ? "abierta" : ""}" data-id="${x.user_id}"><div class="crow u-cab" style="border:0;padding:0"><div><b>${esc(x.nombre || x.email)}</b> <span class="pill">${esc(PERFIL_TXT[pf] || pf)}</span><div class="code">${esc(x.email)} · ${x.aprobado ? "Activo" : "Sin acceso"}${x.operario_id ? " · ficha: " + esc(opNomU(x.operario_id) || "") : " · sin ficha vinculada"}</div><div class="code" style="margin-top:2px">Última conexión: ${ultTxt(x.user_id)}</div></div>
+    ${x.user_id === yo ? `<span class="pill">Tú</span>` : `<div class="row u-acc"><button class="btn sm ${x.aprobado ? "ghost" : "lime"}" data-acc>${x.aprobado ? "Quitar acceso" : "Dar acceso"}</button><button class="u-tog" data-tog aria-expanded="${ab}" title="${ab ? "Ocultar" : "Ver perfil y ficha"}">▾</button></div>`}</div>
+    ${x.user_id === yo ? "" : `<div class="u-det" ${ab ? "" : "hidden"}><div class="two frm" style="margin-top:10px"><label>Perfil<select data-pf>${optPf(pf)}</select></label><label>Su ficha en planificación${selOp("data-op", x.operario_id)}</label></div>
+    <div class="code">${desc(pf)}</div></div>`}</div>`; }).join("")}`;
   const $ = id => document.getElementById(id);
   $("ipf").onchange = () => $("ipfd").textContent = desc($("ipf").value);
   $("iop").onchange = () => { const s = sugerido(S.operarios.find(x => x.id === +$("iop").value)); if (s) { $("ipf").value = s; $("ipfd").textContent = desc(s); } };
@@ -528,6 +531,13 @@ async function vUsuarios() {
     const a = el.querySelector("[data-acc]"); if (a) a.onclick = () => upd({ aprobado: !x.aprobado }, x.aprobado ? "Acceso retirado" : "Acceso activado");
     const r = el.querySelector("[data-pf]"); if (r) r.onchange = () => upd(deriva(r.value), `Perfil: ${PERFIL_TXT[r.value]}`);
     const so = el.querySelector("[data-op]"); if (so) so.onchange = () => upd({ operario_id: so.value ? +so.value : null }, "Ficha vinculada");
+    // Desplegar: con la flecha o pulsando en la cabecera de la tarjeta (fuera de botones y enlaces)
+    const det = el.querySelector(".u-det"), tog = el.querySelector("[data-tog]");
+    if (det && tog) {
+      const abre = v => { det.hidden = !v; el.classList.toggle("abierta", v); tog.setAttribute("aria-expanded", v); tog.title = v ? "Ocultar" : "Ver perfil y ficha"; v ? abiertos.add(id) : abiertos.delete(id); };
+      tog.onclick = () => abre(det.hidden);
+      el.querySelector(".u-cab").onclick = ev => { if (!ev.target.closest("button,a,select,input")) abre(det.hidden); };
+    }
   });
 }
 function vProximamente(t) {

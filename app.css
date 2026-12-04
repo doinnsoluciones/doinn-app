@@ -1657,3 +1657,10 @@ table.clin{min-width:640px}
 }
 .cbatch[hidden]{display:none}
 table.ctab td[data-l="Proyecto"]{min-width:190px}table.ctab td[data-l="Familia"]{min-width:130px}table.ctab td[data-l="Proveedor"]{min-width:130px}table.clin .cn{text-align:right}
+/* Usuarios: tarjeta resumida y desplegable */
+.card.u{padding-top:14px;padding-bottom:14px}
+.card.u .u-cab{cursor:pointer;align-items:center}
+.u-acc{gap:6px;align-items:center;flex-wrap:nowrap}
+.u-tog{width:36px;height:36px;border-radius:50%;border:1px solid var(--line);background:var(--card);color:var(--muted2);font-size:16px;line-height:1;display:grid;place-items:center;padding:0;transition:transform .15s}
+.card.u.abierta .u-tog{transform:rotate(180deg);color:var(--ink)}
+@media (max-width:640px){.card.u .u-cab{align-items:flex-start}.u-acc .btn{padding:0 10px}}
