@@ -80,6 +80,7 @@ function reloj() {
 const herrs = () => [
   api?.verInv?.() && ["#/inventario", "▤ Inventario"],
   api?.verCartera?.() && ["#/cartera", "◫ Cartera"],
+  api?.verCompras?.() && ["#/compras", "▥ Compras"],
   api?.verPres?.() && ["#/presupuestos", "€ Presupuestador"],
   api?.verHerr?.() && ["#/melamina", "▦ Calculadora de paneles"],
   api?.verMant?.() && ["#/mant", "⚙ Mantenimiento"],

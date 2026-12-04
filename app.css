@@ -1585,3 +1585,75 @@ body:not(.noauth) .acc-logo{display:none}
 /* Buscador fijo: su fondo cubre todo el ancho y el contenido se difumina al pasar por debajo */
 .search.fija::before{content:"";position:absolute;top:0;bottom:0;left:calc(-1 * var(--gut, 16px));right:calc(-1 * var(--gut, 16px));background:var(--bg);z-index:-1}
 .search.fija::after{content:"";position:absolute;top:100%;height:10px;left:calc(-1 * var(--gut, 16px));right:calc(-1 * var(--gut, 16px));background:linear-gradient(var(--bg),transparent);pointer-events:none}
+/* ===== Compras ===== */
+.cfil{margin-bottom:10px}
+.cfil summary{cursor:pointer;list-style:none;display:flex;align-items:center;gap:8px}
+.cfil summary::-webkit-details-marker{display:none}
+.cfil summary::before{content:"▸";color:var(--muted2);transition:transform .15s}
+.cfil[open] summary::before{transform:rotate(90deg)}
+.cfil-g{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:10px}
+.cfil-g input,.cfil-g select{height:40px;border:1px solid var(--line);border-radius:10px;padding:0 10px;font:inherit;font-size:14px;background:var(--card);color:var(--ink);min-width:0}
+.cfil-g #cf_q{flex:1 1 300px}
+.cfil-g select,.cfil-g #cf_proy,.cfil-g #cf_prov{flex:0 1 210px}
+.cfil-g label{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--muted2)}
+.cfil-g label input[type=number]{width:100px}
+.cfil-g label.chk input{height:auto}
+.cfil .mtn,.seg2 .mtn{display:inline-grid;place-items:center;min-width:20px;height:18px;padding:0 6px;border-radius:999px;background:var(--lime);color:#131E29;font-size:11px;font-weight:700;margin-left:4px}
+.ctot{display:flex;flex-wrap:wrap;gap:6px 22px;margin:2px 4px 10px;font-size:14px;color:var(--muted2)}
+.ctot b{color:var(--ink);font-variant-numeric:tabular-nums}
+.cbatch{display:flex;flex-wrap:wrap;gap:8px;align-items:center;position:sticky;top:56px;z-index:5;border:2px solid var(--lime)}
+.cbatch input,.cbatch select{height:36px;border:1px solid var(--line);border-radius:10px;padding:0 10px;font:inherit;font-size:14px;background:var(--card);color:var(--ink);flex:0 1 220px;min-width:0}
+.ctab-w{padding:6px 10px;overflow-x:auto}
+table.ctab{min-width:1000px}
+table.ctab th .cth{background:none;border:0;padding:0;font:inherit;color:inherit;text-transform:inherit;letter-spacing:inherit;cursor:pointer;white-space:nowrap}
+table.ctab .cn{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+table.ctab tbody tr{cursor:pointer}
+table.ctab tr.neg td.cn{color:var(--red)}
+table.ctab .cdesc{max-width:280px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--muted2)}
+table.ctab .cref{white-space:nowrap}
+table.ctab .cchk{width:28px}
+table.ctab tfoot td{border-top:2px solid var(--line);padding-top:10px}
+.cpag{display:flex;align-items:center;justify-content:center;gap:14px;margin:10px 0;font-size:14px;color:var(--muted2)}
+.cfm{max-width:860px}
+.frm .four{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.frm label.chk{display:flex;align-items:center;gap:8px;padding-top:22px}
+.frm label.chk input{width:auto;height:auto;margin:0}
+.clin-w summary{cursor:pointer;margin:6px 0}
+table.clin input,table.clin select{height:34px;margin:0;padding:0 6px}
+table.clin{min-width:640px}
+#fl{overflow-x:auto}
+.cres-g{display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:12px;align-items:start}
+.cres-g>.card{margin:0}
+.cres h3{margin:0 0 10px;font-size:16px}
+.cbar{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(60px,1fr) auto;gap:10px;align-items:center;padding:5px 0;font-size:13px}
+.cbar-n{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cbar-b{height:10px;background:var(--bg);border-radius:5px;overflow:hidden}
+.cbar-b i{display:block;height:100%;background:var(--lime-d);border-radius:5px}
+.cbar-v{text-align:right;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+.cbar-v small{display:block;font-weight:400;color:var(--muted2);font-size:11px}
+.cmes{display:flex;align-items:flex-end;gap:4px;height:170px;overflow-x:auto;padding-bottom:22px}
+.cmes-c{flex:1 0 34px;height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;position:relative}
+.cmes-c i{display:block;width:70%;background:var(--lime-d);border-radius:4px 4px 0 0}
+.cmes-c span{position:absolute;bottom:-20px;font-size:11px;color:var(--muted2);white-space:nowrap}
+@media (max-width:760px){
+  .cfil-g select,.cfil-g #cf_proy,.cfil-g #cf_prov,.cfil-g label{flex:1 1 100%}.cfil-g label input{flex:1}
+  .frm .four{grid-template-columns:1fr 1fr}
+  .cbatch{top:auto;bottom:70px;position:sticky}.cbatch input,.cbatch select{flex:1 1 100%}
+  /* Tabla → tarjetas */
+  .ctab-w{padding:0;background:transparent;box-shadow:none;overflow:visible}
+  table.ctab{min-width:0}
+  table.ctab thead{display:none}
+  table.ctab,table.ctab tbody,table.ctab tfoot{display:block}
+  table.ctab tr{display:grid;grid-template-columns:1fr 1fr;gap:2px 12px;background:var(--card);border-radius:var(--r);padding:12px 14px;margin-bottom:8px;box-shadow:0 0 0 1px rgba(19,30,41,.05)}
+  table.ctab td{border:0;padding:2px 0;font-size:13px}
+  table.ctab td[data-l]::before{content:attr(data-l);display:block;font-size:11px;color:var(--muted2);text-transform:uppercase;letter-spacing:.04em}
+  table.ctab td.cref,table.ctab td.cdesc,table.ctab td[data-l="Proveedor"],table.ctab td[data-l="Proyecto"]{grid-column:1/-1}
+  table.ctab .cdesc{max-width:none;white-space:normal}
+  table.ctab .cn{text-align:left}
+  table.ctab td.cchk{grid-column:1/-1;order:-1}
+  table.ctab tfoot tr{grid-template-columns:1fr}
+  table.ctab tfoot td:empty{display:none}
+
+}
+.cbatch[hidden]{display:none}
+table.ctab td[data-l="Proyecto"]{min-width:190px}table.ctab td[data-l="Familia"]{min-width:130px}table.ctab td[data-l="Proveedor"]{min-width:130px}table.clin .cn{text-align:right}
