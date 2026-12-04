@@ -1664,3 +1664,21 @@ table.ctab td[data-l="Proyecto"]{min-width:190px}table.ctab td[data-l="Familia"]
 .u-tog{width:36px;height:36px;border-radius:50%;border:1px solid var(--line);background:var(--card);color:var(--muted2);font-size:16px;line-height:1;display:grid;place-items:center;padding:0;transition:transform .15s}
 .card.u.abierta .u-tog{transform:rotate(180deg);color:var(--ink)}
 @media (max-width:640px){.card.u .u-cab{align-items:flex-start}.u-acc .btn{padding:0 10px}}
+/* Compras: tabla a todo el ancho en PC, sin barra de desplazamiento */
+main[data-w=ancho]{max-width:1680px}
+@media (min-width:761px){
+  .ctab-w{padding:4px 6px}
+  table.ctab{min-width:0;width:100%}
+  table.ctab th,table.ctab td{padding-left:8px;padding-right:8px}
+  table.ctab td[data-l="Proyecto"],table.ctab td[data-l="Familia"],table.ctab td[data-l="Proveedor"]{min-width:0}
+  table.ctab td[data-l="Proyecto"]{max-width:230px}
+  table.ctab .cdesc{max-width:260px;min-width:150px;white-space:normal;overflow:visible}
+  table.ctab .cref{white-space:normal;word-break:break-word;min-width:90px}
+  table.ctab .cart{min-width:200px}
+}
+@media (min-width:761px) and (max-width:1180px){table.ctab th:nth-child(1),table.ctab td.cchk{width:24px}table.ctab{font-size:13px}}
+@media (max-width:760px){
+  table.ctab td[data-l="Artículo"]{grid-column:1/-1;order:-1;font-size:15px}
+  #app[data-w=ancho] .pnav .seg2{overflow-x:auto;flex-wrap:nowrap;max-width:100%;scrollbar-width:none}
+  #app[data-w=ancho] .pnav .seg2 a{white-space:nowrap;flex:0 0 auto}
+}

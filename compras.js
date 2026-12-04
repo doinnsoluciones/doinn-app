@@ -27,11 +27,13 @@ export async function vCompras(ctx, sub) {
       todas(sb, "compras_facturas", "*", q => q.order("fecha", { ascending: false, nullsFirst: false })),
       todas(sb, "proveedores", "*"), todas(sb, "compras_familias", "*", q => q.order("orden")),
     ]);
-    D = { fac, prov, fam };
+    // Las líneas solo se cargan en la vista por artículo
+    const lin = sub === "lineas" ? await todas(sb, "compras_lineas", "*").catch(() => []) : null;
+    D = { fac, prov, fam, lin };
   } catch (e) {
     $app.innerHTML = `<h1>Compras</h1><div class="card"><div class="empty">${/does not exist|relation/i.test(e.message) ? "La base de datos de Compras aún no está creada." : esc(e.message)}</div></div>`; return;
   }
-  const vista = sub === "pendientes" ? "pend" : sub === "resumen" ? "res" : "fac";
+  const vista = sub === "pendientes" ? "pend" : sub === "resumen" ? "res" : sub === "lineas" ? "lin" : "fac";
   pinta(ctx, D, vista);
 }
 
@@ -46,10 +48,11 @@ function pinta(ctx, D, vista) {
   const ed = can("comprasEditar");
   const M = mapas(S, D);
   const f = st.f;
-  const base = vista === "pend" ? D.fac.filter(x => x.estado !== "Validada") : D.fac;
+  const lin = vista === "lin";
+  const base = vista === "pend" ? D.fac.filter(x => x.estado !== "Validada") : lin ? L.lineasPlanas(D.lin || [], D.fac) : D.fac;
   const vis = L.filtra(base, f, { provNom: M.prNom });
-  const val = (x, c) => c === "proveedor" ? M.prNom(x.proveedor_id) : c === "proyecto" ? M.pNom(x.proyecto_id) : c === "familia" ? M.faNom(x.familia_id) : ["base", "iva", "total"].includes(c) ? (x[c] === null ? null : Number(x[c])) : x[c];
-  const ord = L.ordena(vis, st.orden[0], st.orden[1], val);
+  const val = (x, c) => c === "proveedor" ? M.prNom(x.proveedor_id) : c === "proyecto" ? M.pNom(x.proyecto_id) : c === "familia" ? M.faNom(x.familia_id) : ["base", "iva", "total", "unidades", "precio"].includes(c) ? (x[c] === null || x[c] === undefined ? null : Number(x[c])) : x[c];
+  const ord = L.ordena(vis, lin && st.orden[0] === "base" ? "total" : st.orden[0], st.orden[1], val);
   const npag = Math.max(1, Math.ceil(ord.length / POR_PAG)); if (st.pag >= npag) st.pag = 0;
   const pagina = ord.slice(st.pag * POR_PAG, st.pag * POR_PAG + POR_PAG);
   const T = L.totales(vis);
@@ -62,11 +65,11 @@ function pinta(ctx, D, vista) {
   const filtrosActivos = Object.entries(f).filter(([, v]) => v !== "" && v !== false && v !== null && v !== undefined).length;
 
   const cab = `<h1>Compras</h1>
-  <div class="pnav"><div class="seg2">${[["fac", "Facturas", "#/compras"], ["pend", `Pendientes de revisión${nPend ? ` <span class="mtn">${nPend}</span>` : ""}`, "#/compras/pendientes"], ["res", "Resumen", "#/compras/resumen"]].map(([k, l, h]) => `<a class="${k === vista ? "on" : ""}" href="${h}">${l}</a>`).join("")}</div>
+  <div class="pnav"><div class="seg2">${[["fac", "Facturas", "#/compras"], ["lin", "Por artículo", "#/compras/lineas"], ["pend", `Pendientes de revisión${nPend ? ` <span class="mtn">${nPend}</span>` : ""}`, "#/compras/pendientes"], ["res", "Resumen", "#/compras/resumen"]].map(([k, l, h]) => `<a class="${k === vista ? "on" : ""}" href="${h}">${l}</a>`).join("")}</div>
     <div class="row mt-acts"><button class="btn ghost sm" id="cx_xls">⬇ Exportar Excel</button>${ed ? `<button class="btn lime sm" id="cx_new">+ Nueva factura</button>` : ""}</div></div>
   <details class="card cfil" ${filtrosActivos || innerWidth > 760 ? "open" : ""}><summary><b>Filtros</b>${filtrosActivos ? ` <span class="mtn">${filtrosActivos}</span>` : ""}</summary>
     <div class="cfil-g">
-      <input id="cf_q" type="search" placeholder="Buscar referencia, descripción, observaciones, proveedor…" value="${esc(f.q || "")}">
+      <input id="cf_q" type="search" placeholder="${lin ? "Buscar artículo: «DM 19», «bisagra», «vinilo»…" : "Buscar referencia, descripción, observaciones, proveedor…"}" value="${esc(f.q || "")}">
       <label>Desde<input id="cf_desde" type="date" value="${esc(f.desde || "")}"></label>
       <label>Hasta<input id="cf_hasta" type="date" value="${esc(f.hasta || "")}"></label>
       <select id="cf_anio"><option value="">Todos los años</option>${anios.map(a => `<option ${String(f.anio) === a ? "selected" : ""}>${a}</option>`).join("")}</select>
@@ -75,7 +78,7 @@ function pinta(ctx, D, vista) {
       <input id="cf_prov" list="cl_prov" placeholder="Proveedor" value="${esc(f.proveedor ? M.prNom(+f.proveedor) : "")}"><datalist id="cl_prov">${provOpts}</datalist>
       <select id="cf_fam"><option value="">Todas las familias</option>${D.fam.map(x => `<option value="${x.id}" ${String(f.familia) === String(x.id) ? "selected" : ""}>${esc(x.nombre)}</option>`).join("")}</select>
       <select id="cf_est"><option value="">Todos los estados</option>${ESTADOS.map(e => `<option ${f.estado === e ? "selected" : ""}>${e}</option>`).join("")}</select>
-      <label>Total de<input id="cf_min" type="number" step="0.01" value="${esc(f.min ?? "")}" placeholder="mín."></label>
+      <label>${lin ? "Importe de" : "Total de"}<input id="cf_min" type="number" step="0.01" value="${esc(f.min ?? "")}" placeholder="mín."></label>
       <label>a<input id="cf_max" type="number" step="0.01" value="${esc(f.max ?? "")}" placeholder="máx."></label>
       <label class="chk"><input id="cf_sin" type="checkbox" ${f.sinProyecto ? "checked" : ""}> Sin proyecto asignado</label>
       <button class="link" id="cf_x">Quitar filtros</button>
@@ -84,7 +87,8 @@ function pinta(ctx, D, vista) {
   const resumenTot = `<div class="ctot"><span><b>${L.miles(T.n, 0)}</b> factura${T.n === 1 ? "" : "s"}</span><span>Base <b>${eur(T.base)}</b></span><span>IVA <b>${eur(T.iva)}</b></span><span>Total <b>${eur(T.total)}</b></span></div>`;
 
   let cuerpo;
-  if (vista === "res") cuerpo = resumenHTML(ctx, D, vis, M) ;
+  if (lin) cuerpo = lineasHTML(ctx, D, vis, ord, M, th, filtrosActivos, npag, pagina);
+  else if (vista === "res") cuerpo = resumenHTML(ctx, D, vis, M) ;
   else cuerpo = `${resumenTot}
   ${ed ? `<div class="card cbatch" id="cb" ${sel.size ? "" : "hidden"}><b id="cb_n">${sel.size} seleccionada${sel.size === 1 ? "" : "s"}</b>
     <input id="cb_proy" list="cl_proy" placeholder="Asignar proyecto…"><select id="cb_fam"><option value="">Asignar familia…</option>${D.fam.map(x => `<option value="${x.id}">${esc(x.nombre)}</option>`).join("")}</select>
@@ -103,6 +107,23 @@ function pinta(ctx, D, vista) {
 
   $app.innerHTML = cab + cuerpo + `<div id="c_modal"></div>`;
   engancha(ctx, D, vista, M, vis, ord, pagina);
+}
+
+// Vista por artículo: una fila por línea de factura, con los filtros de siempre y precio medio / mínimo / máximo
+function lineasHTML(ctx, D, vis, ord, M, th, filtrosActivos, npag, pagina) {
+  const { esc } = ctx;
+  if (!(D.lin || []).length) return `<div class="card"><div class="empty">Todavía no hay líneas de detalle cargadas.<br><span class="code">Se rellenan al importar las facturas de SharePoint o a mano, en la ficha de cada factura («Líneas de detalle»).</span></div></div>`;
+  const s = L.statsLineas(vis);
+  const p4 = n => n === null ? "" : L.miles(n, n % 1 && String(n).split(".")[1]?.length > 2 ? 4 : 2) + " €";
+  const tot = `<div class="ctot"><span><b>${L.miles(s.n, 0)}</b> línea${s.n === 1 ? "" : "s"}</span><span>Importe <b>${eur(s.importe)}</b></span>${s.pMedio !== null ? `<span>Unidades <b>${L.miles(s.unidades, s.unidades % 1 ? 2 : 0)} ${esc(s.unidad.toLowerCase())}</b></span><span>Precio medio <b>${p4(s.pMedio)}</b></span><span>Mín. <b>${p4(s.pMin)}</b> · Máx. <b>${p4(s.pMax)}</b></span>` : ""}</div>`;
+  if (!ord.length) return tot + `<div class="card"><div class="empty">Ninguna línea cumple los filtros.</div></div>`;
+  return `${tot}<div class="card ctab-w"><table class="f ctab clt"><thead><tr>${th("fecha", "Fecha")}${th("descripcion", "Artículo")}${th("proveedor", "Proveedor")}${th("proyecto", "Proyecto")}${th("familia", "Familia")}${th("unidades", "Unidades", "cn")}${th("precio", "Precio", "cn")}${th("total", "Importe", "cn")}${th("referencia", "Factura")}</tr></thead>
+    <tbody>${pagina.map(x => `<tr data-id="${x.id}" data-fac="${x.factura_id}" class="${x.total < 0 ? "neg" : ""}"><td data-l="Fecha" class="nw">${fF(x.fecha) || "—"}</td><td data-l="Artículo" class="cart"><b>${esc(x.descripcion) || "—"}</b></td>
+      <td data-l="Proveedor">${esc(M.prNom(x.proveedor_id)) || "—"}</td><td data-l="Proyecto">${x.proyecto_id ? esc(M.pNom(x.proyecto_id)) : `<span class="code">Sin asignar</span>`}</td><td data-l="Familia">${esc(M.faNom(x.familia_id)) || "—"}</td>
+      <td data-l="Unidades" class="cn">${x.unidades === null ? "" : L.miles(x.unidades, x.unidades % 1 ? 2 : 0) + " " + esc((x.unidad || "").toLowerCase())}</td><td data-l="Precio" class="cn">${p4(x.precio)}</td><td data-l="Importe" class="cn"><b>${eur(x.total)}</b></td>
+      <td data-l="Factura" class="cref">${esc(x.referencia)}</td></tr>`).join("")}</tbody>
+    <tfoot><tr><td colspan="7"><b>Total ${L.miles(s.n, 0)} línea${s.n === 1 ? "" : "s"}${filtrosActivos ? " (con los filtros)" : ""}</b></td><td class="cn"><b>${eur(s.importe)}</b></td><td></td></tr></tfoot></table></div>
+    ${npag > 1 ? `<div class="cpag"><button class="btn ghost sm" data-pag="${st.pag - 1}" ${st.pag ? "" : "disabled"}>‹ Anterior</button><span>Página ${st.pag + 1} de ${npag} · ${L.miles(ord.length, 0)} líneas</span><button class="btn ghost sm" data-pag="${st.pag + 1}" ${st.pag < npag - 1 ? "" : "disabled"}>Siguiente ›</button></div>` : ""}`;
 }
 
 // Resumen: gasto por familia, proyecto, proveedor y mes (barras + tabla) con los filtros activos
@@ -143,14 +164,24 @@ function engancha(ctx, D, vista, M, vis, ord, pagina) {
   let tq; $("cf_q").addEventListener("input", () => { clearTimeout(tq); tq = setTimeout(() => { lee(); const q = $("cf_q"); q.focus(); q.setSelectionRange(q.value.length, q.value.length); }, 350); });
   $("cf_x").onclick = () => { st.f = {}; st.pag = 0; guarda(); re(); };
   // Orden y páginas
-  $app.querySelectorAll("[data-ord]").forEach(b => b.onclick = () => { const c = b.dataset.ord; st.orden = [c, st.orden[0] === c ? !st.orden[1] : ["fecha", "base", "iva", "total"].includes(c) ? false : true]; guarda(); re(); });
+  $app.querySelectorAll("[data-ord]").forEach(b => b.onclick = () => { const c = b.dataset.ord; st.orden = [c, st.orden[0] === c ? !st.orden[1] : ["fecha", "base", "iva", "total", "unidades", "precio"].includes(c) ? false : true]; guarda(); re(); });
   $app.querySelectorAll("[data-pag]").forEach(b => b.onclick = () => { st.pag = +b.dataset.pag; guarda(); re(); scrollTo(0, 0); });
   // Ficha
-  $app.querySelectorAll("tr[data-id]").forEach(tr => tr.onclick = ev => { if (ev.target.closest(".cchk")) return; ficha(ctx, D, +tr.dataset.id, re); });
+  $app.querySelectorAll("tr[data-id]").forEach(tr => tr.onclick = ev => { if (ev.target.closest(".cchk")) return; ficha(ctx, D, +(tr.dataset.fac || tr.dataset.id), re); });
   if ($("cx_new")) $("cx_new").onclick = () => ficha(ctx, D, null, re);
   // Exportar a Excel lo que se está viendo (todas las páginas, con los filtros)
   $("cx_xls").onclick = async () => {
     const XLSX = await import("https://cdn.jsdelivr.net/npm/xlsx@0.18.5/+esm");
+    if (vista === "lin") {
+      const fl = ord.map(x => ({ Fecha: x.fecha ? new Date(x.fecha + "T12:00:00") : "", Artículo: x.descripcion, Unidad: x.unidad, Unidades: x.unidades ?? "", Precio: x.precio ?? "", Importe: x.total ?? "",
+        Proveedor: M.prNom(x.proveedor_id), Proyecto: M.pNom(x.proyecto_id) || "Sin asignar", Familia: M.faNom(x.familia_id), Factura: x.referencia, Estado: x.estado }));
+      const ws = XLSX.utils.json_to_sheet(fl, { cellDates: true, dateNF: "dd/mm/yyyy" });
+      const rg = XLSX.utils.decode_range(ws["!ref"] || "A1");
+      for (let r = 1; r <= rg.e.r; r++) for (const c of [4, 5]) { const a = XLSX.utils.encode_cell({ r, c }); if (ws[a] && typeof ws[a].v === "number") ws[a].z = "#,##0.00## €"; }
+      ws["!cols"] = [10, 48, 8, 10, 12, 12, 28, 36, 22, 18, 12].map(w => ({ wch: w }));
+      const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, "Artículos");
+      return XLSX.writeFile(wb, `compras_articulos_doinn_${new Date().toISOString().slice(0, 10)}.xlsx`);
+    }
     const filas = ord.map(x => ({ Fecha: x.fecha ? new Date(x.fecha + "T12:00:00") : "", Referencia: x.referencia, Proveedor: M.prNom(x.proveedor_id), NIF: (M.PR.get(x.proveedor_id) || {}).nif || "",
       Proyecto: M.pNom(x.proyecto_id) || "Sin asignar", Familia: M.faNom(x.familia_id), Descripción: x.descripcion || "", Base: x.base === null ? "" : Number(x.base), "% IVA": x.iva_pct === null ? "" : Number(x.iva_pct),
       IVA: x.iva === null ? "" : Number(x.iva), Total: x.total === null ? "" : Number(x.total), Tipo: x.tipo, Inmovilizado: x.inmovilizado ? "Sí" : "", Estado: x.estado, Confianza: x.confianza || "", "Código contable": x.codigo_contable || "", Observaciones: x.observaciones || "" }));
@@ -161,7 +192,7 @@ function engancha(ctx, D, vista, M, vis, ord, pagina) {
     const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, "Compras");
     XLSX.writeFile(wb, `compras_doinn_${new Date().toISOString().slice(0, 10)}.xlsx`);
   };
-  if (!ed) return;
+  if (!ed || vista === "lin") return;
   // Selección y edición en lote
   const cb = $("cb");
   const pintaSel = () => { if (!cb) return; cb.hidden = !sel.size; $("cb_n").textContent = `${sel.size} seleccionada${sel.size === 1 ? "" : "s"}`; };

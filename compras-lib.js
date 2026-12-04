@@ -104,3 +104,29 @@ export const eur = n => n === null || n === undefined || n === "" ? "" : miles(n
 export const fecha = s => s ? s.slice(8, 10) + "/" + s.slice(5, 7) + "/" + s.slice(0, 4) : "";
 // Lee un importe escrito en español ("1.234,56" o "1234.56") → número
 export const leeNum = s => { if (s === null || s === undefined || s === "") return null; if (typeof s === "number") return s; let t = String(s).trim().replace(/\s|€/g, ""); if (/,\d{1,2}$/.test(t)) t = t.replace(/\./g, "").replace(",", "."); const n = Number(t); return isNaN(n) ? null : n; };
+
+// Líneas como filas filtrables: cada línea hereda de su factura fecha, proveedor, proyecto, estado y familia (si la línea no tiene la suya)
+export function lineasPlanas(lineas, facturas) {
+  const F = new Map(facturas.map(f => [f.id, f]));
+  return lineas.filter(l => F.has(l.factura_id)).map(l => {
+    const f = F.get(l.factura_id);
+    return { id: l.id, factura_id: f.id, fecha: f.fecha, referencia: f.referencia, proveedor_id: f.proveedor_id, proyecto_id: f.proyecto_id, estado: f.estado,
+      familia_id: l.familia_id || f.familia_id, descripcion: l.descripcion || "", unidad: l.unidad || "",
+      unidades: l.unidades === null || l.unidades === undefined ? null : Number(l.unidades), precio: l.precio === null || l.precio === undefined ? null : Number(l.precio),
+      total: l.importe === null || l.importe === undefined ? null : Number(l.importe) };
+  });
+}
+
+// Resumen de unas líneas: importe, y si todas comparten unidad, unidades y precio medio (ponderado), mínimo y máximo
+export function statsLineas(lista) {
+  const s = { n: lista.length, importe: r2(lista.reduce((a, l) => a + (Number(l.total) || 0), 0)), unidad: null, unidades: null, pMedio: null, pMin: null, pMax: null };
+  const uds = [...new Set(lista.map(l => norm(l.unidad)))];
+  const conPrecio = lista.filter(l => l.precio !== null && l.precio !== undefined && l.unidades);
+  if (lista.length && uds.length === 1 && conPrecio.length) {
+    s.unidad = uds[0] || "UD";
+    s.unidades = Math.round(conPrecio.reduce((a, l) => a + Number(l.unidades), 0) * 1000) / 1000;
+    s.pMedio = s.unidades ? Math.round(conPrecio.reduce((a, l) => a + Number(l.precio) * Number(l.unidades), 0) / s.unidades * 10000) / 10000 : null;
+    s.pMin = Math.min(...conPrecio.map(l => Number(l.precio))); s.pMax = Math.max(...conPrecio.map(l => Number(l.precio)));
+  }
+  return s;
+}
