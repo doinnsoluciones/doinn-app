@@ -13,7 +13,7 @@ const { vMelamina } = await import("./melamina.js" + V);
 const { vHistorial } = await import("./historial.js" + V);
 const { vInventario } = await import("./inventario.js" + V);
 const { vPresupuestos } = await import("./presupuestos.js" + V);
-const { COL_COM, estadoCom, confirmado, riesgos, neonOn, ordenProyectos, ESTADOS_OP, COL_OP, estadoAuto, estadoOp } = await import("./estados.js" + V);
+const { COL_COM, estadoCom, confirmado, riesgos, neonOn, ordenProyectos, ESTADOS_OP, COL_OP, estadoAuto, estadoOp, avanceFab } = await import("./estados.js" + V);
 const { iniciaCabecera, pintaUsuario, pintaNav } = await import("./cabecera.js" + V);
 const { vCartera } = await import("./cartera.js" + V);
 
@@ -75,7 +75,7 @@ const enProduccion = p => (p.estado_com || "Confirmado") === "Confirmado" || (p.
 async function cargar() {
   const [p, e, o] = await Promise.all([
     sb.from("proyectos").select("*").order("fecha_carga", { ascending: true, nullsFirst: false }),
-    sb.from("elementos").select("id,proyecto_id,cantidad,estado_doc,estado_fab,estado_carga,incidencia,elemento,num_item,adicional,recepcion"),
+    sb.from("elementos").select("id,proyecto_id,cantidad,estado_doc,estado_fab,estado_carga,incidencia,elemento,num_item,adicional,recepcion,fases,fases_hechas,fases_curso"),
     sb.from("operarios").select("id,nombre,grupo,subgrupo,activo,codigo,puesto").order("nombre"),
   ]);
   for (const r of [p, e, o]) if (r.error) throw r.error;
@@ -105,7 +105,9 @@ function stats(pid) {
   const doc = prop.filter(x => x.estado_doc === "Hecho").length;
   const fab = prop.filter(x => x.estado_fab === "Hecho").length;
   const car = els.filter(x => x.estado_carga === "Cargado").length;
-  return { n, faltaFab: n - fab, faltaCar: nC - car, doc: pct(doc, n), fab: pct(fab, n), car: pct(car, nC), av: nC ? Math.round((pct(doc, n) + pct(fab, n) + pct(car, nC)) / 3) : 0, inc: els.some(x => x.incidencia), fabIni: prop.some(x => x.estado_fab === "Hecho" || x.estado_fab === "En curso"), sinRecibir: els.filter(x => x.adicional && x.recepcion && x.recepcion !== "Recibido").length };
+  // Barra «Fab»: avance por fases (un elemento a medias suma su parte); «faltan por fabricar» sigue contando solo los terminados
+  const pctF = n ? Math.round(100 * prop.reduce((a, x) => a + avanceFab(x), 0) / n) : 0;
+  return { n, faltaFab: n - fab, faltaCar: nC - car, doc: pct(doc, n), fab: pctF, car: pct(car, nC), av: nC ? Math.round((pct(doc, n) + pctF + pct(car, nC)) / 3) : 0, fabHechos: fab, inc: els.some(x => x.incidencia), fabIni: prop.some(x => x.estado_fab === "Hecho" || x.estado_fab === "En curso"), sinRecibir: els.filter(x => x.adicional && x.recepcion && x.recepcion !== "Recibido").length };
 }
 // Regla única de riesgo (etiqueta, aviso y Panel):
 //  · Sin despiece y la carga en 7 días o menos → riesgo

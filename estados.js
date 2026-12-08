@@ -46,9 +46,23 @@ export function estadoAuto(p, st) {
   if (p.estado === "Cerrado") return "Cerrado";
   if (!confirmado(p)) return "Oportunidad";
   if ((st.n && st.car === 100) || (p.fecha_carga && p.fecha_carga < hoyIso())) return "Cargado";
-  if (st.n && st.fab === 100) return "Listo para cargar";
+  if (st.n && (st.fabHechos ?? (st.fab === 100 ? st.n : 0)) === st.n) return "Listo para cargar";
   if (st.fabIni) return "En fábrica";
   if (p.coordinacion_ok) return "En oficina técnica";
   return "Confirmado";
 }
 export const estadoOp = (p, st) => (p.estado_forzado && !caido(p) ? p.estado_forzado : estadoAuto(p, st));
+
+// Avance de fabricación de un elemento (0–1). Fabricado = 1. Si no, cuenta las fases: hecha = 1, en curso = ½.
+// Sin fases definidas, «En curso» vale ¼. Tope 0,95 hasta que se escanea como fabricado.
+const fasesL = s => (s || "").split("|").filter(Boolean);
+export function avanceFab(e) {
+  if (!e || e.estado_fab === "Hecho") return e ? 1 : 0;
+  const fs = fasesL(e.fases), h = fasesL(e.fases_hechas), c = fasesL(e.fases_curso);
+  if (fs.length) {
+    const v = fs.reduce((a, f) => a + (h.includes(f) ? 1 : c.includes(f) ? 0.5 : 0), 0) / fs.length;
+    return Math.min(0.95, v);
+  }
+  if (h.length || c.length) return Math.min(0.95, (h.length + c.length * 0.5) / (h.length + c.length + 1));
+  return e.estado_fab === "En curso" ? 0.25 : 0;
+}

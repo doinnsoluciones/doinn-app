@@ -1,6 +1,6 @@
 // Planificación (proyectos, personal con pincel, estadísticas, pantalla de taller), ausencias y pestaña Equipo
 const V = new URL(import.meta.url).search;
-const { ESTADOS_COM, COL_COM, GRUPOS_COM, estadoCom, confirmado, caido, riesgos, neonOn, setNeon, ordenProyectos } = await import("./estados.js" + V);
+const { ESTADOS_COM, COL_COM, GRUPOS_COM, estadoCom, confirmado, caido, riesgos, neonOn, setNeon, ordenProyectos, avanceFab } = await import("./estados.js" + V);
 
 const FASES = ["Montaje", "Desmontaje", "Carga", "Descarga", "Fábrica"];
 // Colores y abreviaturas del Gantt (los mismos que en Power Apps)
@@ -496,7 +496,7 @@ function panelProyecto(ctx, p, D, fin) {
   const opN = id => (S.operarios.find(o => o.id === id) || {}).nombre || "—";
   const est = estadoCom(p);
   const els = S.elementos.filter(e => e.proyecto_id === p.id);
-  const fab = els.length ? Math.round(100 * els.filter(e => e.estado_fab === "Hecho").length / els.length) : 0;
+  const fab = els.length ? Math.round(100 * els.reduce((a, e) => a + avanceFab(e), 0) / els.length) : 0;
   const rs = riesgos(p, els.length);
   const equipo = D.asig.filter(a => a.proyecto_id === p.id).sort((a, b) => FASES.indexOf(a.fase) - FASES.indexOf(b.fase)), tramos = tramosRecursos(D, p.id);
   const dur = (a, b) => Math.round((pd(b) - pd(a)) / 864e5) + 1;
