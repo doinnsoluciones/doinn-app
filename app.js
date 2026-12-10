@@ -315,10 +315,9 @@ function vProyectos() {
   ${nArch || S.verArch ? `<button class="link" id="va">${S.verArch ? "‹ Volver a los proyectos activos" : `Ver archivados (${nArch})`}</button>` : ""}</div>
   ${panelSup}
   ${S.verArch ? "" : (S.verSinCar ? sinCargar() : "") + incidenciasParaMi()}
-  ${!S.verArch && can("horasExtra") ? `<div id="hpend"></div>` : ""}
   ${S.verArch ? `<p class="hint"><b>Proyectos archivados.</b> No aparecen en planificación, panel ni muelle. Ábrelos para desarchivarlos.</p>` : ""}
   ${bloques ? `<div class="pjt"><div class="pjt-h"><span>Carga</span><span>Proyecto · cliente</span><span>Front</span><span class="pjr-r"><span>Coord.</span><span>Despiece</span><span>Fabric.</span><span>Carga</span></span><span>Bloqueo · siguiente paso</span></div>${bloques}</div>
-  <p class="hint pjt-ley">Fecha en rojo: no llega · ámbar: va justo · gris: normal. Ruta: casilla con borde = la que bloquea · verde = hecho. Fabricación y carga: elementos terminados o cargados / total.</p>` : `<div class="empty">No hay proyectos que coincidan.</div>`}`;
+  <p class="hint pjt-ley">Fecha en rojo: no llega · ámbar: va justo · gris: normal. Avance: verde = hecho · naranja = en proceso · gris = sin empezar. La columna «Bloqueo» dice qué falta y quién lo resuelve.</p>` : `<div class="empty">No hay proyectos que coincidan.</div>`}`;
   const qi = document.getElementById("q");
   qi.oninput = () => { S.q = qi.value; const pos = qi.selectionStart; vProyectos(); const n = document.getElementById("q"); n.focus(); n.setSelectionRange(pos, pos); };
   $app.querySelectorAll("[data-fp]").forEach(b => b.onclick = () => { S.fP = b.dataset.fp; lsP.set("doinn_fp", S.fP); vProyectos(); });
@@ -334,7 +333,6 @@ function vProyectos() {
   const vcb = document.getElementById("vc"); if (vcb) vcb.onclick = () => { S.verCerrados = !S.verCerrados; vProyectos(); };
   const vab = document.getElementById("va"); if (vab) vab.onclick = () => { S.verArch = !S.verArch; vProyectos(); };
   const nb = document.getElementById("nuevo"); if (nb) nb.onclick = () => location.hash = "#/nuevo";
-  const hp = document.getElementById("hpend"); if (hp) import("./horas.js" + V).then(m => m.avisoHoras(ctx(), hp));
 }
 // Columnas de la línea de datos: estado, código, Front y elementos miden lo que su texto más largo; el cliente se queda el resto
 function anchoCols() {
@@ -367,7 +365,7 @@ const MES3 = ["ENE", "FEB", "MAR", "ABR", "MAY", "JUN", "JUL", "AGO", "SEP", "OC
 const caidoP = p => estadoCom(p) === "Cancelado";
 // Cuenta atrás hasta la carga: D-3 = faltan 3 días (D+2 = hace 2 días)
 const cuentaAtras = p => { const d = dias(p.fecha_carga); return d === null ? "sin fecha" : d < 0 ? `D+${-d}` : `D-${d}`; };
-const celdasRuta = (p, st, sem) => rutaProyecto(p, st, sem).map(c => `<span class="rt ${c.s}${c.s === "blq" ? " " + sem.n : ""}" title="${c.k}">${esc(c.v)}</span>`).join("");
+const celdasRuta = (p, st) => rutaProyecto(p, st).map(c => `<span class="rt ${c.s}" title="${c.k}">${esc(c.v)}</span>`).join("");
 // Fila del tablero de proyectos: fecha en color (semáforo) · proyecto · Front · ruta · bloqueo
 function filaP(p, x) {
   const st = x.st, sem = x.sem, f = p.fecha_carga ? pd(p.fecha_carga) : null, d = dias(p.fecha_carga);
@@ -378,7 +376,7 @@ function filaP(p, x) {
     <div class="pjr-f ${tile}">${f ? `<b>${String(f.getDate()).padStart(2, "0")}</b><span>${MES3[f.getMonth()]}</span>` : `<b>—</b>`}<small class="mono">${sub}</small></div>
     <div class="pjr-p"><div class="pjr-n"><b>${esc(p.nombre || p.codigo)}</b>${pills.map(t => `<span class="pjr-tag">${esc(t)}</span>`).join("")}</div><div class="pjr-c"><span class="mono">${esc(p.codigo || "")}</span> · ${esc(p.cliente || "—")}<span class="pjr-fm"> · ${esc(p.front_nombre || "Sin Front")}</span></div></div>
     <div class="pjr-fr">${esc(p.front_nombre || "Sin Front")}</div>
-    <div class="pjr-r">${celdasRuta(p, st, sem)}</div>
+    <div class="pjr-r">${celdasRuta(p, st)}</div>
     <div class="pjr-b t-${sem.n}"><b>${esc(sem.txt)}</b><small>${[sem.resp, sem.avisos.length ? `<span title="${esc(sem.avisos.join(" · "))}">+${sem.avisos.length} aviso${sem.avisos.length > 1 ? "s" : ""}</span>` : ""].filter(Boolean).join(" · ")}</small></div></a>`;
 }
 // Cabecera compacta de la ficha de proyecto (estado de un vistazo, encima de las pestañas)
@@ -387,15 +385,15 @@ function cabeceraEstado(p) {
   const tile = sem.n === "rojo" || sem.n === "ambar" ? sem.n : "gris";
   const rango = (a, b) => a ? fd(a) + (b && b !== a ? "–" + fd(b) : "") : "";
   const fases = [p.hay_montaje !== false && p.fecha_montaje ? "Montaje " + rango(p.fecha_montaje, p.fecha_montaje_fin) : "", p.hay_evento !== false && p.evento_inicio ? "Evento " + rango(p.evento_inicio, p.evento_fin) : "", p.hay_desmontaje !== false && p.fecha_desmontaje ? "Desmontaje " + rango(p.fecha_desmontaje, p.fecha_desmontaje_fin) : ""].filter(Boolean);
-  const rt = rutaProyecto(p, st, sem);
-  const subs = [p.coordinacion_ok && p.fecha_coordinacion ? new Date(p.fecha_coordinacion).toLocaleDateString("es-ES", { day: "2-digit", month: "2-digit" }) : p.coordinacion_ok ? "hecha" : "pendiente", st.n ? `${st.n} elem.` : "sin despiece", st.n ? `fases ${st.fab}%` : "—", p.fecha_carga ? fd(p.fecha_carga) : "sin fecha"];
+  const rt = rutaProyecto(p, st);
+  const subs = [p.coordinacion_ok && p.fecha_coordinacion ? new Date(p.fecha_coordinacion).toLocaleDateString("es-ES", { day: "2-digit", month: "2-digit" }) : p.coordinacion_ok ? "hecha" : "pendiente", st.n ? `${st.docN}/${st.n} elem.` : "sin despiece", st.n ? `${st.fabHechos}/${st.n} terminados` : "—", st.nC ? `${st.carN}/${st.nC} cargados` : "—"];
   const com = estadoCom(p);
   return `<div class="pjh">
     <div class="pjr-f ${tile}">${f ? `<b>${String(f.getDate()).padStart(2, "0")}</b><span>${MES3[f.getMonth()]}</span>` : `<b>—</b>`}<small class="mono">${cuentaAtras(p)}${p.hora_carga && d !== null && d >= 0 ? `<span class="pjr-hh"> · ${esc(p.hora_carga)}</span>` : ""}</small></div>
     <div class="pjh-m"><div class="pjh-t"><h1>${esc(p.nombre || p.codigo)}</h1><span class="mono">${esc(p.codigo || "")}</span><span class="pjr-tag ${com === "Confirmado" ? "ok" : com === "Cancelado" ? "bad" : ""}">${com.toUpperCase()}</span>${p.archivado ? `<span class="pjr-tag">ARCHIVADO</span>` : ""}</div>
       <div class="pjh-s">${[esc(p.cliente || "—"), "Front: " + esc(p.front_nombre || "Sin Front"), ...fases.map(esc)].join(" · ")}</div>
       <div class="pjh-b t-${sem.n}"><b>${esc(sem.txt)}</b>${sem.resp ? ` <span>· ${esc(sem.resp)}</span>` : ""}${sem.avisos.length ? ` <span title="${esc(sem.avisos.join(" · "))}">· +${sem.avisos.length} aviso${sem.avisos.length > 1 ? "s" : ""}</span>` : ""}</div></div>
-    <div class="pjh-r">${rt.map((c, i) => `<div class="rt2 ${c.s}${c.s === "blq" ? " " + sem.n : ""}"><small>${c.k}</small><b class="mono">${esc(c.v)}</b><span class="mono">${esc(subs[i])}</span></div>`).join("")}</div>
+    <div class="pjh-r">${rt.map((c, i) => `<div class="rt2 ${c.s}"><small>${c.k}</small><b class="mono">${esc(c.v)}</b><span class="mono">${esc(subs[i])}</span></div>`).join("")}</div>
   </div>`;
 }
 function vProyecto(id, tab = "") {

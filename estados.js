@@ -112,14 +112,14 @@ export function semaforo(p, st, extra = {}) {
   m.avisos = av; m.d = d;
   return m;
 }
-// Ruta del proyecto: COORD → DESPIECE → FABRICACIÓN → CARGA. s: ok | parc | pend | blq (bloquea)
-export function rutaProyecto(p, st, sem) {
-  const c = [
-    { k: "COORD.", v: p.coordinacion_ok ? "✓" : "NO", s: p.coordinacion_ok ? "ok" : "pend" },
-    { k: "DESPIECE", v: st.n ? Math.round(100 * st.docN / st.n) + "%" : "—", s: st.n && st.docN === st.n ? "ok" : st.n && st.docN ? "parc" : "pend" },
-    { k: "FABRIC.", v: st.n ? `${st.fabHechos}/${st.n}` : "—", s: st.n && st.fabHechos === st.n ? "ok" : st.fabIni ? "parc" : "pend" },
-    { k: "CARGA", v: st.nC ? `${st.carN}/${st.nC}` : "—", s: st.nC && st.carN === st.nC ? "ok" : st.carN ? "parc" : "pend" },
+// Ruta del proyecto: COORD → DESPIECE → FABRICACIÓN → CARGA, con el código de colores de siempre:
+// ok = verde (hecho / 100 %) · proc = naranja (en proceso, con su %) · pend = gris (sin empezar)
+export function rutaProyecto(p, st) {
+  const pc = (v, hay) => ({ v: hay ? v + "%" : "—", s: hay && v >= 100 ? "ok" : hay && v > 0 ? "proc" : "pend" });
+  return [
+    { k: "COORD.", v: p.coordinacion_ok ? "✓" : "—", s: p.coordinacion_ok ? "ok" : "pend" },
+    { k: "DESPIECE", ...pc(st.doc, st.n) },
+    { k: "FABRIC.", ...pc(st.fab, st.n) },
+    { k: "CARGA", ...pc(st.car, st.nC) },
   ];
-  if (sem && sem.blq >= 0 && (sem.n === "rojo" || sem.n === "ambar")) { c[sem.blq].s = "blq"; if (sem.blq === 1 && !st.n) c[1].v = "SIN"; }
-  return c;
 }
