@@ -69,7 +69,12 @@ const NOM_PAG = { escanear: "Escanear", panel: "Panel", despiece: "Despiece", re
 const ver = pg => !!miPerfil() && (VER[pg] ? can(VER[pg]) : true);
 const verCartera = () => can("cartera"), verHerr = () => can("calculadora"), verInv = () => can("invVer"), verPres = () => can("presupuestos");
 // Proyectos en producción: confirmados o pre-confirmados (o con trabajo ya hecho); el resto solo se ve en Cartera y Planificación
-const enProduccion = p => (p.estado_com || "Confirmado") === "Confirmado" || (p.estado_com === "Pendiente" && !!p.fecha_carga) || S.elementos.some(e => e.proyecto_id === p.id);
+// Filtro por estado comercial (Proyectos). Un Pendiente «con actividad» es el que ya tiene fecha de carga, coordinación OK o despiece;
+// los Pendientes sin actividad son oportunidades y solo salen si se pide (su sitio es Cartera)
+const COMS = ["Confirmado", "Pendiente", "Cancelado"];
+const conActividad = p => !!p.coordinacion_ok || !!p.fecha_carga || S.elementos.some(e => e.proyecto_id === p.id);
+const pasaCom = p => { const e = estadoCom(p); return S.fCom.includes(e) && (e !== "Pendiente" || S.verOpo || conActividad(p)); };
+const enProduccion = p => pasaCom(p);
 
 // ---------- datos ----------
 async function cargar() {
@@ -257,6 +262,7 @@ function grupoDe(p, st) {
 function vProyectos() {
   const q = S.q.toLowerCase();
   if (S.fP === undefined) S.fP = lsP.get("doinn_fp") || "";
+  if (!Array.isArray(S.fCom)) { try { S.fCom = JSON.parse(lsP.get("doinn_fcom") || "null"); } catch { S.fCom = null; } if (!Array.isArray(S.fCom) || !S.fCom.length) S.fCom = ["Confirmado", "Pendiente"]; }
   const yo = S.perfil && S.perfil.operario_id;
   let ps = S.verArch ? S.proyectos.filter(p => p.archivado) : S.proyectos.filter(p => !p.archivado && enProduccion(p) && (S.verCerrados || p.estado !== "Cerrado"));
   if (q) ps = ps.filter(p => [p.codigo, p.nombre, p.cliente, p.front_nombre].some(v => (v || "").toLowerCase().includes(q)));
@@ -267,6 +273,9 @@ function vProyectos() {
   const cuenta = k => { const o = S.fP; S.fP = k; const n = ps.filter(pasa).length; S.fP = o; return n; };
   const vis = ps.filter(pasa).sort(ordenProyectos);
   const nCerr = S.proyectos.filter(p => p.estado === "Cerrado" && !p.archivado && enProduccion(p)).length, nArch = S.proyectos.filter(p => p.archivado).length;
+  const vivo = p => !p.archivado && (S.verCerrados || p.estado !== "Cerrado");
+  const nCom = e => S.proyectos.filter(p => vivo(p) && estadoCom(p) === e && (e !== "Pendiente" || S.verOpo || conActividad(p))).length;
+  const nOpo = S.proyectos.filter(p => vivo(p) && estadoCom(p) === "Pendiente" && !conActividad(p)).length;
   if (S.verCarg === undefined) S.verCarg = lsP.get("doinn_vcarg") === "1";
   const bloques = GRUPOS_P.map(([k, t]) => { const l = vis.filter(p => info.get(p.id).g === k); if (!l.length) return "";
     const plegado = k === "carg" && !S.verCarg && !q;
@@ -275,7 +284,9 @@ function vProyectos() {
   $app.innerHTML = `
   <div class="search fija"><input id="q" placeholder="Buscar por código, proyecto, cliente o Front…" value="${esc(S.q)}">
   ${can("proyCrear") ? `<button class="btn lime" id="nuevo">+ Nuevo</button>` : ""}</div>
-  ${S.verArch ? "" : `<div class="pjf">${FIL.map(([k, t]) => `<button class="chip ${S.fP === k ? "on" : ""}" data-fp="${k}">${t}<span class="pjf-n">${cuenta(k)}</span></button>`).join("")}</div>`}
+  ${S.verArch ? "" : `<div class="pjf">${FIL.map(([k, t]) => `<button class="chip ${S.fP === k ? "on" : ""}" data-fp="${k}">${t}<span class="pjf-n">${cuenta(k)}</span></button>`).join("")}</div>
+  <div class="pjf pjcom"><span class="pjcom-t">Estado comercial</span>${COMS.map(e => `<button class="chip ${S.fCom.includes(e) ? "on" : ""}" data-fcom="${e}"><i class="dot" style="background:${COL_COM[e]}"></i>${e}<span class="pjf-n">${nCom(e)}</span></button>`).join("")}
+  ${S.fCom.includes("Pendiente") && (nOpo || S.verOpo) ? `<button class="link" id="vopo">${S.verOpo ? "Ocultar" : "Ver"} oportunidades sin actividad (${nOpo})</button>` : ""}</div>`}
   <div class="row" style="gap:14px">${S.verArch ? "" : `<button class="link" id="vc">${S.verCerrados ? "Ocultar" : "Ver"} proyectos terminados (${nCerr}) ▾</button>`}
   ${nArch || S.verArch ? `<button class="link" id="va">${S.verArch ? "‹ Volver a los proyectos activos" : `Ver archivados (${nArch})`}</button>` : ""}</div>
   ${S.verArch ? "" : sinCargar() + incidenciasParaMi()}
@@ -285,6 +296,10 @@ function vProyectos() {
   const qi = document.getElementById("q");
   qi.oninput = () => { S.q = qi.value; const pos = qi.selectionStart; vProyectos(); const n = document.getElementById("q"); n.focus(); n.setSelectionRange(pos, pos); };
   $app.querySelectorAll("[data-fp]").forEach(b => b.onclick = () => { S.fP = b.dataset.fp; lsP.set("doinn_fp", S.fP); vProyectos(); });
+  $app.querySelectorAll("[data-fcom]").forEach(b => b.onclick = () => { const e = b.dataset.fcom, on = S.fCom.includes(e);
+    if (on && S.fCom.length === 1) return toast("Deja al menos un estado comercial marcado");
+    S.fCom = on ? S.fCom.filter(x => x !== e) : COMS.filter(x => x === e || S.fCom.includes(x)); lsP.set("doinn_fcom", JSON.stringify(S.fCom)); vProyectos(); });
+  const vo = document.getElementById("vopo"); if (vo) vo.onclick = () => { S.verOpo = !S.verOpo; vProyectos(); };
   const vg = document.getElementById("vcarg"); if (vg) vg.onclick = () => { S.verCarg = !S.verCarg; lsP.set("doinn_vcarg", S.verCarg ? "1" : "0"); vProyectos(); };
   const vcb = document.getElementById("vc"); if (vcb) vcb.onclick = () => { S.verCerrados = !S.verCerrados; vProyectos(); };
   const vab = document.getElementById("va"); if (vab) vab.onclick = () => { S.verArch = !S.verArch; vProyectos(); };
@@ -329,7 +344,8 @@ function card(p, x) {
   // Solo alertas: si no hay, no sale ninguna píldora
   const al = [];
   if (p.archivado) al.push(["Archivado", ""]);
-  if (estadoCom(p) === "Cancelado") al.push(["Cancelado", "bad"]);
+  if (estadoCom(p) === "Cancelado") al.push([st.n ? `Cancelado con ${st.n} elem. en despiece` : "Cancelado", "bad"]);
+  else if (estadoCom(p) === "Pendiente" && grp !== "term") al.push(["Sin confirmar", "warn"]);
   if (scl === "bad" || scl === "warn") al.push([slab, scl]);
   if (!p.coordinacion_ok && grp !== "carg" && grp !== "term") al.push(["Sin coordinar", "warn"]);
   if (!p.listado_cerrado && S.nCargas && S.nCargas.get(p.id) && d !== null && d >= 0 && d <= 2 && grp !== "carg") al.push(["Cargas adicionales sin cerrar", "warn"]);
