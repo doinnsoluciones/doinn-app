@@ -138,7 +138,7 @@ function resumenHTML(ctx, D, vis, M) {
   const porMes = L.resumen(vis, f => (f.fecha || "").slice(0, 7) || null).sort((a, b) => String(a.k).localeCompare(String(b.k)));
   const mx = Math.max(...porMes.map(x => Math.abs(x.total)), 1);
   return `<div class="ctot"><span><b>${L.miles(T.n, 0)}</b> facturas</span><span>Base <b>${eur(T.base)}</b></span><span>IVA <b>${eur(T.iva)}</b></span><span>Total <b>${eur(T.total)}</b></span></div>
-  <section class="card cres"><h3>Gasto por mes</h3>${porMes.length ? `<div class="cmes">${porMes.map(x => `<div class="cmes-c" title="${x.k === "—" ? "Sin fecha" : MESES[+x.k.slice(5, 7) - 1] + " " + x.k.slice(0, 4)}: ${eur(x.total)} (${x.n} facturas)"><i style="height:${Math.max(2, Math.abs(x.total) / mx * 100)}%"></i><span>${x.k === "—" ? "s/f" : MESES[+x.k.slice(5, 7) - 1].slice(0, 3) + " " + x.k.slice(2, 4)}</span></div>`).join("")}</div>` : `<div class="code">Sin datos.</div>`}</section>
+  <section class="card cres"><h3>Gasto por mes</h3>${porMes.length ? `<div class="cgmes">${porMes.map(x => `<div class="cgmes-c" title="${x.k === "—" ? "Sin fecha" : MESES[+x.k.slice(5, 7) - 1] + " " + x.k.slice(0, 4)}: ${eur(x.total)} (${x.n} facturas)"><i style="height:${Math.max(2, Math.abs(x.total) / mx * 100)}%"></i><span>${x.k === "—" ? "s/f" : MESES[+x.k.slice(5, 7) - 1].slice(0, 3) + " " + x.k.slice(2, 4)}</span></div>`).join("")}</div>` : `<div class="code">Sin datos.</div>`}</section>
   <div class="cres-g">
     ${bloque("Por familia", L.resumen(vis, f => f.familia_id), k => k === "—" ? "Sin familia" : M.faNom(k))}
     ${bloque("Por proveedor", L.resumen(vis, f => f.proveedor_id), k => k === "—" ? "Sin proveedor" : M.prNom(k))}

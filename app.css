@@ -1632,10 +1632,10 @@ table.clin{min-width:640px}
 .cbar-b i{display:block;height:100%;background:var(--lime-d);border-radius:5px}
 .cbar-v{text-align:right;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
 .cbar-v small{display:block;font-weight:400;color:var(--muted2);font-size:11px}
-.cmes{display:flex;align-items:flex-end;gap:4px;height:170px;overflow-x:auto;padding-bottom:22px}
-.cmes-c{flex:1 0 34px;height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;position:relative}
-.cmes-c i{display:block;width:70%;background:var(--lime-d);border-radius:4px 4px 0 0}
-.cmes-c span{position:absolute;bottom:-20px;font-size:11px;color:var(--muted2);white-space:nowrap}
+.cgmes{display:flex;align-items:flex-end;gap:4px;height:170px;overflow-x:auto;padding-bottom:22px}
+.cgmes-c{flex:1 0 34px;height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;position:relative}
+.cgmes-c i{display:block;width:70%;background:var(--lime-d);border-radius:4px 4px 0 0}
+.cgmes-c span{position:absolute;bottom:-20px;font-size:11px;color:var(--muted2);white-space:nowrap}
 @media (max-width:760px){
   .cfil-g select,.cfil-g #cf_proy,.cfil-g #cf_prov,.cfil-g label{flex:1 1 100%}.cfil-g label input{flex:1}
   .frm .four{grid-template-columns:1fr 1fr}
