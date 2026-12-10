@@ -372,7 +372,7 @@ const celdasRuta = (p, st, sem) => rutaProyecto(p, st, sem).map(c => `<span clas
 function filaP(p, x) {
   const st = x.st, sem = x.sem, f = p.fecha_carga ? pd(p.fecha_carga) : null, d = dias(p.fecha_carga);
   const tile = sem.n === "rojo" || sem.n === "ambar" ? sem.n : "gris";
-  const sub = cuentaAtras(p) + (p.hora_carga && d !== null && d >= 0 && d <= 3 ? " · " + p.hora_carga : "");
+  const sub = cuentaAtras(p) + (p.hora_carga && d !== null && d >= 0 && d <= 3 ? `<span class="pjr-hh"> · ${esc(p.hora_carga)}</span>` : "");
   const pills = [p.archivado ? "ARCHIVADO" : "", estadoCom(p) === "Pendiente" ? "SIN CONFIRMAR" : "", estadoCom(p) === "Cancelado" ? "CANCELADO" : "", p.estado_forzado ? "✎ " + p.estado_forzado.toUpperCase() : ""].filter(Boolean);
   return `<a class="pjr" href="#/p/${p.id}">
     <div class="pjr-f ${tile}">${f ? `<b>${String(f.getDate()).padStart(2, "0")}</b><span>${MES3[f.getMonth()]}</span>` : `<b>—</b>`}<small class="mono">${sub}</small></div>
@@ -391,7 +391,7 @@ function cabeceraEstado(p) {
   const subs = [p.coordinacion_ok && p.fecha_coordinacion ? new Date(p.fecha_coordinacion).toLocaleDateString("es-ES", { day: "2-digit", month: "2-digit" }) : p.coordinacion_ok ? "hecha" : "pendiente", st.n ? `${st.n} elem.` : "sin despiece", st.n ? `fases ${st.fab}%` : "—", p.fecha_carga ? fd(p.fecha_carga) : "sin fecha"];
   const com = estadoCom(p);
   return `<div class="pjh">
-    <div class="pjr-f ${tile}">${f ? `<b>${String(f.getDate()).padStart(2, "0")}</b><span>${MES3[f.getMonth()]}</span>` : `<b>—</b>`}<small class="mono">${cuentaAtras(p)}${p.hora_carga && d !== null && d >= 0 ? " · " + esc(p.hora_carga) : ""}</small></div>
+    <div class="pjr-f ${tile}">${f ? `<b>${String(f.getDate()).padStart(2, "0")}</b><span>${MES3[f.getMonth()]}</span>` : `<b>—</b>`}<small class="mono">${cuentaAtras(p)}${p.hora_carga && d !== null && d >= 0 ? `<span class="pjr-hh"> · ${esc(p.hora_carga)}</span>` : ""}</small></div>
     <div class="pjh-m"><div class="pjh-t"><h1>${esc(p.nombre || p.codigo)}</h1><span class="mono">${esc(p.codigo || "")}</span><span class="pjr-tag ${com === "Confirmado" ? "ok" : com === "Cancelado" ? "bad" : ""}">${com.toUpperCase()}</span>${p.archivado ? `<span class="pjr-tag">ARCHIVADO</span>` : ""}</div>
       <div class="pjh-s">${[esc(p.cliente || "—"), "Front: " + esc(p.front_nombre || "Sin Front"), ...fases.map(esc)].join(" · ")}</div>
       <div class="pjh-b t-${sem.n}"><b>${esc(sem.txt)}</b>${sem.resp ? ` <span>· ${esc(sem.resp)}</span>` : ""}${sem.avisos.length ? ` <span title="${esc(sem.avisos.join(" · "))}">· +${sem.avisos.length} aviso${sem.avisos.length > 1 ? "s" : ""}</span>` : ""}</div></div>

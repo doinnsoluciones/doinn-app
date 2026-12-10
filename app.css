@@ -1772,7 +1772,7 @@ a.pjr:hover{background:color-mix(in srgb,var(--card) 92%,var(--ink))}
   .pjtop{grid-template-columns:1fr}
   .pjt-h{display:none}
   a.pjr{grid-template-columns:62px minmax(0,1fr);grid-template-areas:"f p" "f r" "f b";column-gap:10px;row-gap:4px;padding:8px 10px 8px 0}
-  .pjr-f{grid-area:f;align-self:stretch;margin:0 0 0 8px;padding:8px 0}.pjr-f b{font-size:22px}.pjr-f small{font-size:10px}
+  .pjr-f{grid-area:f;align-self:stretch;margin:0 0 0 8px;padding:8px 0}.pjr-f b{font-size:22px}.pjr-f small{font-size:10px}.pjr-hh{display:none}
   .pjr-p{grid-area:p;padding:0}.pjr-fr{display:none}.pjr-fm{display:inline}
   .pjr-r{grid-area:r;gap:3px}.pjr-r .rt{height:6px;font-size:0;padding:0;border-radius:2px}.pjr-r .rt.pend{background:var(--s-line)}
   .pjr-b{grid-area:b;padding:0}.pjr-b b{font-size:12px}.pjr-b small{display:none}
