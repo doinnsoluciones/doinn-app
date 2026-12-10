@@ -1,6 +1,6 @@
 // Panel de indicadores
 const V = new URL(import.meta.url).search;
-const { ordenProyectos } = await import("./estados.js" + V);
+const { ordenProyectos, semaforo } = await import("./estados.js" + V);
 export function vPanel(ctx, h) {
   const { $app, S, esc, stats, salud, fd, dias } = ctx;
   const act = S.proyectos.filter(p => p.estado !== "Cerrado" && !p.archivado && ((p.estado_com || "Confirmado") === "Confirmado" || (p.estado_com === "Pendiente" && p.fecha_carga))).sort(ordenProyectos);
@@ -11,7 +11,8 @@ export function vPanel(ctx, h) {
     carga: { t: "Listos para carga", e: e => e.estado_fab === "Hecho" && e.estado_carga !== "Cargado" },
     inc: { t: "Incidencias abiertas", e: e => e.incidencia },
   };
-  const riesgo = act.filter(p => { const [, c] = salud(p, stats(p.id)); return c === "bad"; });
+  // Misma regla que la lista de Proyectos: en riesgo = semáforo rojo («no llega a la carga»)
+  const riesgo = act.filter(p => semaforo(p, stats(p.id)).n === "rojo");
   const fila = (k, g) => { const e = els.filter(g.e); const pr = new Set(e.map(x => x.proyecto_id)); return `<tr data-k="${k}" class="${h === k ? "sel" : ""}"><td>${g.t}</td><td>${e.length}</td><td>${pr.size}</td></tr>`; };
   const sel = h && (grupos[h] ? act.filter(p => els.some(e => e.proyecto_id === p.id && grupos[h].e(e))) : h === "riesgo" ? riesgo : []);
   const prox = act.filter(p => { const d = dias(p.fecha_carga); return d !== null && d >= 0 && d <= 14; }).sort((a, b) => (a.fecha_carga || "").localeCompare(b.fecha_carga || ""));
@@ -34,7 +35,7 @@ export function vPanel(ctx, h) {
     ${fila("inc", grupos.inc)}</table></div>
   ${sel ? `<div class="card"><h2>${esc(grupos[h] ? grupos[h].t : "Proyectos en riesgo")}</h2>${sel.map(p => `<a class="lrow" href="#/p/${p.id}/elementos"><b>${esc(p.nombre)}</b><span class="code">${esc(p.codigo)} · carga ${fd(p.fecha_carga)}</span></a>`).join("") || `<div class="code">Ninguno.</div>`}</div>` : ""}
   <div class="card"><h2>Próximas cargas <small class="code">14 días</small></h2>
-  ${prox.map(p => { const st = stats(p.id); const d = dias(p.fecha_carga); return `<a class="lrow" href="#/p/${p.id}"><div><b>${esc(p.nombre)}</b><div class="code">${esc(p.codigo)} · ${esc(p.front_nombre || "")}</div></div><div class="r"><b>${d === 0 ? "Hoy" : fd(p.fecha_carga)}</b><div class="code">${st.av}% · ${st.n} elem.</div></div></a>`; }).join("") || `<div class="code">No hay cargas en los próximos 14 días.</div>`}</div>`;
+  ${prox.map(p => { const st = stats(p.id); const d = dias(p.fecha_carga); return `<a class="lrow" href="#/p/${p.id}"><div><b>${esc(p.nombre)}</b><div class="code">${esc(p.codigo)} · ${esc(p.front_nombre || "")}</div></div><div class="r"><b>${d === 0 ? "Hoy" : fd(p.fecha_carga)}</b><div class="code">${st.n ? `Fab. ${st.fabHechos}/${st.n} · Carga ${st.carN}/${st.nC}` : "Sin despiece"}</div></div></a>`; }).join("") || `<div class="code">No hay cargas en los próximos 14 días.</div>`}</div>`;
   // Saturación de taller (se calcula aparte: necesita fases, subelementos y personal)
   const sat = document.getElementById("satcard");
   if (sat) import("./saturacion.js" + V).then(async m => { try { const D = await m.cargaSaturacion(ctx); if (document.body.contains(sat)) m.pintaSaturacion(ctx, sat, D, null); } catch (e) { sat.innerHTML = `<h2>Saturación de taller</h2><p class="hint">No se pudo calcular: ${esc(e.message || String(e))}</p>`; } });

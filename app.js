@@ -13,7 +13,7 @@ const { vMelamina } = await import("./melamina.js" + V);
 const { vHistorial } = await import("./historial.js" + V);
 const { vInventario } = await import("./inventario.js" + V);
 const { vPresupuestos } = await import("./presupuestos.js" + V);
-const { COL_COM, estadoCom, confirmado, riesgos, neonOn, ordenProyectos, ESTADOS_OP, COL_OP, estadoAuto, estadoOp, avanceFab } = await import("./estados.js" + V);
+const { COL_COM, estadoCom, confirmado, riesgos, neonOn, ordenProyectos, ESTADOS_OP, COL_OP, estadoAuto, estadoOp, avanceFab, semaforo, rutaProyecto } = await import("./estados.js" + V);
 const { iniciaCabecera, pintaUsuario, pintaNav } = await import("./cabecera.js" + V);
 const { vCartera } = await import("./cartera.js" + V);
 
@@ -112,7 +112,7 @@ function stats(pid) {
   const car = els.filter(x => x.estado_carga === "Cargado").length;
   // Barra «Fab»: avance por fases (un elemento a medias suma su parte); «faltan por fabricar» sigue contando solo los terminados
   const pctF = n ? Math.round(100 * prop.reduce((a, x) => a + avanceFab(x), 0) / n) : 0;
-  return { n, faltaFab: n - fab, faltaCar: nC - car, doc: pct(doc, n), fab: pctF, car: pct(car, nC), av: nC ? Math.round((pct(doc, n) + pctF + pct(car, nC)) / 3) : 0, fabHechos: fab, inc: els.some(x => x.incidencia), fabIni: prop.some(x => x.estado_fab === "Hecho" || x.estado_fab === "En curso"), sinRecibir: els.filter(x => x.adicional && x.recepcion && x.recepcion !== "Recibido").length };
+  return { n, nC, docN: doc, carN: car, faltaFab: n - fab, faltaCar: nC - car, doc: pct(doc, n), fab: pctF, car: pct(car, nC), av: nC ? Math.round((pct(doc, n) + pctF + pct(car, nC)) / 3) : 0, fabHechos: fab, inc: els.some(x => x.incidencia), fabIni: prop.some(x => x.estado_fab === "Hecho" || x.estado_fab === "En curso"), sinRecibir: els.filter(x => x.adicional && x.recepcion && x.recepcion !== "Recibido").length };
 }
 // Regla única de riesgo (etiqueta, aviso y Panel):
 //  · Sin despiece y la carga en 7 días o menos → riesgo
@@ -224,13 +224,17 @@ function vPendiente() {
 }
 // Incidencias abiertas que le tocan al usuario: OT ve las de «Oficina técnica», cada Front las de sus proyectos, SuperAdmin todas
 // Aviso a dirección (SuperAdmin): proyectos cuya fecha de carga ya pasó con elementos sin escanear como cargados
-function sinCargar() {
+function sinCargarLista() {
   // Lo ven SuperAdmin (todos), el encargado/team leader (todos) y cada Front (sus proyectos)
   const yo = S.perfil && S.perfil.operario_id, todo = puede("superadmin") || !!(S.perfil && S.perfil.gestiona_taller);
-  if (!todo && !yo) return "";
+  if (!todo && !yo) return [];
   const hoy = new Date().toLocaleDateString("sv-SE"), d = new Date(); d.setDate(d.getDate() - 30); const lim = d.toLocaleDateString("sv-SE");
   const ps = S.proyectos.filter(p => !p.archivado && p.estado_com !== "Cancelado" && p.hay_carga !== false && p.fecha_carga && p.fecha_carga < hoy && p.fecha_carga >= lim && (todo || p.front_id === yo))
     .map(p => ({ p, n: S.elementos.filter(e => e.proyecto_id === p.id && e.estado_carga !== "Cargado").length })).filter(x => x.n).sort((a, b) => b.p.fecha_carga.localeCompare(a.p.fecha_carga));
+  return ps;
+}
+function sinCargar() {
+  const ps = sinCargarLista();
   if (!ps.length) return "";
   return `<div class="card incaviso carav"><div class="pj-top"><b>🚚 Sin cargar tras la fecha de carga · ${ps.length} proyecto${ps.length > 1 ? "s" : ""}</b></div>
     ${ps.slice(0, 6).map(x => `<a class="incl" href="#/p/${x.p.id}/carga"><b>${esc(x.p.nombre || x.p.codigo)}</b><span class="code">carga ${fd(x.p.fecha_carga)} · ${x.n} elemento${x.n > 1 ? "s" : ""} sin escanear como cargado${x.n > 1 ? "s" : ""}</span></a>`).join("")}
@@ -266,12 +270,16 @@ function vProyectos() {
   const yo = S.perfil && S.perfil.operario_id;
   let ps = S.verArch ? S.proyectos.filter(p => p.archivado) : S.proyectos.filter(p => !p.archivado && enProduccion(p) && (S.verCerrados || p.estado !== "Cerrado"));
   if (q) ps = ps.filter(p => [p.codigo, p.nombre, p.cliente, p.front_nombre].some(v => (v || "").toLowerCase().includes(q)));
-  const info = new Map(ps.map(p => { const st = stats(p.id); return [p.id, { st, g: grupoDe(p, st), sl: salud(p, st) }]; }));
+  const info = new Map(ps.map(p => { const st = stats(p.id), g = grupoDe(p, st), d = dias(p.fecha_carga);
+    const sem = semaforo(p, st, { cargasSinCerrar: !p.listado_cerrado && S.nCargas && S.nCargas.get(p.id) && d !== null && d >= 0 && d <= 2 && g !== "carg" });
+    return [p.id, { st, g, sl: salud(p, st), sem }]; }));
   const FIL = [["", "Todos"], ...(yo ? [["mios", "Mis proyectos"]] : []), ["riesgo", "En riesgo"], ["sincoord", "Sin coordinar"], ["semana", "Esta semana"]];
   const pasa = p => { const x = info.get(p.id);
-    return S.fP === "mios" ? p.front_id === yo : S.fP === "riesgo" ? x.sl[1] === "bad" || riesgos(p, x.st.n).length > 0 : S.fP === "sincoord" ? !p.coordinacion_ok && x.g !== "carg" && x.g !== "term" : S.fP === "semana" ? x.g === "urg" || x.g === "sem" : true; };
+    return S.fP === "mios" ? p.front_id === yo : S.fP === "riesgo" ? x.sem.n === "rojo" : S.fP === "sincoord" ? !p.coordinacion_ok && x.g !== "carg" && x.g !== "term" : S.fP === "semana" ? x.g === "urg" || x.g === "sem" : true; };
   const cuenta = k => { const o = S.fP; S.fP = k; const n = ps.filter(pasa).length; S.fP = o; return n; };
-  const vis = ps.filter(pasa).sort(ordenProyectos);
+  const vis0 = ps.filter(pasa).sort(ordenProyectos);
+  // Filtros del panel superior (nivel del semáforo y día de carga); se suman a los de arriba
+  const vis = vis0.filter(p => (!S.fSem || info.get(p.id).sem.n === S.fSem) && (!S.fDia || p.fecha_carga === S.fDia));
   const nCerr = S.proyectos.filter(p => p.estado === "Cerrado" && !p.archivado && enProduccion(p)).length, nArch = S.proyectos.filter(p => p.archivado).length;
   const vivo = p => !p.archivado && (S.verCerrados || p.estado !== "Cerrado");
   const nCom = e => S.proyectos.filter(p => vivo(p) && estadoCom(p) === e && (e !== "Pendiente" || S.verOpo || conActividad(p))).length;
@@ -279,8 +287,24 @@ function vProyectos() {
   if (S.verCarg === undefined) S.verCarg = lsP.get("doinn_vcarg") === "1";
   const bloques = GRUPOS_P.map(([k, t]) => { const l = vis.filter(p => info.get(p.id).g === k); if (!l.length) return "";
     const plegado = k === "carg" && !S.verCarg && !q;
-    return `<div class="pjg ${k}"><b>${t}</b><span class="pjg-n">${l.length}</span>${k === "carg" ? `<button class="link" id="vcarg">${plegado ? "Mostrar ▾" : "Ocultar ▴"}</button>` : ""}</div>
-      ${plegado ? "" : l.map(p => card(p, info.get(p.id))).join("")}`; }).join("");
+    return `<div class="pjt-g ${k}"><b>${t}</b><span class="mono">· ${l.length}</span>${k === "carg" ? `<button class="link" id="vcarg">${plegado ? "Mostrar ▾" : "Ocultar ▴"}</button>` : ""}</div>
+      ${plegado ? "" : l.map(p => filaP(p, info.get(p.id))).join("")}`; }).join("");
+  // Panel superior: estado de los proyectos (semáforo) y cargas de los próximos 14 días
+  const vivos = vis0.filter(p => !["term", "carg"].includes(info.get(p.id).g));
+  const nSem = k => vivos.filter(p => info.get(p.id).sem.n === k).length;
+  const SEMS = [["rojo", "No llegan"], ["ambar", "Van justos"], ["verde", "A tiempo"], ["gris", "Sin empezar"]];
+  const d0 = hoy(), dias14 = Array.from({ length: 14 }, (_, i) => { const x = new Date(d0); x.setDate(x.getDate() + i); return x; });
+  const isoD = x => x.toLocaleDateString("sv-SE"), DS = ["D", "L", "M", "X", "J", "V", "S"];
+  const scl = sinCargarLista();
+  const panelSup = S.verArch ? "" : `<div class="pjtop">
+    <div class="card pjk"><div class="pjk-h"><span>Estado de los proyectos</span><span class="mono">${vivos.length} proy.</span></div>
+      <div class="pjk-bar">${SEMS.map(([k]) => nSem(k) ? `<i class="s-${k}" style="flex:${nSem(k)}"></i>` : "").join("")}</div>
+      <div class="pjk-n">${SEMS.map(([k, t]) => `<button class="${S.fSem === k ? "on" : ""}" data-fsem="${k}"><b class="mono t-${k}">${nSem(k)}</b><span>${t}</span></button>`).join("")}</div></div>
+    <div class="card pjk"><div class="pjk-h"><span>Cargas · próximos 14 días</span>${scl.length ? `<button class="link pjk-al" id="vscar">⚠ ${scl.length} sin cargar tras la fecha ${S.verSinCar ? "▴" : "▾"}</button>` : ""}</div>
+      <div class="pjk-d">${dias14.map((x, i) => { const di = isoD(x), l = ps.filter(p => p.fecha_carga === di && !caidoP(p)).sort(ordenProyectos);
+        return `<button class="${i === 0 ? "hoy" : ""} ${S.fDia === di ? "on" : ""}" data-fdia="${di}" title="${esc(l.map(p => p.nombre).join(" · ") || "Sin cargas")}"><span class="mono">${DS[x.getDay()]}${x.getDate()}</span><em>${l.slice(0, 4).map(p => `<i class="s-${info.has(p.id) ? info.get(p.id).sem.n : "gris"}"></i>`).join("")}${l.length > 4 ? `<small>+${l.length - 4}</small>` : ""}</em></button>`; }).join("")}</div></div>
+  </div>
+  ${S.fSem || S.fDia ? `<div class="pjk-f">Filtrando: ${S.fSem ? esc(SEMS.find(x => x[0] === S.fSem)[1]) : ""}${S.fSem && S.fDia ? " · " : ""}${S.fDia ? "carga el " + fd(S.fDia) : ""} <button class="link" id="qsem">✕ Quitar</button></div>` : ""}`;
   $app.innerHTML = `
   <div class="search fija"><input id="q" placeholder="Buscar por código, proyecto, cliente o Front…" value="${esc(S.q)}">
   ${can("proyCrear") ? `<button class="btn lime" id="nuevo">+ Nuevo</button>` : ""}</div>
@@ -289,10 +313,12 @@ function vProyectos() {
   ${S.fCom.includes("Pendiente") && (nOpo || S.verOpo) ? `<button class="link" id="vopo">${S.verOpo ? "Ocultar" : "Ver"} oportunidades sin actividad (${nOpo})</button>` : ""}</div>`}
   <div class="row" style="gap:14px">${S.verArch ? "" : `<button class="link" id="vc">${S.verCerrados ? "Ocultar" : "Ver"} proyectos terminados (${nCerr}) ▾</button>`}
   ${nArch || S.verArch ? `<button class="link" id="va">${S.verArch ? "‹ Volver a los proyectos activos" : `Ver archivados (${nArch})`}</button>` : ""}</div>
-  ${S.verArch ? "" : sinCargar() + incidenciasParaMi()}
+  ${panelSup}
+  ${S.verArch ? "" : (S.verSinCar ? sinCargar() : "") + incidenciasParaMi()}
   ${!S.verArch && can("horasExtra") ? `<div id="hpend"></div>` : ""}
   ${S.verArch ? `<p class="hint"><b>Proyectos archivados.</b> No aparecen en planificación, panel ni muelle. Ábrelos para desarchivarlos.</p>` : ""}
-  ${bloques || `<div class="empty">No hay proyectos que coincidan.</div>`}`;
+  ${bloques ? `<div class="pjt"><div class="pjt-h"><span>Carga</span><span>Proyecto · cliente</span><span>Front</span><span class="pjr-r"><span>Coord.</span><span>Despiece</span><span>Fabric.</span><span>Carga</span></span><span>Bloqueo · siguiente paso</span></div>${bloques}</div>
+  <p class="hint pjt-ley">Fecha en rojo: no llega · ámbar: va justo · gris: normal. Ruta: casilla con borde = la que bloquea · verde = hecho. Fabricación y carga: elementos terminados o cargados / total.</p>` : `<div class="empty">No hay proyectos que coincidan.</div>`}`;
   const qi = document.getElementById("q");
   qi.oninput = () => { S.q = qi.value; const pos = qi.selectionStart; vProyectos(); const n = document.getElementById("q"); n.focus(); n.setSelectionRange(pos, pos); };
   $app.querySelectorAll("[data-fp]").forEach(b => b.onclick = () => { S.fP = b.dataset.fp; lsP.set("doinn_fp", S.fP); vProyectos(); });
@@ -300,12 +326,15 @@ function vProyectos() {
     if (on && S.fCom.length === 1) return toast("Deja al menos un estado comercial marcado");
     S.fCom = on ? S.fCom.filter(x => x !== e) : COMS.filter(x => x === e || S.fCom.includes(x)); lsP.set("doinn_fcom", JSON.stringify(S.fCom)); vProyectos(); });
   const vo = document.getElementById("vopo"); if (vo) vo.onclick = () => { S.verOpo = !S.verOpo; vProyectos(); };
+  $app.querySelectorAll("[data-fsem]").forEach(b => b.onclick = () => { S.fSem = S.fSem === b.dataset.fsem ? "" : b.dataset.fsem; vProyectos(); });
+  $app.querySelectorAll("[data-fdia]").forEach(b => b.onclick = () => { S.fDia = S.fDia === b.dataset.fdia ? "" : b.dataset.fdia; vProyectos(); });
+  const qs = document.getElementById("qsem"); if (qs) qs.onclick = () => { S.fSem = ""; S.fDia = ""; vProyectos(); };
+  const vsc = document.getElementById("vscar"); if (vsc) vsc.onclick = () => { S.verSinCar = !S.verSinCar; vProyectos(); };
   const vg = document.getElementById("vcarg"); if (vg) vg.onclick = () => { S.verCarg = !S.verCarg; lsP.set("doinn_vcarg", S.verCarg ? "1" : "0"); vProyectos(); };
   const vcb = document.getElementById("vc"); if (vcb) vcb.onclick = () => { S.verCerrados = !S.verCerrados; vProyectos(); };
   const vab = document.getElementById("va"); if (vab) vab.onclick = () => { S.verArch = !S.verArch; vProyectos(); };
   const nb = document.getElementById("nuevo"); if (nb) nb.onclick = () => location.hash = "#/nuevo";
   const hp = document.getElementById("hpend"); if (hp) import("./horas.js" + V).then(m => m.avisoHoras(ctx(), hp));
-  anchoCols();
 }
 // Columnas de la línea de datos: estado, código, Front y elementos miden lo que su texto más largo; el cliente se queda el resto
 function anchoCols() {
@@ -335,42 +364,53 @@ function alineaMeta() {
 }
 let _alineaT; addEventListener("resize", () => { clearTimeout(_alineaT); _alineaT = setTimeout(() => document.querySelector(".pj-meta") && alineaMeta(), 150); });
 const MES3 = ["ENE", "FEB", "MAR", "ABR", "MAY", "JUN", "JUL", "AGO", "SEP", "OCT", "NOV", "DIC"];
-function card(p, x) {
-  const st = x ? x.st : stats(p.id), grp = x ? x.g : grupoDe(p, st), [slab, scl] = x ? x.sl : salud(p, st);
-  const d = dias(p.fecha_carga), f = p.fecha_carga ? pd(p.fecha_carga) : null, eo = estadoOp(p, st);
-  const cuando = d === null ? "sin fecha" : grp === "carg" ? (d < 0 ? `cargado hace ${-d} día${d === -1 ? "" : "s"}` : "cargado") : d === 0 ? "hoy" : d === 1 ? "mañana" : `en ${d} días`;
-  const falta = st.faltaFab > 0 || !st.n;
-  const tono = grp === "carg" || grp === "term" ? "ok" : d !== null && d <= 1 && falta ? "bad" : d !== null && d <= 3 && falta ? "warn" : "";
-  // Solo alertas: si no hay, no sale ninguna píldora
-  const al = [];
-  if (p.archivado) al.push(["Archivado", ""]);
-  if (estadoCom(p) === "Cancelado") al.push([st.n ? `Cancelado con ${st.n} elem. en despiece` : "Cancelado", "bad"]);
-  else if (estadoCom(p) === "Pendiente" && grp !== "term") al.push(["Sin confirmar", "warn"]);
-  if (scl === "bad" || scl === "warn") al.push([slab, scl]);
-  if (!p.coordinacion_ok && grp !== "carg" && grp !== "term") al.push(["Sin coordinar", "warn"]);
-  if (!p.listado_cerrado && S.nCargas && S.nCargas.get(p.id) && d !== null && d >= 0 && d <= 2 && grp !== "carg") al.push(["Cargas adicionales sin cerrar", "warn"]);
-  if (st.inc) al.push(["Incidencia abierta", "bad"]);
-  const otros = riesgos(p, st.n).filter(r => /^Fechas incompletas/.test(r));
-  if (otros.length && grp !== "term") al.push([otros[0], ""]);
-  const barra = (t, v) => `<div class="pjc-b"><span class="pjc-l"><small>${t}</small><b>${v}%</b></span><span class="pjc-bar"><i class="${v >= 100 ? "ok" : v > 0 ? "on" : ""}" style="width:${v}%"></i></span></div>`;
-  return `<a class="card pjc" href="#/p/${p.id}">
-    <div class="pjc-f ${tono}">${f ? `<b>${String(f.getDate()).padStart(2, "0")}</b><span>${MES3[f.getMonth()]}</span>` : `<b>—</b>`}<small>${cuando}</small></div>
-    <div class="pjc-m"><div class="pj-name">${esc(p.nombre || p.codigo)}</div>
-      <div class="pjc-s"><span class="pjc-e" style="--c:${COL_OP[eo] || "#8E9C9C"}">${esc(eo)}${p.estado_forzado ? " ✎" : ""}</span><b class="pjc-c" title="${esc(p.cliente || "")}">${esc(p.cliente || "—")}</b><span>${esc(p.codigo)}</span><span class="pjc-c">${esc(p.front_nombre || "Sin Front")}</span><span>${st.n} elem.</span></div>
-      ${al.length ? `<div class="pjc-a">${al.map(([t, c, col]) => `<span class="pill ${c === "com" ? "" : c}" ${col ? `style="background:${col}33;color:var(--ink)"` : ""}>${esc(t)}</span>`).join("")}</div>` : ""}</div>
-    <div class="pjc-p">${barra("Doc", st.doc)}${barra("Fab", st.fab)}${barra("Carga", st.car)}</div></a>`;
+const caidoP = p => estadoCom(p) === "Cancelado";
+// Cuenta atrás hasta la carga: D-3 = faltan 3 días (D+2 = hace 2 días)
+const cuentaAtras = p => { const d = dias(p.fecha_carga); return d === null ? "sin fecha" : d < 0 ? `D+${-d}` : `D-${d}`; };
+const celdasRuta = (p, st, sem) => rutaProyecto(p, st, sem).map(c => `<span class="rt ${c.s}${c.s === "blq" ? " " + sem.n : ""}" title="${c.k}">${esc(c.v)}</span>`).join("");
+// Fila del tablero de proyectos: fecha en color (semáforo) · proyecto · Front · ruta · bloqueo
+function filaP(p, x) {
+  const st = x.st, sem = x.sem, f = p.fecha_carga ? pd(p.fecha_carga) : null, d = dias(p.fecha_carga);
+  const tile = sem.n === "rojo" || sem.n === "ambar" ? sem.n : "gris";
+  const sub = cuentaAtras(p) + (p.hora_carga && d !== null && d >= 0 && d <= 3 ? " · " + p.hora_carga : "");
+  const pills = [p.archivado ? "ARCHIVADO" : "", estadoCom(p) === "Pendiente" ? "SIN CONFIRMAR" : "", estadoCom(p) === "Cancelado" ? "CANCELADO" : "", p.estado_forzado ? "✎ " + p.estado_forzado.toUpperCase() : ""].filter(Boolean);
+  return `<a class="pjr" href="#/p/${p.id}">
+    <div class="pjr-f ${tile}">${f ? `<b>${String(f.getDate()).padStart(2, "0")}</b><span>${MES3[f.getMonth()]}</span>` : `<b>—</b>`}<small class="mono">${sub}</small></div>
+    <div class="pjr-p"><div class="pjr-n"><b>${esc(p.nombre || p.codigo)}</b>${pills.map(t => `<span class="pjr-tag">${esc(t)}</span>`).join("")}</div><div class="pjr-c"><span class="mono">${esc(p.codigo || "")}</span> · ${esc(p.cliente || "—")}<span class="pjr-fm"> · ${esc(p.front_nombre || "Sin Front")}</span></div></div>
+    <div class="pjr-fr">${esc(p.front_nombre || "Sin Front")}</div>
+    <div class="pjr-r">${celdasRuta(p, st, sem)}</div>
+    <div class="pjr-b t-${sem.n}"><b>${esc(sem.txt)}</b><small>${[sem.resp, sem.avisos.length ? `<span title="${esc(sem.avisos.join(" · "))}">+${sem.avisos.length} aviso${sem.avisos.length > 1 ? "s" : ""}</span>` : ""].filter(Boolean).join(" · ")}</small></div></a>`;
 }
-function vProyecto(id, tab = "ficha") {
+// Cabecera compacta de la ficha de proyecto (estado de un vistazo, encima de las pestañas)
+function cabeceraEstado(p) {
+  const st = stats(p.id), sem = semaforo(p, st), f = p.fecha_carga ? pd(p.fecha_carga) : null, d = dias(p.fecha_carga);
+  const tile = sem.n === "rojo" || sem.n === "ambar" ? sem.n : "gris";
+  const rango = (a, b) => a ? fd(a) + (b && b !== a ? "–" + fd(b) : "") : "";
+  const fases = [p.hay_montaje !== false && p.fecha_montaje ? "Montaje " + rango(p.fecha_montaje, p.fecha_montaje_fin) : "", p.hay_evento !== false && p.evento_inicio ? "Evento " + rango(p.evento_inicio, p.evento_fin) : "", p.hay_desmontaje !== false && p.fecha_desmontaje ? "Desmontaje " + rango(p.fecha_desmontaje, p.fecha_desmontaje_fin) : ""].filter(Boolean);
+  const rt = rutaProyecto(p, st, sem);
+  const subs = [p.coordinacion_ok && p.fecha_coordinacion ? new Date(p.fecha_coordinacion).toLocaleDateString("es-ES", { day: "2-digit", month: "2-digit" }) : p.coordinacion_ok ? "hecha" : "pendiente", st.n ? `${st.n} elem.` : "sin despiece", st.n ? `fases ${st.fab}%` : "—", p.fecha_carga ? fd(p.fecha_carga) : "sin fecha"];
+  const com = estadoCom(p);
+  return `<div class="pjh">
+    <div class="pjr-f ${tile}">${f ? `<b>${String(f.getDate()).padStart(2, "0")}</b><span>${MES3[f.getMonth()]}</span>` : `<b>—</b>`}<small class="mono">${cuentaAtras(p)}${p.hora_carga && d !== null && d >= 0 ? " · " + esc(p.hora_carga) : ""}</small></div>
+    <div class="pjh-m"><div class="pjh-t"><h1>${esc(p.nombre || p.codigo)}</h1><span class="mono">${esc(p.codigo || "")}</span><span class="pjr-tag ${com === "Confirmado" ? "ok" : com === "Cancelado" ? "bad" : ""}">${com.toUpperCase()}</span>${p.archivado ? `<span class="pjr-tag">ARCHIVADO</span>` : ""}</div>
+      <div class="pjh-s">${[esc(p.cliente || "—"), "Front: " + esc(p.front_nombre || "Sin Front"), ...fases.map(esc)].join(" · ")}</div>
+      <div class="pjh-b t-${sem.n}"><b>${esc(sem.txt)}</b>${sem.resp ? ` <span>· ${esc(sem.resp)}</span>` : ""}${sem.avisos.length ? ` <span title="${esc(sem.avisos.join(" · "))}">· +${sem.avisos.length} aviso${sem.avisos.length > 1 ? "s" : ""}</span>` : ""}</div></div>
+    <div class="pjh-r">${rt.map((c, i) => `<div class="rt2 ${c.s}${c.s === "blq" ? " " + sem.n : ""}"><small>${c.k}</small><b class="mono">${esc(c.v)}</b><span class="mono">${esc(subs[i])}</span></div>`).join("")}</div>
+  </div>`;
+}
+function vProyecto(id, tab = "") {
   const p = S.proyectos.find(x => x.id === +id);
   if (!p) { $app.innerHTML = `<div class="empty">Proyecto no encontrado.</div>`; return; }
-  const tabs = [["ficha", "Ficha"], ["elementos", "Elementos"], ["despiece", "Despiece"], ["carga", "Carga"], ["retorno", "Retorno"], ["equipo", "Equipo"]].filter(([k]) => ver(k));
+  // «Elementos» es la pestaña de entrada; los datos de siempre del proyecto pasan a «Datos del proyecto», al final
+  const nEl = S.elementos.filter(e => e.proyecto_id === p.id && !e.adicional).length;
+  const tabs = [["elementos", `Elementos${nEl ? ` <span class="mono">${nEl}</span>` : ""}`], ["despiece", "Despiece"], ["carga", "Carga"], ["retorno", "Retorno"], ["equipo", "Equipo"], ["ficha", "Datos del proyecto"]].filter(([k]) => ver(k));
   if (!tabs.length) { $app.innerHTML = `<div class="empty">No tienes acceso a las fichas de proyecto.</div>`; return; }
   if (!tabs.some(([k]) => k === tab)) tab = tabs[0][0];
   let body = "";
   if (tab === "ficha") body = fichaLectura(p);
   else if (["elementos", "despiece", "carga", "retorno", "equipo"].includes(tab)) body = `<div id="tabc"></div>`;
   else body = `<div class="card empty">Esta pestaña llega en los próximos días.</div>`;
-  $app.innerHTML = `<a class="back" href="#/">‹ Proyectos</a><div class="code">${esc(p.codigo)}${p.archivado ? ` · <b>ARCHIVADO</b>` : ""}</div><h1>${esc(p.nombre || "")}</h1>
+  $app.innerHTML = `<a class="back" href="#/">‹ Proyectos</a>${cabeceraEstado(p)}
   <div class="ftw"><div class="ftabs">${tabs.map(([k, l]) => `<a href="#/p/${p.id}/${k}" class="ftab ${k === tab ? "on" : ""}">${l}</a>`).join("")}</div><div class="fpanel">${body}</div></div>`;
   const ba = document.getElementById("barch");
   if (ba) ba.onclick = async () => {
@@ -592,7 +632,7 @@ async function route() {
   if (h[0] === "p" && h[2] === "editar") { const p = S.proyectos.find(x => x.id === +h[1]); return p && can("proyEditar") ? vFicha(ctx(), p) : vProyecto(h[1]); }
   if (h[0] === "p" && h[2] === "desp") { const p = S.proyectos.find(x => x.id === +h[1]); return p ? vElementoForm(ctx(), p, h[3]) : vProyectos(); }
   if (h[0] === "p" && h[2] === "el") { const p = S.proyectos.find(x => x.id === +h[1]); S.dirty = true; return p ? vElemento(ctx(), p, h[3]) : vProyectos(); }
-  if (h[0] === "p") return vProyecto(h[1], h[2] || "ficha");
+  if (h[0] === "p") return vProyecto(h[1], h[2] || "");
   if (h[0] === "usuarios") return vUsuarios();
   if (h[0] === "cartera") return vCartera(ctx());
   if (h[0] === "compras") return (await import("./compras.js" + V)).vCompras(ctx(), h[1] || "");

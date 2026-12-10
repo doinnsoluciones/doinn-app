@@ -72,7 +72,7 @@ export function vFicha(ctx, p) {
     </div>${VEHF[k] ? `<div class="g-veh" id="gv_${VEHF[k][1]}"><div id="vehs_${VEHF[k][1]}" class="vh-list"></div><div class="vh-add"><button type="button" class="btn sm ghost" id="bveh_${VEHF[k][1]}">+ Vehículo de ${VEHF[k][0].toLowerCase()}</button></div></div>` : ""}`).join("");
 
   $app.innerHTML = `
-  <a class="back" href="${nuevo ? "#/" : `#/p/${p.id}`}">‹ ${nuevo ? "Proyectos" : "Ficha"}</a>
+  <a class="back" href="${nuevo ? "#/" : `#/p/${p.id}/ficha`}">‹ ${nuevo ? "Proyectos" : "Datos del proyecto"}</a>
   <h1>${nuevo ? "Nuevo proyecto" : "Ficha " + esc(p.codigo)}</h1>
   <p class="hint">Los campos con * son obligatorios. El resto puedes completarlo más adelante. Lo que escribas se guarda como borrador hasta que pulses Guardar.</p>
   <div class="borr" id="borr" hidden>Hemos recuperado lo que tenías sin guardar. <button type="button" class="link">Descartar borrador</button></div>
@@ -230,7 +230,7 @@ export function vFicha(ctx, p) {
     limpiaBorrador();
     toast("Proyecto guardado");
     await recargar();
-    location.hash = `#/p/${r.data.id}`;
+    location.hash = `#/p/${r.data.id}${nuevo ? "" : "/ficha"}`;
   };
   const bd = $("bdel");
   if (bd) bd.onclick = async () => {
