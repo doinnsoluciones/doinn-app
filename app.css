@@ -1683,3 +1683,21 @@ main[data-w=ancho]{max-width:1680px}
   #app[data-w=ancho] .pnav .seg2{overflow-x:auto;flex-wrap:nowrap;max-width:100%;scrollbar-width:none}
   #app[data-w=ancho] .pnav .seg2 a{white-space:nowrap;flex:0 0 auto}
 }
+
+/* Muelle · pedidos de material con varias líneas */
+.pf-lh,.pf-l{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr) minmax(0,1.5fr) 40px;gap:8px;align-items:center}
+.frm .pf-l select{margin-top:0}
+.pf-lh{font-size:13px;color:var(--muted2);margin:2px 0 -2px}
+.pf-ls{display:flex;flex-direction:column;gap:6px}
+.frm .pf-l input{margin-top:0}
+.pf-l .pl-x{height:42px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--muted2);font-size:20px;line-height:1;cursor:pointer}
+.pf-l .pl-x:hover{color:var(--red);border-color:var(--red)}
+.pf-la{align-items:center;gap:12px;margin:8px 0 12px;flex-wrap:wrap}.pf-la .hint{margin:0;font-size:12px}
+.pd-ls{border:1px solid var(--line);border-radius:12px;overflow:hidden;margin:10px 0}
+.pd-lh{font-size:12px;color:var(--muted2);padding:8px 12px;background:var(--bg)}
+.frm label.pd-l{display:grid;grid-template-columns:22px minmax(0,1fr) auto;gap:10px;align-items:center;margin:0;padding:10px 12px;border-top:1px solid var(--line);color:var(--ink);font-size:14px;cursor:pointer}
+.frm label.pd-l input{width:18px;height:18px;margin:0;display:inline-block}
+.pd-l span{color:var(--muted2);font-variant-numeric:tabular-nums}
+.pd-l.ok b{text-decoration:line-through;color:var(--muted2)}
+.pd-l b small{display:block;font-weight:400;font-size:12px;color:var(--muted2)}
+@media(max-width:700px){.pf-lh{display:none}.pf-l{grid-template-columns:minmax(0,1fr) 40px;padding:8px;border:1px solid var(--line);border-radius:12px}.pf-l .pl-m{grid-column:1/2}.pf-l .pl-x{grid-column:2/3;grid-row:1}.pf-l .pl-c,.pf-l .pl-p{grid-column:1/3}}

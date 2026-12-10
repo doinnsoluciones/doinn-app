@@ -17,7 +17,7 @@ async function datos(sb, pid) {
     sb.from("elementos").select("*").eq("proyecto_id", pid).order("num_item"),
     sb.from("piezas").select("id,elemento_id,num_pieza,cargada").eq("proyecto_id", pid),
     sb.from("cargas").select("*").eq("proyecto_id", pid).order("id"),
-    sb.from("pedidos_material").select("id,proveedor,material,fecha_prevista,hora,estado").eq("proyecto_id", pid).order("fecha_prevista"),
+    sb.from("pedidos_material").select("id,proveedor,material,fecha_prevista,hora,estado").or(`proyecto_id.eq.${pid},proyectos.cs.{${pid}}`).order("fecha_prevista"),
   ]);
   for (const r of [e, z, c]) if (r.error) throw r.error;
   return { els: e.data, pz: z.data, cargas: c.data, ped: pe.error ? [] : pe.data };
@@ -227,6 +227,10 @@ const MES3 = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oc
 const semanaISO = d => { const t = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate())); const dn = t.getUTCDay() || 7; t.setUTCDate(t.getUTCDate() + 4 - dn); const y0 = new Date(Date.UTC(t.getUTCFullYear(), 0, 1)); return Math.ceil(((t - y0) / 864e5 + 1) / 7); };
 // Pedidos de material: llegadas previstas al muelle (tabla «pedidos_material»)
 const EST_PED = { Pendiente: "Pendiente de llegar", Recibido: "Recibido", Parcial: "Recibido parcial", Incidencia: "Recibido con incidencia", Cancelado: "Cancelado" };
+// Líneas de un pedido: [{material, cantidad, ok}]. Los pedidos antiguos (sin líneas) se leen como una sola línea.
+const lineasPed = x => Array.isArray(x.lineas) && x.lineas.length ? x.lineas : [{ material: x.material || "", cantidad: x.cantidad || "", ok: x.estado === "Recibido" }];
+const proysPed = x => Array.isArray(x.proyectos) && x.proyectos.length ? x.proyectos : x.proyecto_id ? [x.proyecto_id] : [];
+const resumenPed = ls => { const ms = [...new Set(ls.map(l => l.material))]; const t = ms.join(" · "); return t.length > 120 ? t.slice(0, 117) + "…" : t; };
 export async function vMuelle(ctx, ini, abierto) {
   const { $app, S, esc, sb, toast, can } = ctx;
   const NSEM = 3;
@@ -241,6 +245,8 @@ export async function vMuelle(ctx, ini, abierto) {
   ]);
   const PED = pe ? [] : (pr || []), RETR = atr || [];
   const puedePed = can("pedidos"), puedeRec = can("recibir");
+  const cod = id => (S.proyectos.find(p => p.id === id) || {}).codigo || "";
+  const cods = x => { const ps = proysPed(x); const st = lineasPed(x).some(l => !l.proyecto_id) && (Array.isArray(x.lineas) && x.lineas.length ? true : !ps.length); return [...ps.map(cod).filter(Boolean), ...(st ? ["Stock"] : [])].join(", "); };
   const pNom = id => { const p = S.proyectos.find(x => x.id === id); return p ? `${p.codigo} · ${p.nombre}` : ""; };
   const movs = dia => {
     const out = [];
@@ -256,10 +262,10 @@ export async function vMuelle(ctx, ini, abierto) {
   const choques = d => { const hs = M[d].map(x => x.h).filter(Boolean); return new Set(hs.filter((h, i) => hs.indexOf(h) !== i)); };
   const todos = dias.flatMap(d => M[d]);
   const PD = Object.fromEntries(dias.map(d => [d, PED.filter(x => x.fecha_prevista === d)]));
-  const tarjetaPed = x => `<button class="mu-m m ${x.estado === "Pendiente" ? (x.fecha_prevista < hoyS ? "retr" : "") : x.estado === "Cancelado" ? "canc" : "ok"}" data-ped="${x.id}" title="${esc(EST_PED[x.estado] + " · " + x.proveedor + " · " + x.material)}">
+  const tarjetaPed = x => `<button class="mu-m m ${x.estado === "Pendiente" ? (x.fecha_prevista < hoyS ? "retr" : "") : x.estado === "Cancelado" ? "canc" : "ok"}" data-ped="${x.id}" title="${esc(EST_PED[x.estado] + " · " + x.proveedor + "\n" + lineasPed(x).map(l => (l.ok ? "✓ " : "· ") + l.material + (l.cantidad ? " — " + l.cantidad : "")).join("\n"))}">
       <div class="mu-h"><b>${esc(x.hora || "--:--")}</b><span>${x.estado === "Pendiente" ? "📦 Llegada" : x.estado === "Cancelado" ? "Cancelado" : "✓ " + (x.estado === "Recibido" ? "Recibido" : x.estado === "Parcial" ? "Parcial" : "Incidencia")}</span></div>
       <div class="mu-n">${esc(x.material)}</div>
-      <div class="mu-s">${[x.proveedor, x.cantidad, x.proyecto_id ? (S.proyectos.find(p => p.id === x.proyecto_id) || {}).codigo : "Stock"].filter(Boolean).map(esc).join(" · ")}</div></button>`;
+      <div class="mu-s">${[x.proveedor, lineasPed(x).length > 1 ? `${lineasPed(x).length} materiales${x.estado === "Parcial" ? ` · ${lineasPed(x).filter(l => !l.ok).length} sin llegar` : ""}` : x.cantidad, cods(x)].filter(Boolean).map(esc).join(" · ")}</div></button>`;
   const nChoq = dias.filter(d => choques(d).size).length;
   const fcorta = s => { const d = pd(s); return `${d.getDate()} ${MES3[d.getMonth()]}`; };
   if (ctx.cabNav) ctx.cabNav({ label: `${fcorta(dias[0])} – ${fcorta(dias[dias.length - 1])}`, prev: `#/muelle/${suma(dias[0], -7)}`, next: `#/muelle/${suma(dias[0], 7)}`, hoy: "#/muelle" });
@@ -271,7 +277,7 @@ export async function vMuelle(ctx, ini, abierto) {
   $app.innerHTML = `<div class="mu-top">
     <div class="mu-res"><span><i class="mu-k c"></i>${todos.filter(x => x.t === "Carga").length} cargas</span><span><i class="mu-k d"></i>${todos.filter(x => x.t === "Descarga").length} descargas</span><span><i class="mu-k m"></i>${PED.filter(x => x.estado !== "Cancelado").length} llegadas de material</span>${nChoq ? `<span class="mu-al">⚠ ${nChoq} día${nChoq > 1 ? "s" : ""} con horas que coinciden</span>` : ""}</div>
     ${puedePed ? `<button class="btn sm" id="mu_np">+ Pedido de material</button>` : ""}</div>
-  ${RETR.length ? `<div class="card mu-retr"><b>⚠ ${RETR.length} pedido${RETR.length > 1 ? "s" : ""} sin llegar con la fecha pasada</b>${RETR.map(x => `<button class="mu-rl" data-ped="${x.id}">${fdl(x.fecha_prevista)} · ${esc(x.material)} · ${esc(x.proveedor)}${x.proyecto_id ? " · " + esc((S.proyectos.find(p => p.id === x.proyecto_id) || {}).codigo || "") : ""}</button>`).join("")}</div>` : ""}
+  ${RETR.length ? `<div class="card mu-retr"><b>⚠ ${RETR.length} pedido${RETR.length > 1 ? "s" : ""} sin llegar con la fecha pasada</b>${RETR.map(x => `<button class="mu-rl" data-ped="${x.id}">${fdl(x.fecha_prevista)} · ${esc(x.material)} · ${esc(x.proveedor)}${proysPed(x).length ? " · " + esc(proysPed(x).map(cod).join(", ")) : ""}</button>`).join("")}</div>` : ""}
   <div id="mu_panel"></div>
   <div class="mu-cal">
     <div class="mu-hd"><div></div>${["Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado", "Domingo"].map((n, i) => `<div class="${i > 4 ? "we" : ""}">${n}</div>`).join("")}</div>
@@ -289,17 +295,38 @@ export async function vMuelle(ctx, ini, abierto) {
   const form = x => {
     x = x || { fecha_prevista: hoyS, estado: "Pendiente" };
     panel.innerHTML = `<form class="card frm mu-pf" id="mu_f"><h2>${x.id ? "Editar pedido de material" : "Nuevo pedido de material"}</h2>
-      <div class="two"><label>Proveedor<input id="pf_pv" required value="${esc(x.proveedor || "")}" placeholder="Ej. GABARRÓ"></label><label>Material<input id="pf_m" required value="${esc(x.material || "")}" placeholder="Ej. TABLERO DM 19 MM"></label></div>
-      <div class="three"><label>Cantidad<input id="pf_c" value="${esc(x.cantidad || "")}" placeholder="Ej. 40 tableros"></label><label>Llega el<input id="pf_f" type="date" required value="${x.fecha_prevista || hoyS}"></label><label>Hora o franja<input id="pf_h" value="${esc(x.hora || "")}" placeholder="Ej. 09:00 o mañana"></label></div>
-      <div class="two"><label>Proyecto<select id="pf_p"><option value="">Stock / general</option>${proys.map(p => `<option value="${p.id}" ${p.id === x.proyecto_id ? "selected" : ""}>${esc(p.codigo || "")} · ${esc(p.nombre)}</option>`).join("")}</select></label><label>Nº de pedido o albarán<input id="pf_r" value="${esc(x.referencia || "")}"></label></div>
+      <div class="three"><label>Proveedor<input id="pf_pv" required value="${esc(x.proveedor || "")}" placeholder="Ej. GABARRÓ"></label><label>Llega el<input id="pf_f" type="date" required value="${x.fecha_prevista || hoyS}"></label><label>Hora o franja<input id="pf_h" value="${esc(x.hora || "")}" placeholder="Ej. 09:00 o mañana"></label></div>
+      <div class="pf-lh"><span>Material</span><span>Cantidad</span><span>Proyecto</span><span></span></div>
+      <div class="pf-ls" id="pf_ls"></div>
+      <div class="row pf-la"><button type="button" class="btn ghost sm" id="pf_add">+ Añadir material</button><span class="hint">Una línea por material, cada una con su proyecto (o Stock). Si pegas una lista (una por renglón), se reparte sola en líneas.</span></div>
+      <label>Nº de pedido o albarán<input id="pf_r" value="${esc(x.referencia || "")}"></label>
       <label>Notas para logística<input id="pf_n" value="${esc(x.notas || "")}" placeholder="Ej. viene en tráiler, hace falta carretilla"></label>
       <div class="row"><button class="btn">Guardar</button><button type="button" class="btn ghost" id="pf_x">Cancelar</button></div></form>`;
     panel.scrollIntoView({ block: "nearest" });
     $app.querySelector("#pf_x").onclick = () => { panel.innerHTML = ""; };
+    const ls = $app.querySelector("#pf_ls");
+    const optP = sel => `<option value="">Stock / general</option>${proys.concat(sel && !proys.some(p => p.id === sel) ? S.proyectos.filter(p => p.id === sel) : []).map(p => `<option value="${p.id}" ${p.id === sel ? "selected" : ""}>${esc(p.codigo || "")} · ${esc(p.nombre)}</option>`).join("")}`;
+    const ultP = () => { const u = [...ls.querySelectorAll(".pl-p")].pop(); return u ? +u.value || null : null; };
+    const addL = (l = {}, foco) => {
+      const r = document.createElement("div"); r.className = "pf-l"; r.dataset.ok = l.ok ? "1" : "";
+      r.innerHTML = `<input class="pl-m" value="${esc(l.material || "")}" placeholder="Ej. TABLERO DM 19 MM (3,66 × 2,07)" aria-label="Material"><input class="pl-c" value="${esc(l.cantidad || "")}" placeholder="Ej. 10 tableros" aria-label="Cantidad"><select class="pl-p" aria-label="Proyecto">${optP(l.proyecto_id)}</select><button type="button" class="pl-x" title="Quitar línea" aria-label="Quitar línea">×</button>`;
+      r.querySelector(".pl-x").onclick = () => { if (ls.children.length > 1) r.remove(); else { r.querySelector(".pl-m").value = ""; r.querySelector(".pl-c").value = ""; } };
+      r.querySelector(".pl-m").addEventListener("paste", ev => {
+        const t = (ev.clipboardData || window.clipboardData).getData("text"); const rs = t.split(/\r?\n/).map(z => z.trim()).filter(Boolean);
+        if (rs.length < 2) return; ev.preventDefault(); r.querySelector(".pl-m").value = rs[0]; let prev = r;
+        rs.slice(1).forEach(z => { const n = addL({ material: z, proyecto_id: +r.querySelector(".pl-p").value || null }); ls.insertBefore(n, prev.nextSibling); prev = n; });
+      });
+      ls.appendChild(r); if (foco) r.querySelector(".pl-m").focus(); return r;
+    };
+    (x.id ? lineasPed(x).map(l => Array.isArray(x.lineas) && x.lineas.length ? l : { ...l, proyecto_id: x.proyecto_id || null }) : [{}]).forEach(l => addL(l));
+    $app.querySelector("#pf_add").onclick = () => addL({ proyecto_id: ultP() }, true);
     $app.querySelector("#mu_f").onsubmit = async e => {
       e.preventDefault();
       const v = id => $app.querySelector(id).value;
-      const row = { proveedor: MAY(v("#pf_pv")), material: MAY(v("#pf_m")), cantidad: v("#pf_c").trim() || null, fecha_prevista: v("#pf_f"), hora: v("#pf_h").trim() || null, proyecto_id: +v("#pf_p") || null, referencia: v("#pf_r").trim() || null, notas: v("#pf_n").trim() || null };
+      const lineas = [...ls.querySelectorAll(".pf-l")].map(r => ({ material: MAY(r.querySelector(".pl-m").value.trim()), cantidad: r.querySelector(".pl-c").value.trim() || null, ok: r.dataset.ok === "1", proyecto_id: +r.querySelector(".pl-p").value || null })).filter(l => l.material);
+      if (!lineas.length) { toast("Añade al menos un material"); ls.querySelector(".pl-m").focus(); return; }
+      const proyectos = [...new Set(lineas.map(l => l.proyecto_id).filter(Boolean))];
+      const row = { proveedor: MAY(v("#pf_pv")), material: resumenPed(lineas), cantidad: lineas.length > 1 ? `${lineas.length} materiales` : lineas[0].cantidad, lineas, proyectos: proyectos.length ? proyectos : null, fecha_prevista: v("#pf_f"), hora: v("#pf_h").trim() || null, proyecto_id: proyectos.length === 1 ? proyectos[0] : null, referencia: v("#pf_r").trim() || null, notas: v("#pf_n").trim() || null };
       const r = x.id ? await sb.from("pedidos_material").update({ ...row, updated_at: new Date().toISOString() }).eq("id", x.id) : await sb.from("pedidos_material").insert({ ...row, pedido_por: yo });
       if (r.error) return toast("No se pudo guardar: " + r.error.message);
       toast(x.id ? "Pedido actualizado" : "Pedido añadido al muelle");
@@ -310,31 +337,42 @@ export async function vMuelle(ctx, ini, abierto) {
   // Ficha de un pedido: detalle y recepción
   const ficha = id => {
     const x = PED.concat(RETR).find(y => y.id === +id); if (!x) return;
+    const LS = lineasPed(x), multi = LS.length > 1, multiP = new Set(LS.map(l => l.proyecto_id || 0)).size > 1, marca = puedeRec && x.estado !== "Cancelado";
     panel.innerHTML = `<div class="card frm mu-pd"><div class="pj-top"><h2>📦 ${esc(x.material)}</h2><span class="pill ${x.estado === "Pendiente" ? (x.fecha_prevista < hoyS ? "bad" : "warn") : x.estado === "Cancelado" ? "" : "ok"}">${x.estado === "Pendiente" && x.fecha_prevista < hoyS ? "Retrasado" : EST_PED[x.estado]}</span></div>
       <div class="mu-dl">
         <span>Proveedor</span><b>${esc(x.proveedor)}</b>
-        <span>Cantidad</span><b>${esc(x.cantidad || "—")}</b>
+        ${LS.length === 1 ? `<span>Cantidad</span><b>${esc(x.cantidad || "—")}</b>` : ""}
         <span>Llega</span><b>${fdl(x.fecha_prevista)}${x.hora ? " · " + esc(x.hora) : ""}</b>
-        <span>Proyecto</span><b>${x.proyecto_id ? `<a href="#/p/${x.proyecto_id}">${esc(pNom(x.proyecto_id))}</a>` : "Stock / general"}</b>
+        <span>Proyecto${proysPed(x).length > 1 ? "s" : ""}</span><b>${proysPed(x).length ? proysPed(x).map(id => `<a href="#/p/${id}">${esc(pNom(id))}</a>`).join("<br>") : "Stock / general"}${proysPed(x).length && cods(x).includes("Stock") ? "<br>Stock / general" : ""}</b>
         ${x.referencia ? `<span>Pedido / albarán</span><b>${esc(x.referencia)}</b>` : ""}
         ${x.notas ? `<span>Notas</span><b>${esc(x.notas)}</b>` : ""}
         <span>Pedido por</span><b>${esc(x.pedido_por || "—")}</b>
         ${x.fecha_recibido ? `<span>Recepción</span><b>${new Date(x.fecha_recibido).toLocaleString("es-ES", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })} · ${esc(x.recibido_por || "")}${x.nota_recepcion ? " · " + esc(x.nota_recepcion) : ""}</b>` : ""}
       </div>
+      ${multi ? `<div class="pd-ls"><div class="pd-lh">${LS.length} materiales${marca ? " · marca lo que ha llegado" : ""}</div>${LS.map((l, i) => `<label class="pd-l ${l.ok ? "ok" : ""}"><input type="checkbox" data-li="${i}" ${l.ok ? "checked" : ""} ${marca ? "" : "disabled"}><b>${esc(l.material)}${multiP ? `<small>${l.proyecto_id ? esc(cod(l.proyecto_id)) : "Stock"}</small>` : ""}</b><span>${esc(l.cantidad || "")}</span></label>`).join("")}</div>` : ""}
       ${puedeRec && x.estado !== "Cancelado" ? `<label class="mu-nr">Nota de recepción (opcional)<input id="pd_nr" value="${esc(x.nota_recepcion || "")}" placeholder="Ej. faltan 5 tableros, 2 golpeados"></label>
-      <div class="row"><button class="btn" data-est="Recibido">✓ Recibido completo</button><button class="btn ghost" data-est="Parcial">Recibido parcial</button><button class="btn ghost" data-est="Incidencia">Con incidencia</button>${x.estado !== "Pendiente" ? `<button class="btn ghost" data-est="Pendiente">Deshacer recepción</button>` : ""}</div>` : ""}
+      <div class="row">${multi ? `<button class="btn" data-est="Marcadas">Guardar lo marcado</button><button class="btn ghost" data-est="Recibido">✓ Todo recibido</button>` : `<button class="btn" data-est="Recibido">✓ Recibido completo</button><button class="btn ghost" data-est="Parcial">Recibido parcial</button>`}<button class="btn ghost" data-est="Incidencia">Con incidencia</button>${x.estado !== "Pendiente" ? `<button class="btn ghost" data-est="Pendiente">Deshacer recepción</button>` : ""}</div>` : ""}
       <div class="row mu-pda">${puedePed ? `<button class="link" id="pd_ed">Editar</button>${x.estado === "Pendiente" ? `<button class="link" data-est="Cancelado">Cancelar pedido</button>` : x.estado === "Cancelado" ? `<button class="link" data-est="Pendiente">Reactivar</button>` : ""}` : ""}<button class="link" id="pd_x">Cerrar</button></div></div>`;
     panel.scrollIntoView({ block: "nearest" });
     $app.querySelector("#pd_x").onclick = () => { panel.innerHTML = ""; };
     const ed = $app.querySelector("#pd_ed"); if (ed) ed.onclick = () => form(x);
     panel.querySelectorAll("[data-est]").forEach(b => b.onclick = async () => {
-      const est = b.dataset.est, rec = ["Recibido", "Parcial", "Incidencia"].includes(est);
+      let est = b.dataset.est;
       const nr = $app.querySelector("#pd_nr");
-      if ((est === "Parcial" || est === "Incidencia") && !(nr && nr.value.trim())) { toast("Escribe en la nota qué falta o qué ha pasado."); nr && nr.focus(); return; }
-      const cambios = { estado: est, updated_at: new Date().toISOString(), recibido_por: rec ? yo : null, fecha_recibido: rec ? new Date().toISOString() : null, nota_recepcion: rec ? ((nr && nr.value.trim()) || null) : null };
+      const marcadas = [...panel.querySelectorAll("[data-li]")].map(c => c.checked);
+      let lineas = null;
+      if (multi) {
+        if (est === "Marcadas") { const n = marcadas.filter(Boolean).length; if (!n) return toast("Marca al menos un material recibido"); est = n === LS.length ? "Recibido" : "Parcial"; lineas = LS.map((l, i) => ({ ...l, ok: marcadas[i] })); }
+        else if (est === "Recibido") lineas = LS.map(l => ({ ...l, ok: true }));
+        else if (est === "Pendiente") lineas = LS.map(l => ({ ...l, ok: false }));
+        else if (est === "Incidencia") lineas = LS.map((l, i) => ({ ...l, ok: marcadas[i] }));
+      }
+      const rec = ["Recibido", "Parcial", "Incidencia"].includes(est);
+      if ((est === "Incidencia" || (est === "Parcial" && !multi)) && !(nr && nr.value.trim())) { toast("Escribe en la nota qué falta o qué ha pasado."); nr && nr.focus(); return; }
+      const cambios = { estado: est, updated_at: new Date().toISOString(), recibido_por: rec ? yo : null, fecha_recibido: rec ? new Date().toISOString() : null, nota_recepcion: rec ? ((nr && nr.value.trim()) || null) : null, ...(lineas ? { lineas } : {}) };
       const { error } = await sb.from("pedidos_material").update(cambios).eq("id", x.id);
       if (error) return toast("No se pudo guardar: " + error.message);
-      toast(est === "Pendiente" ? "Vuelve a pendiente" : est === "Cancelado" ? "Pedido cancelado" : "Recepción registrada");
+      toast(est === "Pendiente" ? "Vuelve a pendiente" : est === "Cancelado" ? "Pedido cancelado" : est === "Parcial" && multi ? `Recepción parcial: faltan ${lineas.filter(l => !l.ok).length} materiales` : "Recepción registrada");
       re();
     });
   };
