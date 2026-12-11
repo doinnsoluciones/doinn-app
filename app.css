@@ -1828,3 +1828,9 @@ a.pjr:hover{background:color-mix(in srgb,var(--card) 92%,var(--ink))}
   .g-row[data-k=carga]{grid-template-areas:"l t" "c c"}.g-row[data-k=carga] .g-cvh{grid-area:c}.g-row[data-k=carga] .g-hv{display:none}
   .g-veh .vh-row{grid-template-columns:minmax(0,1fr) 64px 44px;grid-template-areas:"n n x" "f h h" "t t t" "pr pr pr" "p p p"}
 }
+/* Datos del proyecto: desglose de vehículos bajo Carga y Desmontaje */
+table.f tr.veh td{font-size:13px;color:var(--muted2);padding-top:6px;padding-bottom:6px;border-top:0}
+table.f tr.veh td:first-child{padding-left:18px}
+table.f .veh-n{font-weight:700;color:var(--ink);margin-right:4px}
+table.f .veh-f{color:#A2660C;font-weight:600}
+[data-theme=dark] table.f .veh-f{color:var(--amber)}

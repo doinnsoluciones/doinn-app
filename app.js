@@ -473,6 +473,10 @@ async function marcaCoordinacion(p, ok) {
 function fichaLectura(p) {
   const rs = riesgos(p, S.elementos.filter(e => e.proyecto_id === p.id).length);
   const fila = (on, l, a, b, h, ev) => on === false ? "" : `<tr class="${ev ? "ev" : ""}"><td>${l}</td><td>${fd(a)}${b && b !== a ? "–" + fd(b) : ""}</td><td>${esc(h || "—")}</td></tr>`;
+  // Desglose por vehículo debajo de Carga y de Desmontaje: camión · proveedor, su fecha y su hora
+  const vehs = (on, fase, f0) => on === false ? "" : (Array.isArray(p.vehiculos) ? p.vehiculos : []).filter(x => x && (x.fase || "Carga") === fase && (x.tipo || x.proveedor || x.hora || x.fecha))
+    .map(x => ({ ...x, fecha: x.fecha || f0 })).sort((a, b) => ((a.fecha || "") + (a.hora || "")).localeCompare((b.fecha || "") + (b.hora || "")))
+    .map((x, i) => `<tr class="veh"><td><span class="veh-n">Vehículo ${i + 1}</span> ${esc(x.tipo || "Sin tipo")} · ${x.proveedor ? esc(x.proveedor) : `<span class="veh-f">sin proveedor</span>`}</td><td>${fd(x.fecha)}</td><td>${x.hora ? esc(x.hora) : `<span class="veh-f">sin hora</span>`}</td></tr>`).join("");
   return `${rs.length ? `<div class="card avisos ${neonOn() ? "neon" : ""}">${rs.map(r => `<div>⚠ ${esc(r)}</div>`).join("")}</div>` : ""}<div class="fgrid"><div class="card"><dl class="kv">
     <dt>Estado</dt><dd>${(() => { const st = stats(p.id), eo = estadoOp(p, st), au = estadoAuto(p, st); return `<span class="pill" style="background:${COL_OP[eo]}26;color:var(--ink)">${esc(eo)}</span>${p.estado_forzado ? ` <span class="code">✎ puesto a mano${p.estado_forzado_nota ? ": " + esc(p.estado_forzado_nota) : ""} · automático sería «${esc(au)}»</span>` : ` <span class="code">automático</span>`}`; })()}</dd>
     <dt>Estado comercial</dt><dd><span class="pill" style="background:${COL_COM[estadoCom(p)]}26;color:var(--ink)">${estadoCom(p)}</span></dd>
@@ -489,10 +493,10 @@ function fichaLectura(p) {
     <dt>Carpeta</dt><dd>${p.carpeta ? `<a href="${esc(p.carpeta)}" target="_blank" rel="noopener" style="color:var(--lime-d)">Abrir en SharePoint ↗</a>` : "—"}</dd>
   </dl></div>
   <div class="card"><table class="f"><tr><th>Fase</th><th>Fecha</th><th>Hora</th></tr>
-    ${fila(p.hay_carga, "Carga en fábrica", p.fecha_carga, p.fecha_carga_fin, p.hora_carga)}
+    ${fila(p.hay_carga, "Carga en fábrica", p.fecha_carga, p.fecha_carga_fin, p.hora_carga)}${vehs(p.hay_carga, "Carga", p.fecha_carga)}
     ${fila(p.hay_montaje, "Montaje", p.fecha_montaje, p.fecha_montaje_fin, p.hora_montaje)}
     ${fila(p.hay_evento, "Evento", p.evento_inicio, p.evento_fin, p.hora_evento, true)}
-    ${fila(p.hay_desmontaje, "Desmontaje", p.fecha_desmontaje, p.fecha_desmontaje_fin, p.hora_desmontaje)}
+    ${fila(p.hay_desmontaje, "Desmontaje", p.fecha_desmontaje, p.fecha_desmontaje_fin, p.hora_desmontaje)}${vehs(p.hay_desmontaje, "Desmontaje", p.fecha_desmontaje)}
     ${fila(p.hay_retorno, "Descarga en fábrica", p.fecha_descarga, p.fecha_descarga_fin, p.hora_descarga)}
   </table></div></div>
   ${can("proyEditar") ? `<a class="btn ghost wide" href="#/p/${p.id}/editar">Editar ficha del proyecto</a>
