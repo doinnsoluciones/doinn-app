@@ -1820,3 +1820,11 @@ a.pjr:hover{background:color-mix(in srgb,var(--card) 92%,var(--ink))}
 @media (max-width:640px){
   .g-veh .vh-row{grid-template-columns:minmax(0,1fr) 64px 44px;grid-template-areas:"n n x" "f h h" "t t t" "pr pr pr" "p p p"}
 }
+/* Carga sin fechas propias: cada vehículo en una línea (Fecha · Camión · Proveedor · Hora) */
+.g-row input[hidden]{display:none}
+.g-cvh{grid-column:span 2;font-size:13px;color:var(--muted)}
+.g-veh .vh-row{grid-template-columns:96px 78px minmax(0,1fr) minmax(0,1fr) minmax(0,1fr) 92px;grid-template-areas:"x n f t pr h" ". . . . p ."}
+@media (max-width:640px){
+  .g-row[data-k=carga]{grid-template-areas:"l t" "c c"}.g-row[data-k=carga] .g-cvh{grid-area:c}.g-row[data-k=carga] .g-hv{display:none}
+  .g-veh .vh-row{grid-template-columns:minmax(0,1fr) 64px 44px;grid-template-areas:"n n x" "f h h" "t t t" "pr pr pr" "p p p"}
+}

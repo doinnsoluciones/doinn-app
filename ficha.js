@@ -69,8 +69,8 @@ export function vFicha(ctx, p) {
     <div class="g-row" data-k="${k}">
       <div class="g-l">${l}${k === "carga" ? ' <span class="req">*</span>' : ""}</div>
       <label class="tg"><input type="checkbox" id="${hay}" ${p[hay] !== false ? "checked" : ""}><span></span><b>${p[hay] !== false ? "Sí" : "No"}</b></label>
-      <input type="date" id="${d1}" value="${v(d1)}">
-      <input type="date" id="${d2}" value="${v(d2)}" placeholder="Hasta">
+      ${k === "carga" ? `<input type="date" id="${d1}" value="${v(d1)}" hidden><input type="date" id="${d2}" value="${v(d2)}" hidden><span class="g-cvh">La fecha va en cada vehículo</span>` : `<input type="date" id="${d1}" value="${v(d1)}">
+      <input type="date" id="${d2}" value="${v(d2)}" placeholder="Hasta">`}
       ${VEHF[k] ? `<div class="g-na g-hv"></div>` : `<select id="${h}" aria-label="Hora"><option value="">Hora</option>${HORAS.slice(1).map(o => `<option ${o === p[h] ? "selected" : ""}>${o}</option>`).join("")}</select>`}
     </div>${VEHF[k] ? `<div class="g-veh" id="gv_${VEHF[k][1]}"><div id="vehs_${VEHF[k][1]}" class="vh-list"></div><div class="vh-add"><button type="button" class="btn sm ghost" id="bveh_${VEHF[k][1]}">+ Vehículo de ${VEHF[k][0].toLowerCase()}</button></div></div>` : ""}`).join("");
 
@@ -95,7 +95,7 @@ export function vFicha(ctx, p) {
   </div>
   <div class="card frm">
     <div class="pj-top"><h2>2 · Fechas y transporte</h2><button class="btn ghost sm" id="bfechas" type="button">↺ Borrar fechas</button></div>
-    <p class="ok-hint">Pon cada fecha con su hora. Debajo de Carga y de Desmontaje elige los vehículos con su hora.</p>
+    <p class="ok-hint">Cada vehículo de carga lleva su fecha, camión, proveedor y hora. En el resto, pon cada fecha con su hora; debajo de Desmontaje, sus vehículos.</p>
     <div class="grid-f">
       <div class="g-row g-h"><div></div><div>Sí / No</div><div>Desde</div><div>Hasta</div><div>Hora</div></div>
       ${filas}
@@ -138,6 +138,7 @@ export function vFicha(ctx, p) {
   $("bfechas").onclick = () => {
     if (!confirm("¿Borrar todas las fechas y horas de carga, montaje, evento, desmontaje y descarga?")) return;
     FASES.forEach(([, , , d1, d2, h]) => [d1, d2, h].forEach(id => { const el = id && $(id); if (el && !el.disabled) { el.value = ""; el.dispatchEvent(new Event("change", { bubbles: true })); } }));
+    $app.querySelectorAll(".vh-f").forEach(el => { el.value = ""; el.dispatchEvent(new Event("change", { bubbles: true })); });
     toast("Fechas borradas");
   };
   // Vehículos por fase: filas «Vehículo N» con tipo, proveedor y hora
@@ -225,6 +226,12 @@ export function vFicha(ctx, p) {
       palet_largo: num("palet_largo"), palet_ancho: num("palet_ancho"), palet_alto: num("palet_alto"), palet_peso: num("palet_peso"),
       palet_motivo: PM_MOT.filter(([k]) => $("pm_" + k).checked).map(([, l]) => l), palet_nota: MAY($("palet_nota").value) || null, updated_at: new Date().toISOString(),
     };
+    // Carga: no tiene fechas propias; va del primer al último día de sus vehículos
+    if ($("hay_carga").checked) {
+      const fs = [...$("vehs_vc").children].map(r => $(`vc_f_${r.dataset.i}`).value).filter(Boolean).sort();
+      if (!fs.length) { const f0 = $("vehs_vc").firstElementChild; if (nuevo || !p.fecha_carga) return f0 ? err(`vc_f_${f0.dataset.i}`, "Pon la fecha de carga del vehículo") : err("fecha_carga", "Falta la fecha de carga"); }
+      else { $("fecha_carga").value = fs[0]; $("fecha_carga_fin").value = fs[fs.length - 1] > fs[0] ? fs[fs.length - 1] : ""; }
+    }
     for (const [k, , hay, d1, d2, h, t] of FASES) {
       const on = $(hay).checked;
       row[hay] = on;
@@ -241,10 +248,11 @@ export function vFicha(ctx, p) {
     // Cada vehículo: proveedor «Otros» con nombre y fecha dentro de su fase
     for (const [fase, pf, hay, , d1, d2] of Object.values(VEHF)) {
       if (!$(hay).checked) continue;
+      const conRango = fase !== "Carga";
       for (const [n, r] of [...$("vehs_" + pf).children].entries()) {
         const i = r.dataset.i, f = $(`${pf}_f_${i}`).value, ini = row[d1], fin = row[d2] || row[d1];
         if ($(`${pf}_pr_${i}`).value === "OTROS" && !$(`${pf}_p_${i}`).value.trim()) return err(`${pf}_p_${i}`, `Vehículo ${n + 1} de ${fase.toLowerCase()}: escribe el nombre del proveedor`);
-        if (f && ini && (f < ini || f > fin)) return err(`${pf}_f_${i}`, `Vehículo ${n + 1} de ${fase.toLowerCase()}: la fecha queda fuera de la ${fase.toLowerCase()} (${ddmm(ini)}${fin !== ini ? "–" + ddmm(fin) : ""}). Amplía «Hasta» o cambia la fecha.`);
+        if (conRango && f && ini && (f < ini || f > fin)) return err(`${pf}_f_${i}`, `Vehículo ${n + 1} de ${fase.toLowerCase()}: la fecha queda fuera de la ${fase.toLowerCase()} (${ddmm(ini)}${fin !== ini ? "–" + ddmm(fin) : ""}). Amplía «Hasta» o cambia la fecha.`);
       }
     }
     $("bsave").disabled = true;
