@@ -367,14 +367,24 @@ const caidoP = p => estadoCom(p) === "Cancelado";
 const cuentaAtras = p => { const d = dias(p.fecha_carga); return d === null ? "sin fecha" : d < 0 ? `D+${-d}` : `D-${d}`; };
 const celdasRuta = (p, st) => rutaProyecto(p, st).map(c => `<span class="rt ${c.s}" title="${c.k}">${esc(c.v)}</span>`).join("");
 // Fila del tablero de proyectos: fecha en color (semáforo) · proyecto · Front · ruta · bloqueo
+// Hora y transportista de la carga (vehículos de la fase Carga; si no hay, los datos antiguos de la ficha)
+function lineaCarga(p) {
+  if (p.hay_carga === false) return "";
+  const vs = (Array.isArray(p.vehiculos) ? p.vehiculos : []).filter(x => x && (x.fase || "Carga") === "Carga" && (x.hora || x.proveedor || x.tipo));
+  const dm = f => f && f !== p.fecha_carga ? f.slice(8, 10) + "/" + f.slice(5, 7) : "";
+  const tr = vs.length ? [...vs].sort((a, b) => ((a.fecha || "") + (a.hora || "")).localeCompare((b.fecha || "") + (b.hora || ""))).map(x => [dm(x.fecha), x.hora || p.hora_carga, x.proveedor || x.tipo].filter(Boolean).join(" · ")).filter(Boolean)
+    : [[p.hora_carga, p.transporte_ida].filter(Boolean).join(" · ")].filter(Boolean);
+  const falta = [!(p.hora_carga || vs.some(x => x.hora)) ? "sin hora" : "", !(vs.some(x => x.proveedor) || p.transporte_ida) ? "sin transportista" : ""].filter(Boolean);
+  return `<div class="pjr-tr${falta.length ? " falta" : ""}" title="${esc(["Carga", ...tr, ...falta].join(" · "))}"><svg class="pjr-tr-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h11v9H3zM14 9h4l3 3v3h-7M7.5 18.5a1.5 1.5 0 1 0 0-.01M17.5 18.5a1.5 1.5 0 1 0 0-.01"/></svg><span class="pjr-tr-l">${[...tr, falta.join(" · ")].filter(Boolean).map(t => `<span>${esc(t)}</span>`).join("")}</span></div>`;
+}
 function filaP(p, x) {
   const st = x.st, sem = x.sem, f = p.fecha_carga ? pd(p.fecha_carga) : null, d = dias(p.fecha_carga);
   const tile = sem.n === "rojo" || sem.n === "ambar" ? sem.n : "gris";
-  const sub = cuentaAtras(p) + (p.hora_carga && d !== null && d >= 0 && d <= 3 ? `<span class="pjr-hh"> · ${esc(p.hora_carga)}</span>` : "");
+  const sub = cuentaAtras(p);
   const pills = [p.archivado ? "ARCHIVADO" : "", estadoCom(p) === "Pendiente" ? "SIN CONFIRMAR" : "", estadoCom(p) === "Cancelado" ? "CANCELADO" : "", p.estado_forzado ? "✎ " + p.estado_forzado.toUpperCase() : ""].filter(Boolean);
   return `<a class="pjr" href="#/p/${p.id}">
     <div class="pjr-f ${tile}">${f ? `<b>${String(f.getDate()).padStart(2, "0")}</b><span>${MES3[f.getMonth()]}</span>` : `<b>—</b>`}<small class="mono">${sub}</small></div>
-    <div class="pjr-p"><div class="pjr-n"><b>${esc(p.nombre || p.codigo)}</b>${pills.map(t => `<span class="pjr-tag">${esc(t)}</span>`).join("")}</div><div class="pjr-c"><span class="mono">${esc(p.codigo || "")}</span> · ${esc(p.cliente || "—")}<span class="pjr-fm"> · ${esc(p.front_nombre || "Sin Front")}</span></div></div>
+    <div class="pjr-p"><div class="pjr-n"><b>${esc(p.nombre || p.codigo)}</b>${pills.map(t => `<span class="pjr-tag">${esc(t)}</span>`).join("")}</div><div class="pjr-c"><span class="mono">${esc(p.codigo || "")}</span> · ${esc(p.cliente || "—")}<span class="pjr-fm"> · ${esc(p.front_nombre || "Sin Front")}</span></div>${lineaCarga(p)}</div>
     <div class="pjr-fr">${esc(p.front_nombre || "Sin Front")}</div>
     <div class="pjr-r">${celdasRuta(p, st)}</div>
     <div class="pjr-b t-${sem.n}"><b>${esc(sem.txt)}</b><small>${[sem.resp, sem.avisos.length ? `<span title="${esc(sem.avisos.join(" · "))}">+${sem.avisos.length} aviso${sem.avisos.length > 1 ? "s" : ""}</span>` : ""].filter(Boolean).join(" · ")}</small></div></a>`;

@@ -1801,3 +1801,22 @@ a.pjr:hover{background:color-mix(in srgb,var(--card) 92%,var(--ink))}
   .pjh-r{grid-column:1/-1;margin-left:10px}
   .pjh-t h1{font-size:18px}
 }
+/* Proyectos: hora y transportista de la carga en cada fila */
+.pjr-tr{display:flex;align-items:flex-start;gap:6px;margin-top:3px;font-size:12px;line-height:16px;font-weight:700;color:var(--ink)}
+.pjr-tr-l{display:flex;flex-direction:column;min-width:0}
+.pjr-tr-l>span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pjr-tr.falta .pjr-tr-l>span:last-child{color:#A2660C}
+.pjr-tr-i{width:15px;height:15px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linejoin:round;stroke-linecap:round}
+[data-theme=dark] .pjr-tr.falta .pjr-tr-l>span:last-child{color:var(--amber)}
+.pjr-tr.falta .pjr-tr-i{color:#A2660C}
+/* Ficha · vehículos: fecha propia por vehículo y proveedor en desplegable (Otros → nombre) */
+.g-veh .vh-row{grid-template-columns:96px 78px 1fr 1fr 92px;grid-template-areas:"x n f t h" ". . pr p .";row-gap:6px;margin-bottom:10px}
+.g-veh .vh-row .vh-x{grid-area:x}.g-veh .vh-row .vh-n{grid-area:n}.g-veh .vh-row .vh-f{grid-area:f}
+.g-veh .vh-row select[id*="_t_"]{grid-area:t}.g-veh .vh-row select[id*="_h_"]{grid-area:h}
+.g-veh .vh-row .vh-pr{grid-area:pr}.g-veh .vh-row .vh-p{grid-area:p}
+.g-veh .vh-row .vh-f{margin:0;height:40px;padding:0 10px;font-size:14px;border:1px solid var(--line);border-radius:20px;width:100%;min-width:0;background:var(--card)}
+.g-veh .vh-row .vh-p[hidden]{display:none}
+.g-veh .vh-row .vh-p:not([hidden]){border-color:var(--lime);background:var(--lime-bg,#F3FADF)}
+@media (max-width:640px){
+  .g-veh .vh-row{grid-template-columns:minmax(0,1fr) 64px 44px;grid-template-areas:"n n x" "f h h" "t t t" "pr pr pr" "p p p"}
+}

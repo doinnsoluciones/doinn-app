@@ -6,8 +6,11 @@ const MAY = s => (s ?? "").trim().toUpperCase();
 // Tipos de vehículo (tarifa de transporte): un proyecto puede llevar varios, cada uno con su hora
 const VEHICULOS = ["FURGONETA 12 M³", "CAMIÓN 4 M", "CAMIÓN 6 M", "CAMIÓN 7 M", "CAMIÓN 8 M", "CAMIÓN 9 M", "TRÁILER 13 M", "TRÁILER 13 M CON TRAMPILLA"];
 const FASES_VEH = ["Carga", "Desmontaje"];
-export const vehTxt = vs => (vs || []).filter(x => x && (x.tipo || x.proveedor)).map(x => { const b = [x.tipo, x.hora].filter(Boolean).join(" · "); return b && x.proveedor ? `${b} (${x.proveedor})` : b || x.proveedor; }).join(" + ");
+// Proveedores de transporte habituales; «OTROS» abre un campo para escribir el nombre
+const PROV_TR = ["DOINN", "WILD TOUR", "MORCILLO"];
+export const vehTxt = vs => (vs || []).filter(x => x && (x.tipo || x.proveedor)).map(x => { const b = [x.tipo, x.fecha ? x.fecha.slice(8, 10) + "/" + x.fecha.slice(5, 7) : "", x.hora].filter(Boolean).join(" · "); return b && x.proveedor ? `${b} (${x.proveedor})` : b || x.proveedor; }).join(" + ");
 const vehResumen = vs => FASES_VEH.map(f => { const t = vehTxt((vs || []).filter(x => (x.fase || "Carga") === f)); return t ? `${f.toUpperCase()}: ${t}` : ""; }).filter(Boolean).join(" | ");
+const ddmm = f => f ? f.slice(8, 10) + "/" + f.slice(5, 7) : "";
 const sumaDias = (s, n) => { if (!s) return null; const d = new Date(s + "T00:00:00"); d.setDate(d.getDate() + n); return d.toLocaleDateString("sv-SE"); };
 
 // Limpia el enlace de SharePoint ("Copiar vínculo" o barra de direcciones) a una ruta directa
@@ -61,7 +64,7 @@ export function vFicha(ctx, p) {
   const v = k => esc(p[k] ?? "");
   const sel = (id, ops, val) => `<select id="${id}">${ops.map(o => `<option ${o === (val || "—") ? "selected" : ""}>${esc(o)}</option>`).join("")}</select>`;
   // Vehículos debajo de Carga y de Desmontaje: la fase la da el sitio donde se ponen
-  const VEHF = { carga: ["Carga", "vc", "hay_carga", "hora_carga"], desmontaje: ["Desmontaje", "vd", "hay_desmontaje", "hora_desmontaje"] };
+  const VEHF = { carga: ["Carga", "vc", "hay_carga", "hora_carga", "fecha_carga", "fecha_carga_fin"], desmontaje: ["Desmontaje", "vd", "hay_desmontaje", "hora_desmontaje", "fecha_desmontaje", "fecha_desmontaje_fin"] };
   const filas = FASES.map(([k, l, hay, d1, d2, h, t]) => `
     <div class="g-row" data-k="${k}">
       <div class="g-l">${l}${k === "carga" ? ' <span class="req">*</span>' : ""}</div>
@@ -144,8 +147,14 @@ export function vFicha(ctx, p) {
   const filaVeh = (pf, x = {}) => {
     const i = nVeh[pf]++, tipos = x.tipo && !VEHICULOS.includes(x.tipo) ? [...VEHICULOS, x.tipo] : VEHICULOS, L = $("vehs_" + pf);
     const d = document.createElement("div"); d.className = "vh-row"; d.dataset.i = i;
-    // Alineado con la cuadrícula: ✕ | Vehículo N (bajo Sí/No) | tipo (Desde) | proveedor (Hasta) | hora (Hora)
-    d.innerHTML = `<button type="button" class="vh-x" title="Quitar vehículo" aria-label="Quitar vehículo">×</button><span class="vh-n">Vehículo ${L.children.length + 1}</span><select id="${pf}_t_${i}" aria-label="Tipo de vehículo"><option value="">Elige tipo</option>${tipos.map(t => `<option ${t === x.tipo ? "selected" : ""}>${esc(t)}</option>`).join("")}</select><input id="${pf}_p_${i}" class="vh-p" placeholder="Proveedor" value="${esc(x.proveedor || "")}" aria-label="Proveedor"><select id="${pf}_h_${i}" aria-label="Hora"><option value="">Hora</option>${HORAS.slice(1).map(o => `<option ${o === x.hora ? "selected" : ""}>${o}</option>`).join("")}</select>`;
+    // Línea 1 (alineada con la cuadrícula): ✕ | Vehículo N | fecha (Desde) | tipo (Hasta) | hora (Hora)
+    // Línea 2: proveedor (desplegable) y, si es «Otros», su nombre
+    const d1 = VEHF[Object.keys(VEHF).find(k => VEHF[k][1] === pf)][4];
+    const prov = (x.proveedor || "").toUpperCase(), esOtro = !!prov && !PROV_TR.includes(prov);
+    const fIni = x.fecha || $(d1).value || "";
+    d.innerHTML = `<button type="button" class="vh-x" title="Quitar vehículo" aria-label="Quitar vehículo">×</button><span class="vh-n">Vehículo ${L.children.length + 1}</span><input type="date" id="${pf}_f_${i}" class="vh-f" value="${esc(fIni)}" aria-label="Fecha del vehículo"><select id="${pf}_t_${i}" aria-label="Tipo de vehículo"><option value="">Elige tipo</option>${tipos.map(t => `<option ${t === x.tipo ? "selected" : ""}>${esc(t)}</option>`).join("")}</select><select id="${pf}_h_${i}" aria-label="Hora"><option value="">Hora</option>${HORAS.slice(1).map(o => `<option ${o === x.hora ? "selected" : ""}>${o}</option>`).join("")}</select><select id="${pf}_pr_${i}" class="vh-pr" aria-label="Proveedor de transporte"><option value="">Proveedor</option>${PROV_TR.map(o => `<option ${o === prov ? "selected" : ""}>${o}</option>`).join("")}<option value="OTROS" ${esOtro ? "selected" : ""}>OTROS</option></select><input id="${pf}_p_${i}" class="vh-p" placeholder="Nombre del proveedor" value="${esOtro ? esc(prov) : ""}" aria-label="Nombre del proveedor" ${esOtro ? "" : "hidden"}>`;
+    const sp = d.querySelector(".vh-pr"), ip = d.querySelector(".vh-p");
+    sp.onchange = () => { const o = sp.value === "OTROS"; ip.hidden = !o; if (o) ip.focus(); };
     d.querySelector(".vh-x").onclick = () => { d.remove(); [...L.children].forEach((r, k) => r.querySelector(".vh-n").textContent = `Vehículo ${k + 1}`); $("ff").dispatchEvent(new Event("change")); };
     L.appendChild(d);
   };
@@ -157,8 +166,12 @@ export function vFicha(ctx, p) {
     const re = new RegExp(`^${pf}_t_(\\d+)$`), nPrev = bPrev && bPrev.d ? Math.max(0, ...Object.keys(bPrev.d).map(x => (x.match(re) || [])[1]).filter(Boolean).map(n => +n + 1)) : 0;
     while (nVeh[pf] < nPrev) filaVeh(pf);
     $("bveh_" + pf).onclick = () => { filaVeh(pf); $(`${pf}_t_${nVeh[pf] - 1}`).focus(); };
+    const dd = $(VEHF[k][4]); let prevD = dd.value;
+    dd.addEventListener("change", () => { [...$("vehs_" + pf).children].forEach(r => { const f = $(`${pf}_f_${r.dataset.i}`); if (f && (!f.value || f.value === prevD)) f.value = dd.value; }); prevD = dd.value; });
   }
-  const leeVeh = () => Object.values(VEHF).flatMap(([fase, pf, hay]) => !$(hay).checked ? [] : [...$("vehs_" + pf).children].map(r => { const i = r.dataset.i, t = $(`${pf}_t_${i}`).value, h = $(`${pf}_h_${i}`).value; const pr = $(`${pf}_p_${i}`).value.trim(); return t || pr ? { fase, tipo: t || null, hora: h && h !== "—" ? h : null, proveedor: pr || null } : null; }).filter(Boolean));
+  const leeVeh = () => Object.values(VEHF).flatMap(([fase, pf, hay, , d1]) => !$(hay).checked ? [] : [...$("vehs_" + pf).children].map(r => { const i = r.dataset.i, t = $(`${pf}_t_${i}`).value, h = $(`${pf}_h_${i}`).value, sp = $(`${pf}_pr_${i}`).value;
+    const pr = sp === "OTROS" ? MAY($(`${pf}_p_${i}`).value) : sp; const f = $(`${pf}_f_${i}`).value || $(d1).value || null;
+    return t || pr || (h && h !== "—") ? { fase, fecha: f, tipo: t || null, hora: h && h !== "—" ? h : null, proveedor: pr || null } : null; }).filter(Boolean));
   // «Todas» marca o desmarca los cuatro motivos; marcar los cuatro enciende «Todas»
   const pmSync = () => { $("pm_todas").checked = PM_MOT.every(([k]) => $("pm_" + k).checked); };
   PM_MOT.forEach(([k]) => $("pm_" + k).addEventListener("change", pmSync));
@@ -170,6 +183,8 @@ export function vFicha(ctx, p) {
   mins();
   $("estado_forzado").addEventListener("change", () => { $("lfn").hidden = !$("estado_forzado").value; });
   const limpiaBorrador = borrador($("ff"), BKEY(nuevo ? null : p), $("borr"));
+  // Tras recuperar un borrador: el nombre de «Otros» se ve solo cuando el proveedor es «Otros»
+  $app.querySelectorAll(".vh-pr").forEach(sp => { const ip = sp.parentElement.querySelector(".vh-p"); if (ip) ip.hidden = sp.value !== "OTROS"; });
   // Código propuesto: AAMMDD de la fecha del evento + siguiente número libre de ese día
   let codAuto = nuevo && !p.codigo ? "" : null;
   const proponCod = (forzar) => {
@@ -218,11 +233,20 @@ export function vFicha(ctx, p) {
       if (a && b && b < a) b = a;
       row[d1] = a; row[d2] = b;
       // Carga y Desmontaje: la hora es la del primer vehículo (sin horas en vehículos se conserva la anterior)
-      if (!$(h)) { const hs = leeVeh().filter(x => x.fase === (k === "carga" ? "Carga" : "Desmontaje") && x.hora).map(x => x.hora).sort(); row[h] = on ? hs[0] || p[h] || null : null; }
+      if (!$(h)) { const hs = leeVeh().filter(x => x.fase === (k === "carga" ? "Carga" : "Desmontaje") && x.hora && (!x.fecha || x.fecha === a)).map(x => x.hora).sort(); row[h] = on ? hs[0] || p[h] || null : null; }
       else row[h] = on && $(h).value && $(h).value !== "—" ? $(h).value : null;
       if (t) row[t] = on ? MAY($(t).value) || null : null;
     }
     if (nuevo && row.hay_carga && !row.fecha_carga) return err("fecha_carga", "Falta la fecha de carga");
+    // Cada vehículo: proveedor «Otros» con nombre y fecha dentro de su fase
+    for (const [fase, pf, hay, , d1, d2] of Object.values(VEHF)) {
+      if (!$(hay).checked) continue;
+      for (const [n, r] of [...$("vehs_" + pf).children].entries()) {
+        const i = r.dataset.i, f = $(`${pf}_f_${i}`).value, ini = row[d1], fin = row[d2] || row[d1];
+        if ($(`${pf}_pr_${i}`).value === "OTROS" && !$(`${pf}_p_${i}`).value.trim()) return err(`${pf}_p_${i}`, `Vehículo ${n + 1} de ${fase.toLowerCase()}: escribe el nombre del proveedor`);
+        if (f && ini && (f < ini || f > fin)) return err(`${pf}_f_${i}`, `Vehículo ${n + 1} de ${fase.toLowerCase()}: la fecha queda fuera de la ${fase.toLowerCase()} (${ddmm(ini)}${fin !== ini ? "–" + ddmm(fin) : ""}). Amplía «Hasta» o cambia la fecha.`);
+      }
+    }
     $("bsave").disabled = true;
     const r = nuevo ? await sb.from("proyectos").insert(row).select().single() : await sb.from("proyectos").update(row).eq("id", p.id).select().single();
     $("bsave").disabled = false;

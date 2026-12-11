@@ -620,7 +620,14 @@ function tvLista(ctx, vista) {
     titulo = "Cargas y descargas · próximos 7 días";
     const mov = [];
     vivos.forEach(p => {
-      if (p.hay_carga !== false && p.fecha_carga && p.fecha_carga >= hoy && p.fecha_carga <= fin7) mov.push({ d: p.fecha_carga, h: p.hora_carga, t: "CARGA", p });
+      if (p.hay_carga !== false && p.fecha_carga) {
+        // Un movimiento por día de carga: el de la ficha y los de los vehículos con fecha propia
+        const vc = (Array.isArray(p.vehiculos) ? p.vehiculos : []).filter(x => x && (x.fase || "Carga") === "Carga");
+        [...new Set([p.fecha_carga, ...vc.map(x => x.fecha).filter(Boolean)])].filter(d => d >= hoy && d <= fin7).forEach(d => {
+          const hs = vc.filter(x => (x.fecha || p.fecha_carga) === d && x.hora).map(x => x.hora).sort();
+          if (d === p.fecha_carga || hs.length || vc.some(x => x.fecha === d)) mov.push({ d, h: hs[0] || (d === p.fecha_carga ? p.hora_carga : null), t: "CARGA", p });
+        });
+      }
       if (p.hay_retorno !== false && p.fecha_descarga && p.fecha_descarga >= hoy && p.fecha_descarga <= fin7) mov.push({ d: p.fecha_descarga, h: p.hora_descarga, t: "DESCARGA", p });
     });
     mov.sort((a, b) => (a.d + (a.h || "99")).localeCompare(b.d + (b.h || "99")));
