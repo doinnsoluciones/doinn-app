@@ -156,7 +156,7 @@ function confirmaRojo(titulo, det) {
     const m = document.createElement("div"); m.className = "modal";
     m.innerHTML = `<div class="card mbox" style="background:#E62643;color:#fff;border:0;text-align:center;padding:22px 18px">
       <div style="font-size:44px;line-height:1">⚠</div>
-      <div style="font-size:20px;font-weight:800;margin:8px 0">${e(titulo)}</div>
+      <div style="font-size:20px;font-weight:700;margin:8px 0">${e(titulo)}</div>
       <div style="font-size:15px;margin-bottom:18px">${e(det)}</div>
       <div style="display:grid;gap:10px">
         <button class="btn wide" data-r="no" style="height:56px;font-size:17px;background:#fff;color:#131E29;border:0">✕ No, no cargar</button>

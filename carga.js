@@ -107,7 +107,7 @@ export async function vCarga(ctx, p, cont) {
   </div>
   <div class="card"><h2>Elementos</h2>
     ${propios.map(fila).join("") || `<div class="code">Sin elementos de fabricación.</div>`}
-    ${ad.length ? `<div class="code" style="margin:14px 0 4px;font-weight:700;color:var(--amber);letter-spacing:.06em">CARGAS ADICIONALES</div>${ad.map(fila).join("")}` : ""}
+    ${ad.length ? `<div class="code" style="margin:14px 0 4px;font-weight:600;color:var(--amber);letter-spacing:.06em">CARGAS ADICIONALES</div>${ad.map(fila).join("")}` : ""}
     <p class="hint" style="margin-top:8px">La carga se valida escaneando la etiqueta de cada unidad en <b>Escanear</b>.</p>
   </div>`;
 

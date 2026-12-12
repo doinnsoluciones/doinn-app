@@ -100,7 +100,7 @@ function pintaVerComo() {
   const k = api.verComo.actual();
   if (!api.verComo.real() || k === "superadmin") { el.style.display = "none"; el.innerHTML = ""; return; }
   const l = (api.verComo.opciones.find(([x]) => x === k) || [k, k])[1];
-  el.style.cssText = "display:flex;align-items:center;gap:6px;flex:none;min-width:0;background:#E9BA4B;color:#131E29;border-radius:999px;padding:3px 4px 3px 10px;font-size:12px;font-weight:700";
+  el.style.cssText = "display:flex;align-items:center;gap:6px;flex:none;min-width:0;background:#E9BA4B;color:#131E29;border-radius:999px;padding:3px 4px 3px 10px;font-size:12px;font-weight:600";
   el.innerHTML = `<span style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:42vw" title="Viendo la app como ${api.esc(l)} · lo que guardes se guarda como SuperAdmin">👁 ${api.esc(l)}</span><button title="Volver a SuperAdmin" aria-label="Volver a SuperAdmin" style="width:24px;height:24px;border-radius:50%;border:0;background:#131E29;color:#fff;font-size:13px;line-height:1;display:grid;place-items:center;flex:none">✕</button>`;
   el.querySelector("button").onclick = () => api.verComo.set(null);
 }

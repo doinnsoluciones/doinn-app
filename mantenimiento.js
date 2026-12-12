@@ -424,14 +424,14 @@ export async function vMaqQR(ctx, codigo) {
   const autor = (S.perfilReal || S.perfil || {}).nombre || S.user.email.split("@")[0];
   const reg = async row => { const r = await sb.from("mant_actuaciones").insert({ maquina_id: m.id, autor, ...row }); if (r.error) return toast("No se pudo guardar: " + r.error.message); return true; };
   $app.innerHTML = `<div style="max-width:460px;margin:0 auto;display:flex;flex-direction:column;gap:12px">
-    <div class="card"><div class="code" style="letter-spacing:.1em;font-weight:700">MÁQUINA · ${esc(m.codigo)}</div><b style="font-size:24px">${esc(m.nombre)}</b>
+    <div class="card"><div class="code" style="letter-spacing:.1em;font-weight:600">MÁQUINA · ${esc(m.codigo)}</div><b style="font-size:24px">${esc(m.nombre)}</b>
       <div class="code">${esc(m.tipo || "")}</div>
       <div class="row" style="gap:6px;flex-wrap:wrap;margin-top:6px">${s.abiertas ? `<span class="pill bad">${s.abiertas} avería${s.abiertas > 1 ? "s" : ""} abierta${s.abiertas > 1 ? "s" : ""}</span>` : `<span class="pill ok">En servicio</span>`}
       <span class="pill">${s.ultima_limpieza ? "Última limpieza: " + fdt(s.ultima_limpieza) : "Sin limpiezas registradas"}</span></div></div>
     <b style="padding:0 4px">¿Qué has hecho?</b>
-    <button class="btn lime" id="qlim" style="height:76px;font-size:19px;font-weight:800">✓ Limpieza hecha</button>
-    <button class="btn ghost" id="qave" style="height:64px;font-size:17px;font-weight:800;border:2px solid #D37B3E">⚠ Avería o problema</button>
-    ${can("mant") ? `<button class="btn ghost" id="qman" style="height:56px;font-weight:800">Mantenimiento / revisión (con coste y factura)</button><a class="link" href="#/mant/m/${m.id}" style="text-align:center">Ver ficha e historial</a>` : ""}
+    <button class="btn lime" id="qlim" style="height:76px;font-size:19px;font-weight:700">✓ Limpieza hecha</button>
+    <button class="btn ghost" id="qave" style="height:64px;font-size:17px;font-weight:700;border:2px solid #D37B3E">⚠ Avería o problema</button>
+    ${can("mant") ? `<button class="btn ghost" id="qman" style="height:56px;font-weight:700">Mantenimiento / revisión (con coste y factura)</button><a class="link" href="#/mant/m/${m.id}" style="text-align:center">Ver ficha e historial</a>` : ""}
     <form id="qf" class="card frm" hidden><b>Avería · ¿qué pasa?</b><input id="q_d" placeholder="Ej. El cabezal no arranca" required>
       <div class="row" style="gap:8px"><button type="button" class="btn ghost" data-par="" style="flex:1">Sigue funcionando</button><button type="button" class="btn" data-par="1" style="flex:1;background:#E62643;border:0">Máquina parada</button></div>
       <p class="hint">Se avisa a Said y Oscar. El coste y la reparación los completan ellos.</p></form>
