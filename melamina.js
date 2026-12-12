@@ -3,7 +3,24 @@
 // El cálculo coloca las piezas en tableros con un algoritmo MaxRects (mejor ajuste por lado corto), con margen de corte y recorte perimetral.
 
 const LSK = "doinn_melamina";
-const DEF = { L: 2800, A: 2050, kerf: 4.4, conRecorte: true, recorte: 10, desp: 10, veta: false, piezas: [] };
+const DEF = { L: 2800, A: 2050, kerf: 4.4, conRecorte: true, recorte: 10, desp: 10, veta: false, piezas: [], modo: "piezas", mb: null };
+// «Por mueble»: materiales y espesores de Doinn (sin colores). Tamaño de tablero pendiente de confirmar por material: de momento el de la calculadora (2800 × 2050), editable.
+const MATS_MB = { "MELAMINA": [10, 16, 19], "MDF": [10, 16, 19], "AGLOMERADO": [10, 16, 19], "DIBOND": [3, 5] };
+const TAB_MB = { "MELAMINA": [2800, 2050], "MDF": [2800, 2050], "AGLOMERADO": [2800, 2050], "DIBOND": [2800, 2050] };
+const MB_DEF = { an: 1000, al: 800, fo: 600, ud: 1, mat: "MELAMINA", e: 19, L: 2800, A: 2050, caras: { sup: 1, inf: 1, izq: 1, der: 1, fro: 0, tra: 1 }, baldas: 0 };
+const CARAS = { sup: "Superior", inf: "Inferior", izq: "Lateral izquierdo", der: "Lateral derecho", fro: "Frontal", tra: "Trasera" };
+const ADJ = { sup: ["izq", "der", "fro", "tra"], inf: ["izq", "der", "fro", "tra"], izq: ["sup", "inf", "fro", "tra"], der: ["sup", "inf", "fro", "tra"], fro: ["sup", "inf", "izq", "der"], tra: ["sup", "inf", "izq", "der"] };
+
+// Piezas de un mueble: exterior a inglete y a medida exacta (cada cara = su medida exterior); baldas a testa entre laterales, frontal y trasera
+export function piezasMueble(m) {
+  const W = n0(m.an), H = n0(m.al), D = n0(m.fo), U = Math.max(1, Math.round(n0(m.ud) || 1)), e = n0(m.e), c = m.caras || {};
+  const mat = `${m.mat} ${e} MM`, dim = { sup: [W, D], inf: [W, D], izq: [H, D], der: [H, D], fro: [W, H], tra: [W, H] }, r = [];
+  if (!W || !H || !D) return r;
+  Object.keys(CARAS).filter(k => c[k]).forEach(k => { const [x, y] = dim[k], ing = ADJ[k].filter(a => c[a]).length; r.push({ mat, l: Math.max(x, y), a: Math.min(x, y), n: U, nom: CARAS[k], ing }); });
+  const nb = Math.max(0, Math.round(n0(m.baldas)));
+  if (nb) { const bw = W - e * ((c.izq ? 1 : 0) + (c.der ? 1 : 0)), bd = D - e * ((c.fro ? 1 : 0) + (c.tra ? 1 : 0)); if (bw > 0 && bd > 0) r.push({ mat, l: Math.max(bw, bd), a: Math.min(bw, bd), n: nb * U, nom: "Balda", ing: -1 }); }
+  return r;
+}
 const MAT_DEF = "MELAMINA BLANCA 19";
 const SIN_MAT = "MATERIAL SIN INDICAR";
 
@@ -77,14 +94,20 @@ export async function vMelamina(ctx) {
   const proys = S.proyectos.filter(p => !p.archivado && S.elementos.some(e => e.proyecto_id === p.id)).sort((a, b) => (b.fecha_carga || "").localeCompare(a.fecha_carga || ""));
   const $ = id => document.getElementById(id);
   const rec = () => st.conRecorte ? st.recorte : 0;
+  st.modo = st.modo === "mueble" ? "mueble" : "piezas";
+  st.mb = { ...MB_DEF, ...(st.mb || {}), caras: { ...MB_DEF.caras, ...((st.mb || {}).caras || {}) } };
+  const fuente = () => st.modo === "mueble" ? { piezas: piezasMueble(st.mb), L: n0(st.mb.L), A: n0(st.mb.A) } : { piezas: st.piezas, L: st.L, A: st.A };
+  const nav = `<div class="pnav"><div class="seg2"><a href="#" data-modo="piezas" class="${st.modo === "piezas" ? "on" : ""}">Por piezas</a><a href="#" data-modo="mueble" class="${st.modo === "mueble" ? "on" : ""}">Por mueble</a></div></div>`;
+  const bindNav = () => $app.querySelectorAll("[data-modo]").forEach(a => a.onclick = ev => { ev.preventDefault(); if (st.modo !== a.dataset.modo) { st.modo = a.dataset.modo; guarda(st); vMelamina(ctx); } });
   const tg = (id, on, txt) => `<label class="tg mtg"><input type="checkbox" id="${id}" ${on ? "checked" : ""}><span></span><b>${on ? "Sí" : "No"}</b> ${txt}</label>`;
 
   // ---------- cálculo y dibujo (se repite con cada cambio, sin tocar los campos que se están escribiendo) ----------
   const calcula = () => {
     guarda(st);
-    const r0 = rec(), W = st.L - 2 * r0, H = st.A - 2 * r0, m2t = st.L * st.A / 1e6;
+    const { piezas: PZ, L, A } = fuente();
+    const r0 = rec(), W = L - 2 * r0, H = A - 2 * r0, m2t = L * A / 1e6;
     const grupos = new Map();
-    st.piezas.filter(p => p.l > 0 && p.a > 0 && p.n > 0).forEach(p => { const k = (p.mat || SIN_MAT).toUpperCase(); if (!grupos.has(k)) grupos.set(k, []); grupos.get(k).push(p); });
+    PZ.filter(p => p.l > 0 && p.a > 0 && p.n > 0).forEach(p => { const k = (p.mat || SIN_MAT).toUpperCase(); if (!grupos.has(k)) grupos.set(k, []); grupos.get(k).push(p); });
     const res = [...grupos.entries()].map(([mat, ps]) => {
       const { tableros, noCaben } = W > 0 && H > 0 ? empaqueta(ps, W, H, st.kerf, !st.veta) : { tableros: [], noCaben: [] };
       const m2 = tableros.reduce((s, t) => s + t.puestas.reduce((a, c) => a + c.it.l * c.it.a, 0), 0) / 1e6;
@@ -94,11 +117,11 @@ export async function vMelamina(ctx) {
     const T = res.reduce((a, r) => ({ nT: a.nT + r.nT, pedir: a.pedir + r.pedir, usado: a.usado + r.usado, desp: a.desp + r.desp }), { nT: 0, pedir: 0, usado: 0, desp: 0 });
     // Tablero dibujado a escala: piezas en verde con su medida, desperdicio rayado, recorte perimetral en gris
     const svg = (t, i) => {
-      const pz = t.puestas.reduce((s, c) => s + c.it.l * c.it.a, 0), pd = 100 - pz / (st.L * st.A) * 100;
-      const fs = Math.max(40, Math.min(st.L, st.A) / 22);
-      return `<figure class="mtab"><svg viewBox="0 0 ${st.L} ${st.A}" preserveAspectRatio="xMidYMid meet">
+      const pz = t.puestas.reduce((s, c) => s + c.it.l * c.it.a, 0), pd = 100 - pz / (L * A) * 100;
+      const fs = Math.max(40, Math.min(L, A) / 22);
+      return `<figure class="mtab"><svg viewBox="0 0 ${L} ${A}" preserveAspectRatio="xMidYMid meet">
         <defs><pattern id="mh" width="60" height="60" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="60" height="60" class="mdes"/><line x1="0" y1="0" x2="0" y2="60" class="mdesl"/></pattern></defs>
-        <rect width="${st.L}" height="${st.A}" class="mrec"/><rect x="${r0}" y="${r0}" width="${st.L - 2 * r0}" height="${st.A - 2 * r0}" fill="url(#mh)"/>
+        <rect width="${L}" height="${A}" class="mrec"/><rect x="${r0}" y="${r0}" width="${L - 2 * r0}" height="${A - 2 * r0}" fill="url(#mh)"/>
         ${t.puestas.map(c => { const w = c.w - st.kerf, h = c.h - st.kerf, x = c.x + r0, y = c.y + r0, lbl = `${c.it.l}×${c.it.a}`, cabe = w > lbl.length * fs * 0.6 && h > fs * 1.4; return `<g><rect x="${x}" y="${y}" width="${w}" height="${h}" class="mpz"><title>${esc((c.it.ref.nom || c.it.ref.origen || "") + " ")}${lbl} mm${c.r ? " (girada)" : ""}</title></rect>${cabe ? `<text x="${x + w / 2}" y="${y + h / 2}" font-size="${fs}" class="mtx">${lbl}</text>` : ""}</g>`; }).join("")}</svg>
         <figcaption><b>Tablero ${i + 1}</b> · ${t.puestas.length} pieza${t.puestas.length === 1 ? "" : "s"} · desperdicio ${fmt(pd)} %</figcaption></figure>`;
     };
@@ -112,8 +135,8 @@ export async function vMelamina(ctx) {
     const bc = $("m_csv"); if (bc) bc.onclick = () => {
       const filas = [["Material", "Piezas", "Tableros necesarios", "m2 tableros", "m2 desperdicio", "Desperdicio %", `Tableros a pedir (+${st.desp}%)`]];
       res.forEach(r => filas.push([r.mat, r.uds, r.nT, r.usado.toFixed(2).replace(".", ","), r.desp.toFixed(2).replace(".", ","), r.pDesp.toFixed(0), r.pedir]));
-      filas.push([], ["Tablero", `${st.L} x ${st.A} mm`, "Ancho de sierra", `${st.kerf} mm`, "Recorte perimetral", st.conRecorte ? `${st.recorte} mm por lado` : "No", "Veta", st.veta ? "Sí" : "No"]);
-      filas.push([], ["Pieza", "Largo", "Ancho", "Uds", "Material"]); st.piezas.forEach(p => filas.push([p.nom || p.origen || "", p.l, p.a, p.n, p.mat || ""]));
+      filas.push([], ["Tablero", `${L} x ${A} mm`, "Ancho de sierra", `${st.kerf} mm`, "Recorte perimetral", st.conRecorte ? `${st.recorte} mm por lado` : "No", "Veta", st.veta ? "Sí" : "No"]);
+      filas.push([], ["Pieza", "Largo", "Ancho", "Uds", "Material"]); PZ.forEach(p => filas.push([p.nom || p.origen || "", p.l, p.a, p.n, p.mat || ""]));
       const csv = "﻿" + filas.map(f => f.map(v => `"${String(v ?? "").replace(/"/g, '""')}"`).join(";")).join("\n");
       const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv" })); a.download = "paneles.csv"; a.click();
     };
@@ -141,9 +164,11 @@ export async function vMelamina(ctx) {
     $app.querySelectorAll("[data-x]").forEach(b => b.onclick = () => { st.piezas.splice(+b.dataset.x, 1); pintaPiezas(); calcula(); });
   };
 
+  if (st.modo === "mueble") return vistaMueble();
   $app.innerHTML = `
     <div class="pj-top"><h1 class="h1">Calculadora de paneles<span class="cur">_</span></h1></div>
     <p class="hint">Mete el tablero y las piezas: el corte se dibuja al momento con el desperdicio. Lo que metas se guarda en este dispositivo.</p>
+    ${nav}
     <div class="mgrid" style="grid-template-columns:1fr"><!-- Carga de piezas desde proyecto: oculta hasta definirla -->
     <div class="card frm"><h2>1 · Tablero</h2>
       <div class="three"><label>Largo (mm)<input id="m_L" type="number" value="${st.L}"></label><label>Ancho (mm)<input id="m_A" type="number" value="${st.A}"></label><label>Ancho de sierra (mm)<input id="m_k" type="number" step="0.1" value="${st.kerf}"></label></div>
@@ -192,5 +217,52 @@ export async function vMelamina(ctx) {
     toast(`${nuevas.length} piezas de ${els.length} elementos${sinMed ? ` · ${sinMed} sin medidas completas` : ""}${solo && !els.length ? " · ningún elemento tiene material de melamina" : ""}`);
     pintaPiezas(); calcula();
   };
-  pintaPiezas(); calcula();
+  bindNav(); pintaPiezas(); calcula();
+
+  // ---------- vista «Por mueble» ----------
+  function vistaMueble() {
+    const m = st.mb, cara = k => `<button type="button" class="mbf ${m.caras[k] ? "on" : ""}" data-c="${k}"><b>${k === "izq" ? "Lateral izq." : k === "der" ? "Lateral der." : CARAS[k]}</b><small>${k === "sup" || k === "inf" ? "ancho × fondo" : k === "izq" || k === "der" ? "alto × fondo" : "ancho × alto"}</small></button>`;
+    const espOpts = () => MATS_MB[m.mat].map(e => `<option value="${e}" ${e === +m.e ? "selected" : ""}>${e} mm</option>`).join("");
+    $app.innerHTML = `
+    <div class="pj-top"><h1 class="h1">Calculadora de paneles<span class="cur">_</span></h1></div>
+    <p class="hint">Mete las medidas exteriores del mueble y contesta dos preguntas: la app saca las piezas y los tableros a pedir. Exterior a inglete y a medida exacta; baldas a testa.</p>
+    ${nav}
+    <div class="card frm"><h2>1 · Mueble</h2>
+      <div class="mb4"><label>Ancho (mm)<input id="b_an" type="number" inputmode="numeric" min="0" value="${m.an || ""}"></label><label>Alto (mm)<input id="b_al" type="number" inputmode="numeric" min="0" value="${m.al || ""}"></label><label>Fondo (mm)<input id="b_fo" type="number" inputmode="numeric" min="0" value="${m.fo || ""}"></label><label>Unidades<input id="b_ud" type="number" inputmode="numeric" min="1" value="${m.ud || 1}"></label></div>
+      <div class="mb4"><label class="mb2c">Material<select id="b_mat">${Object.keys(MATS_MB).map(k => `<option ${k === m.mat ? "selected" : ""}>${k}</option>`).join("")}</select></label><label>Espesor<select id="b_e">${espOpts()}</select></label><label></label></div>
+      <div class="mb4"><label>Tablero largo (mm)<input id="b_L" type="number" inputmode="numeric" min="0" value="${m.L}"></label><label>Tablero ancho (mm)<input id="b_A" type="number" inputmode="numeric" min="0" value="${m.A}"></label></div>
+      <h3 class="mbq">¿Qué caras llevan panel?</h3>
+      <div class="chips mbpre"><button type="button" class="chip" data-p="111111">Caja cerrada</button><button type="button" class="chip" data-p="111110">Sin trasera</button><button type="button" class="chip" data-p="111101">Sin frontal</button><button type="button" class="chip" data-p="011111">Sin suelo</button></div>
+      <div class="mbnet"><i></i>${cara("sup")}<i></i><i></i>${cara("izq")}${cara("tra")}${cara("der")}${cara("fro")}<i></i>${cara("inf")}<i></i><i></i></div>
+      <h3 class="mbq">¿Lleva baldas intermedias?</h3>
+      <div class="mbstp"><button type="button" class="btn sm ghost" id="b_bm" aria-label="Quitar balda">−</button><b id="b_bn">${m.baldas || 0}</b><button type="button" class="btn sm ghost" id="b_bp" aria-label="Añadir balda">+</button><span class="code">a testa entre laterales, frontal y trasera</span></div>
+      <details class="mbadv"><summary>Ajustes avanzados</summary>
+        <div class="mb4"><label>Ancho de sierra (mm)<input id="m_k" type="number" step="0.1" value="${st.kerf}"></label><label>Recorte perimetral (mm/lado)<input id="m_r" type="number" min="0" value="${st.conRecorte ? st.recorte : 0}"></label><label>Margen de compra (%)<input id="m_d" type="number" min="0" value="${st.desp}"></label><label>Veta<select id="m_vs"><option value="0" ${st.veta ? "" : "selected"}>Se puede girar</option><option value="1" ${st.veta ? "selected" : ""}>Respeta veta</option></select></label></div>
+      </details>
+    </div>
+    <div class="card"><div class="pj-top"><h2>2 · Piezas <small class="code" id="b_np"></small></h2></div><div id="b_pz"></div></div>
+    <div class="card"><div class="pj-top"><h2>3 · Corte y desperdicio</h2></div><div id="m_res"></div></div>`;
+    bindNav();
+    const piezasTabla = () => {
+      const pz = piezasMueble(m);
+      $("b_np").textContent = pz.length ? `${pz.reduce((s, p) => s + p.n, 0)} piezas` : "";
+      $("b_pz").innerHTML = pz.length ? `<div class="tblw"><table class="mbt"><thead><tr><th>Pieza</th><th>Largo × ancho (mm)</th><th>Uds</th><th>Cantos</th></tr></thead><tbody>${pz.map(p => `<tr><td>${esc(p.nom)}</td><td class="mono">${fmt(p.l)} × ${fmt(p.a)}</td><td class="mono">${p.n}</td><td class="code">${p.ing < 0 ? "a testa" : p.ing ? `${p.ing} a 45°` : "rectos"}</td></tr>`).join("")}</tbody></table></div>`
+        : `<div class="empty">Mete ancho, alto y fondo y marca al menos una cara.</div>`;
+    };
+    const todo = () => { piezasTabla(); recalc(); };
+    const num = (id, k) => { $(id).oninput = () => { m[k] = Math.max(0, n0($(id).value)); todo(); }; };
+    num("b_an", "an"); num("b_al", "al"); num("b_fo", "fo"); num("b_ud", "ud"); num("b_L", "L"); num("b_A", "A");
+    $("b_e").onchange = () => { m.e = +$("b_e").value; todo(); };
+    $("b_mat").onchange = () => { m.mat = $("b_mat").value; const es = MATS_MB[m.mat]; if (!es.includes(+m.e)) m.e = es.includes(19) ? 19 : es.at(-1); [m.L, m.A] = TAB_MB[m.mat]; $("b_e").innerHTML = espOpts(); $("b_L").value = m.L; $("b_A").value = m.A; todo(); };
+    const pinta = () => $app.querySelectorAll(".mbf").forEach(b => b.classList.toggle("on", !!m.caras[b.dataset.c]));
+    $app.querySelectorAll(".mbf").forEach(b => b.onclick = () => { m.caras[b.dataset.c] = m.caras[b.dataset.c] ? 0 : 1; pinta(); todo(); });
+    $app.querySelectorAll("[data-p]").forEach(b => b.onclick = () => { ["sup", "inf", "izq", "der", "fro", "tra"].forEach((k, i) => m.caras[k] = +b.dataset.p[i]); pinta(); todo(); });
+    const bal = d => { m.baldas = Math.max(0, (m.baldas || 0) + d); $("b_bn").textContent = m.baldas; todo(); };
+    $("b_bm").onclick = () => bal(-1); $("b_bp").onclick = () => bal(1);
+    $("m_k").oninput = () => { st.kerf = Math.max(0, n0($("m_k").value)); recalc(); };
+    $("m_r").oninput = () => { st.recorte = Math.max(0, n0($("m_r").value)); st.conRecorte = st.recorte > 0; recalc(); };
+    $("m_d").oninput = () => { st.desp = Math.max(0, n0($("m_d").value)); recalc(); };
+    $("m_vs").onchange = () => { st.veta = $("m_vs").value === "1"; calcula(); };
+    piezasTabla(); calcula();
+  }
 }
