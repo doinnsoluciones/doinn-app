@@ -175,8 +175,14 @@ export async function vIncidencias(ctx, sub = "", id = "") {
     let L = D.inc.filter(i => (!f.ti || i.tipo === f.ti) && (!f.et || i.etapa === f.et) && (!f.or || i.origen === f.or) && (!f.es || (i.estado || "Abierta") === f.es) && (!f.gr || i.gravedad === f.gr) && (!f.fr || i.front_nombre === f.fr) && (!f.an || (i.fecha || "").startsWith(f.an)) && (!q || norm([nomProy(ctx, i), i.texto, i.solucion, i.mejora, venNom(D, i.venue_id)].join(" ")).includes(q)));
     if (f.me) L = L.filter(i => i.mejora && (f.me === "Solo con mejora" || i.mejora_estado === f.me));
     const cnt = (k, lista) => lista.map(x => [x, L.filter(i => i[k] === x).length]).filter(([, n]) => n);
-    const res = (t, k, arr) => `<div class="inc-k"><small>${t}</small>${arr.map(([x, n]) => `<button class="inc-kb ${f[k] === x ? "on" : ""}" data-fk="${k}" data-fv="${esc(x)}" title="${f[k] === x ? "Quitar filtro" : "Ver solo estas"}"><b class="mono">${n}</b> ${esc(x)}</button>`).join("")}</div>`;
-    document.getElementById("inc_res").innerHTML = `${res("Por tipo", "ti", cnt("tipo", TIPOS))}${res("Por etapa", "et", cnt("etapa", ETAPAS))}${res("Por origen", "or", cnt("origen", ORIGENES))}`;
+    const res = (t, k, arr) => { arr = arr.sort((a, b) => b[1] - a[1]); const max = arr.length ? arr[0][1] : 1, todo = (f.resAll || "").includes(k), ver = todo ? arr : arr.slice(0, 5);
+      return `<div class="inc-col"><div class="inc-ct">${t}</div>${ver.map(([x, n]) => `<button class="inc-bar ${f[k] === x ? "on" : ""}" data-fk="${k}" data-fv="${esc(x)}" title="${f[k] === x ? "Quitar filtro" : "Ver solo estas"}"><span class="inc-bl">${esc(x)}</span><span class="inc-bb"><i style="width:${Math.max(4, Math.round(n / max * 100))}%"></i></span><b class="mono">${n}</b></button>`).join("") || `<span class="hint">—</span>`}
+        ${arr.length > 5 ? `<button class="link inc-mas" data-mas="${k}">${todo ? "Ver menos" : `Ver ${arr.length - 5} más`}</button>` : ""}</div>`; };
+    const box = document.getElementById("inc_res"); box.hidden = !!f.resOff;
+    document.getElementById("inc_rtog").textContent = f.resOff ? "Mostrar" : "Ocultar";
+    box.innerHTML = `${res("Tipo", "ti", cnt("tipo", TIPOS))}${res("Etapa", "et", cnt("etapa", ETAPAS))}${res("Origen", "or", cnt("origen", ORIGENES))}`;
+    box.querySelectorAll("[data-mas]").forEach(b => b.onclick = () => { const k = b.dataset.mas; f.resAll = (f.resAll || "").includes(k) ? f.resAll.replace(k, "") : (f.resAll || "") + k; pinta(); });
+    const act = ["an", "ti", "et", "or", "gr", "es", "fr", "me"].some(k => f[k]) || f.q; document.getElementById("inc_clr").hidden = !act;
     document.querySelectorAll("#inc_res [data-fk]").forEach(b => b.onclick = () => { const k = b.dataset.fk; f[k] = f[k] === b.dataset.fv ? "" : b.dataset.fv; const s = document.querySelector(`select[data-f="${k}"]`); if (s) s.value = f[k]; pinta(); });
     document.getElementById("inc_n").textContent = `${L.length} incidencia${L.length === 1 ? "" : "s"}`;
     const [oc, oa] = f.ord || ["fecha", false], GV = { Leve: 1, Media: 2, Grave: 3 };
@@ -200,9 +206,9 @@ export async function vIncidencias(ctx, sub = "", id = "") {
     });
   };
   $app.innerHTML = `${nav}
-    <p class="hint">Todo lo que ha fallado en los proyectos, para no repetirlo. Se registra desde la pestaña «Incidencias» de cada proyecto. Con el filtro «Mejora» ves las propuestas y su estado (Propuesta → Aprobada → Implantada).</p>
-    <div class="card"><input id="inc_q" class="inc-q" type="search" placeholder="Buscar por proyecto, texto o venue…" value="${esc(f.q)}"><div class="inc-fil">${sel("an", "Año", anios)}${sel("ti", "Tipo", TIPOS)}${sel("et", "Etapa", ETAPAS)}${sel("or", "Origen", ORIGENES)}${sel("gr", "Gravedad", GRAV)}${sel("es", "Estado", ESTADOS)}${sel("fr", "Front", fronts)}${sel("me", "Mejora", ["Solo con mejora", ...MEJ])}<span class="code" id="inc_n"></span></div>
-      <p class="inc-rt">Dónde fallamos más · pulsa una cifra para filtrar</p><div id="inc_res" class="inc-res"></div></div>
+    <div class="card inc-top"><input id="inc_q" class="inc-q" type="search" placeholder="Buscar por proyecto, texto o venue…" value="${esc(f.q)}"><div class="inc-fil">${sel("an", "Año", anios)}${sel("ti", "Tipo", TIPOS)}${sel("et", "Etapa", ETAPAS)}${sel("or", "Origen", ORIGENES)}${sel("gr", "Gravedad", GRAV)}${sel("es", "Estado", ESTADOS)}${sel("fr", "Front", fronts)}${sel("me", "Mejora", ["Solo con mejora", ...MEJ])}</div>
+      <div class="inc-rh"><span>Dónde fallamos más <small>· pulsa una barra para filtrar</small></span><button class="link" id="inc_rtog">Ocultar</button></div><div id="inc_res" class="inc-res"></div></div>
+    <div class="inc-cnt"><b id="inc_n"></b><button class="link" id="inc_clr" hidden>Quitar filtros</button></div>
     ${ctx.puede("superadmin") && !D.inc.some(i => i.registro === "excel") ? `<div class="card"><div class="pj-top"><span>Importa una vez el Excel <b>Trazabilidad_Doinn.xlsx</b> (incidencias y venues). Después se registra todo aquí.</span><button class="btn sm lime" id="inc_imp">📄 Importar Excel de trazabilidad</button><input type="file" id="inc_file" accept=".xlsx" hidden></div></div>` : ""}
     <div id="inc_form"></div><div id="inc_l"></div>`;
   const bi = document.getElementById("inc_imp");
@@ -210,6 +216,8 @@ export async function vIncidencias(ctx, sub = "", id = "") {
     try { const r = await importarTraz(ctx, fl, t => bi.textContent = t); toast(`Importado: ${r.incidencias} incidencias (${r.enlazadas} enlazadas a proyectos de Roubo) y ${r.venues} venues`); vIncidencias(ctx, sub); }
     catch (e) { toast("No se pudo importar: " + (e.message || e)); bi.disabled = false; bi.textContent = "📄 Importar Excel de trazabilidad"; } }; }
   document.getElementById("inc_q").oninput = e => { f.q = e.target.value; pinta(); };
+  document.getElementById("inc_rtog").onclick = () => { f.resOff = !f.resOff; pinta(); };
+  document.getElementById("inc_clr").onclick = () => { ["q", "an", "ti", "et", "or", "gr", "es", "fr", "me"].forEach(k => f[k] = ""); $app.querySelectorAll("[data-f]").forEach(s => s.value = ""); document.getElementById("inc_q").value = ""; pinta(); };
   $app.querySelectorAll("[data-f]").forEach(s => s.onchange = () => { f[s.dataset.f] = s.value; pinta(); });
   pinta();
 }

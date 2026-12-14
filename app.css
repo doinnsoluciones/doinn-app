@@ -1882,10 +1882,29 @@ table.itab tr.abre .cl{display:block;-webkit-line-clamp:unset}
 table.itab .pill{white-space:nowrap}
 table.itab tr.abre td{background:color-mix(in srgb,var(--lime) 7%,transparent)}
 @media (max-width:760px){table.itab td.ix,table.itab td[data-l="Tipo"],table.itab td.ip{grid-column:1/-1;max-width:none}}
-.inc-q{width:100%;margin-bottom:8px}
+.inc-q{width:100%;margin-bottom:8px;font-size:15px;padding:10px 12px}
 .inc-rt{font-size:12px;color:var(--muted2);margin:12px 0 0}
 .inc-kb{background:none;border:1px solid transparent;border-radius:999px;padding:2px 8px;font:inherit;color:var(--muted2);cursor:pointer}
 .inc-kb:hover{border-color:var(--line);color:var(--ink)}
 .inc-kb.on{background:var(--lime-bg);border-color:var(--lime);color:var(--ink)}
 .inc-k{align-items:center}
 .inc-fil select{flex:1 1 150px}
+/* Incidencias · resumen en barras */
+.inc-top{padding-bottom:14px}
+.inc-rh{display:flex;justify-content:space-between;align-items:baseline;margin:16px 0 8px;padding-top:12px;border-top:1px solid var(--line);font-size:13px;font-weight:600}
+.inc-rh small{font-weight:400;color:var(--muted2)}
+.inc-res{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px 32px;margin:0}
+.inc-res[hidden]{display:none}
+.inc-col{display:flex;flex-direction:column;gap:2px;min-width:0}
+.inc-ct{font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted2);margin-bottom:4px}
+.inc-bar{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr) 36px;align-items:center;gap:10px;background:none;border:0;border-radius:6px;padding:4px 6px;font:inherit;font-size:13px;color:var(--ink);text-align:left;cursor:pointer}
+.inc-bar:hover{background:color-mix(in srgb,var(--lime) 10%,transparent)}
+.inc-bar.on{background:var(--lime-bg);box-shadow:inset 0 0 0 1px var(--lime)}
+.inc-bl{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.inc-bb{height:6px;border-radius:3px;background:color-mix(in srgb,var(--ink) 7%,transparent);overflow:hidden}
+.inc-bb i{display:block;height:100%;border-radius:3px;background:var(--lime)}
+.inc-bar b{text-align:right;font-weight:600}
+.inc-mas{align-self:flex-start;font-size:12px;margin:2px 6px 0}
+.inc-cnt{display:flex;align-items:baseline;gap:14px;margin:4px 4px 10px;font-size:14px}
+.inc-cnt b{font-weight:600}
+@media (max-width:900px){.inc-res{grid-template-columns:1fr}}
