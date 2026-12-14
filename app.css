@@ -1918,3 +1918,12 @@ table.itab td.ix{min-width:260px}
 table.itab{border-collapse:separate;border-spacing:0}table.itab td{border-bottom:1px solid var(--line)}.itab-w{padding-top:0}
 .itab-w{position:sticky}
 @media (max-width:760px){.itab-w{position:static}}
+/* Compras · imputación a proyectos */
+.imp-ks{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;margin:10px 0 14px}
+.imp-k{background:var(--card);border-radius:var(--r);padding:12px 14px;box-shadow:0 0 0 1px rgba(19,30,41,.05);display:flex;flex-direction:column;gap:2px}
+.imp-k small{font-size:12px;color:var(--muted2)}.imp-k b{font-size:20px;font-weight:600}.imp-k span{font-size:12px;color:var(--muted2)}
+.imp-k.ok{box-shadow:inset 3px 0 0 var(--lime),0 0 0 1px rgba(19,30,41,.05)}.imp-k.warn{box-shadow:inset 3px 0 0 var(--amber),0 0 0 1px rgba(19,30,41,.05)}
+.imp-seg{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}.imp-seg button{border:0;border-radius:999px;padding:7px 14px;background:#e6eaea;font:inherit;font-size:13px;cursor:pointer;color:var(--ink)}.imp-seg button.on{background:var(--ink);color:var(--on-ink)}
+.imp-in{width:100%;min-width:260px}
+.imp-cn{max-width:420px}
+@media (max-width:1100px){.imp-ks{grid-template-columns:repeat(2,minmax(0,1fr))}}

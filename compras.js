@@ -23,19 +23,27 @@ export async function vCompras(ctx, sub) {
   $app.innerHTML = `<div class="loading">Cargando…</div>`;
   let D;
   try {
-    const [fac, prov, fam] = await Promise.all([
+    const [fac, prov, fam, rep] = await Promise.all([
       todas(sb, "compras_facturas", "*", q => q.order("fecha", { ascending: false, nullsFirst: false })),
       todas(sb, "proveedores", "*"), todas(sb, "compras_familias", "*", q => q.order("orden")),
+      todas(sb, "compras_reparto", "*").catch(() => []),
     ]);
     // Las líneas solo se cargan en la vista por artículo
     const lin = sub === "lineas" ? await todas(sb, "compras_lineas", "*").catch(() => []) : null;
-    D = { fac, prov, fam, lin };
+    D = { fac, prov, fam, lin, rep: rep.reduce((m, r) => m.set(r.factura_id, [...(m.get(r.factura_id) || []), r]), new Map()) };
   } catch (e) {
     $app.innerHTML = `<h1>Compras</h1><div class="card"><div class="empty">${/does not exist|relation/i.test(e.message) ? "La base de datos de Compras aún no está creada." : esc(e.message)}</div></div>`; return;
+  }
+  if (sub === "imputacion") {
+    const nPend = D.fac.filter(x => x.estado !== "Validada").length;
+    return (await import("./compras-imputa.js" + V)).vImputacion({ ...ctx, recarga: () => vCompras(ctx, "imputacion") }, D, `<h1>Compras</h1>${navHTML("imp", nPend)}`);
   }
   const vista = sub === "pendientes" ? "pend" : sub === "resumen" ? "res" : sub === "lineas" ? "lin" : "fac";
   pinta(ctx, D, vista);
 }
+
+// Pestañas de Compras
+const navHTML = (vista, nPend, extra = "") => `<div class="pnav"><div class="seg2">${[["fac", "Facturas", "#/compras"], ["lin", "Por artículo", "#/compras/lineas"], ["pend", `Pendientes de revisión${nPend ? ` <span class="mtn">${nPend}</span>` : ""}`, "#/compras/pendientes"], ["imp", "Imputación a proyectos", "#/compras/imputacion"], ["res", "Resumen", "#/compras/resumen"]].map(([k, l, h]) => `<a class="${k === vista ? "on" : ""}" href="${h}">${l}</a>`).join("")}</div>${extra}</div>`;
 
 // Nombres para mostrar
 const mapas = (S, D) => {
@@ -65,8 +73,7 @@ function pinta(ctx, D, vista) {
   const filtrosActivos = Object.entries(f).filter(([, v]) => v !== "" && v !== false && v !== null && v !== undefined).length;
 
   const cab = `<h1>Compras</h1>
-  <div class="pnav"><div class="seg2">${[["fac", "Facturas", "#/compras"], ["lin", "Por artículo", "#/compras/lineas"], ["pend", `Pendientes de revisión${nPend ? ` <span class="mtn">${nPend}</span>` : ""}`, "#/compras/pendientes"], ["res", "Resumen", "#/compras/resumen"]].map(([k, l, h]) => `<a class="${k === vista ? "on" : ""}" href="${h}">${l}</a>`).join("")}</div>
-    <div class="row mt-acts"><button class="btn ghost sm" id="cx_xls">⬇ Exportar Excel</button>${ed ? `<button class="btn lime sm" id="cx_new">+ Nueva factura</button>` : ""}</div></div>
+  ${navHTML(vista, nPend, `<div class="row mt-acts"><button class="btn ghost sm" id="cx_xls">⬇ Exportar Excel</button>${ed ? `<button class="btn lime sm" id="cx_new">+ Nueva factura</button>` : ""}</div>`)}
   <details class="card cfil" ${filtrosActivos || innerWidth > 760 ? "open" : ""}><summary><b>Filtros</b>${filtrosActivos ? ` <span class="mtn">${filtrosActivos}</span>` : ""}</summary>
     <div class="cfil-g">
       <input id="cf_q" type="search" placeholder="${lin ? "Buscar artículo: «DM 19», «bisagra», «vinilo»…" : "Buscar referencia, descripción, observaciones, proveedor…"}" value="${esc(f.q || "")}">
@@ -97,7 +104,7 @@ function pinta(ctx, D, vista) {
   ${ord.length ? `<div class="card ctab-w"><table class="f ctab"><thead><tr>${ed ? `<th class="cchk"><input type="checkbox" id="c_all" title="Seleccionar las de esta página"></th>` : ""}${th("fecha", "Fecha")}${th("referencia", "Referencia")}${th("proveedor", "Proveedor")}${th("proyecto", "Proyecto")}${th("familia", "Familia")}${th("descripcion", "Descripción")}${th("base", "Base", "cn")}${th("iva", "IVA", "cn")}${th("total", "Total", "cn")}${th("estado", "Estado")}</tr></thead>
     <tbody>${pagina.map(x => `<tr data-id="${x.id}" class="${x.total < 0 ? "neg" : ""}">${ed ? `<td class="cchk"><input type="checkbox" data-sel="${x.id}" ${sel.has(x.id) ? "checked" : ""}></td>` : ""}
       <td data-l="Fecha" class="nw">${fF(x.fecha) || "—"}</td><td data-l="Referencia" class="cref"><b>${esc(x.referencia)}</b>${x.tipo !== "Factura" ? ` <span class="ptag">${esc(x.tipo)}</span>` : ""}${x.inmovilizado ? ` <span class="ptag">Inmov.</span>` : ""}</td>
-      <td data-l="Proveedor">${esc(M.prNom(x.proveedor_id)) || "—"}</td><td data-l="Proyecto">${x.proyecto_id ? esc(M.pNom(x.proyecto_id)) : `<span class="code">Sin asignar</span>`}</td>
+      <td data-l="Proveedor">${esc(M.prNom(x.proveedor_id)) || "—"}</td><td data-l="Proyecto">${x.proyecto_id ? esc(M.pNom(x.proyecto_id)) : D.rep.has(x.id) ? `<span title="${esc(D.rep.get(x.id).map(r => `${M.pNom(r.proyecto_id)}: ${eur(r.importe)}`).join("\n"))}">Repartida entre ${D.rep.get(x.id).length} proyectos</span>` : `<span class="code">Sin asignar</span>`}</td>
       <td data-l="Familia">${esc(M.faNom(x.familia_id)) || "—"}</td><td data-l="Descripción" class="cdesc">${esc(x.descripcion || "")}</td>
       <td data-l="Base" class="cn">${eur(x.base)}</td><td data-l="IVA" class="cn">${eur(x.iva)}</td><td data-l="Total" class="cn"><b>${eur(x.total)}</b></td>
       <td data-l="Estado">${pillE(x.estado)}${x.confianza === "Baja" ? ` <span class="ptag propuesta" title="Lectura con confianza baja">Revisar</span>` : ""}</td></tr>`).join("")}</tbody>
