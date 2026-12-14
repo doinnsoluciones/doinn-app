@@ -87,7 +87,8 @@ async function cargar() {
   S.proyectos = p.data; S.elementos = e.data; S.operarios = o.data;
   // Nº de líneas de cargas adicionales por proyecto (la alerta «sin cerrar» solo sale si hay líneas)
   try { const r = await sb.from("cargas").select("proyecto_id"); S.nCargas = new Map(); (r.data || []).forEach(x => S.nCargas.set(x.proyecto_id, (S.nCargas.get(x.proyecto_id) || 0) + 1)); } catch { S.nCargas = new Map(); }
-  try { const r = await sb.from("incidencias").select("id,elemento_id,proyecto_id,tipo,para,texto,fecha,usuario").eq("resuelta", false).order("fecha", { ascending: false }); S.incs = r.data || []; } catch { S.incs = []; }
+  // Solo incidencias de producción (escáner). Las de trazabilidad/aprendizaje (Excel y página Incidencias) van aparte
+  try { const r = await sb.from("incidencias").select("id,elemento_id,proyecto_id,tipo,para,texto,fecha,usuario").eq("resuelta", false).eq("registro", "escaner").order("fecha", { ascending: false }); S.incs = r.data || []; } catch { S.incs = []; }
   await autoArchivar();
 }
 // Proyectos con todas sus fechas pasadas → Cerrado (como en Power Apps)
