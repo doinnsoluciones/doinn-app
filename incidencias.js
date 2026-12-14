@@ -184,7 +184,7 @@ export async function vIncidencias(ctx, sub = "", id = "") {
     box.querySelectorAll("[data-mas]").forEach(b => b.onclick = () => { const k = b.dataset.mas; f.resAll = (f.resAll || "").includes(k) ? f.resAll.replace(k, "") : (f.resAll || "") + k; pinta(); });
     const act = ["an", "ti", "et", "or", "gr", "es", "fr", "me"].some(k => f[k]) || f.q; document.getElementById("inc_clr").hidden = !act;
     document.querySelectorAll("#inc_res [data-fk]").forEach(b => b.onclick = () => { const k = b.dataset.fk; f[k] = f[k] === b.dataset.fv ? "" : b.dataset.fv; const s = document.querySelector(`select[data-f="${k}"]`); if (s) s.value = f[k]; pinta(); });
-    document.getElementById("inc_n").textContent = `${L.length} incidencia${L.length === 1 ? "" : "s"}`;
+    document.getElementById("inc_n").textContent = `${L.length} incidencia${L.length === 1 ? "" : "s"}${L.length > 300 ? " · se muestran las 300 primeras, afina con los filtros o la búsqueda" : ""}`;
     const [oc, oa] = f.ord || ["fecha", false], GV = { Leve: 1, Media: 2, Grave: 3 };
     const val = i => oc === "proyecto" ? nomProy(ctx, i) : oc === "gravedad" ? GV[i.gravedad] || 0 : oc === "estado" ? i.estado || "Abierta" : i[oc] ?? "";
     L = L.slice().sort((a, b) => { const x = val(a), y = val(b); const c = typeof x === "number" ? x - y : String(x).localeCompare(String(y), "es"); return oa ? c : -c; });
@@ -196,7 +196,7 @@ export async function vIncidencias(ctx, sub = "", id = "") {
         ${td("Incidencia", esc(i.texto || "—"), "ix")}${td("Solución", esc(i.solucion || ""), "ix")}${td("Mejora", i.mejora ? `${i.mejora_estado ? `<small class="code">${esc(i.mejora_estado)}</small> ` : ""}${esc(i.mejora)}` : "", "ix")}
         ${reg ? `<td class="cchk"><button class="link" data-incedit="${i.id}">Editar</button></td>` : ""}</tr>`; };
     document.getElementById("inc_l").innerHTML = L.length ? `<div class="card ctab-w itab-w"><table class="f ctab itab"><thead><tr>${th("fecha", "Fecha")}${th("proyecto", "Proyecto")}${th("front_nombre", "Front")}${th("tipo", "Tipo")}${th("etapa", "Etapa")}${th("origen", "Origen")}${th("gravedad", "Grav.")}${th("estado", "Estado")}<th>Incidencia</th><th>Solución</th><th>Mejora</th>${reg ? "<th></th>" : ""}</tr></thead>
-      <tbody>${L.slice(0, 300).map(fila).join("")}</tbody></table></div>${L.length > 300 ? `<p class="hint">Se muestran 300 de ${L.length}: afina con los filtros o la búsqueda.</p>` : ""}` : `<div class="empty">No hay incidencias con esos filtros.</div>`;
+      <tbody>${L.slice(0, 300).map(fila).join("")}</tbody></table></div>` : `<div class="empty">No hay incidencias con esos filtros.</div>`;
     { const w = document.querySelector("#inc_l .itab-w"), hd = document.getElementById("top"), nv = document.getElementById("tabs");
       if (w && innerWidth > 760) { const t = (hd ? hd.getBoundingClientRect().height : 48) + 8, b = (nv && getComputedStyle(nv).display !== "none" ? nv.getBoundingClientRect().height : 0) + 70;
         w.style.top = t + "px"; w.style.maxHeight = `calc(100vh - ${t + b}px)`; } }
