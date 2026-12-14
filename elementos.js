@@ -325,7 +325,7 @@ export async function vElemento(ctx, p, eid) {
   });
 }
 
-const TIPOS_INC = [["Medida", "Oficina técnica"], ["Plano / documentación", "Oficina técnica"], ["Material", "Front"], ["Falta pieza", "Front"], ["Golpe / daño", "Taller"], ["Acabado", "Taller"], ["Otro", "Taller"]];
+const TIPOS_INC = [["Medida", "Oficina técnica"], ["Plano / documentación", "Oficina técnica"], ["Falta pieza / material", "Front"], ["Error de fabricación", "Taller"], ["Golpe / daño", "Taller"], ["Acabado", "Taller"], ["Otro", "Taller"]];
 // Reduce la foto del móvil (máx. 1600 px, JPEG) antes de subirla
 export async function reduceFoto(f) {
   try {

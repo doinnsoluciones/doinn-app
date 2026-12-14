@@ -1863,3 +1863,4 @@ table.f .veh-f{color:#A2660C;font-weight:500}
 .inc-k{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:13px;color:var(--muted2)}.inc-k small{min-width:72px;font-weight:600;color:var(--ink)}.inc-k b{color:var(--ink);font-weight:600}
 .ven-c p{margin:6px 0 0;font-size:14px;line-height:1.45}
 #ip_ve{max-width:280px}
+.pill.tipo{font-weight:600;border-color:var(--ink)}

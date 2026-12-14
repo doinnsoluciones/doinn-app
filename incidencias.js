@@ -5,6 +5,7 @@ const V = new URL(import.meta.url).search;
 const { reduceFoto } = await import("./elementos.js" + V);
 
 export const ETAPAS = ["Diseño/OT", "Preproducción", "Compras/proveedor", "Fabricación", "Pintura", "Carga/envío", "Montaje", "Evento", "Desmontaje", "Retorno"];
+export const TIPOS = ["Falta pieza / material", "Medida", "Plano / documentación", "Error de fabricación", "Acabado", "Golpe / daño", "Embalaje / carga", "Transporte", "Cambio o petición del cliente", "Información del cliente", "Proveedor / subcontrata", "Venue / accesos", "Montaje / personal", "Plazos / planificación", "Otro"];
 export const ORIGENES = ["Cliente/agencia", "Front", "Oficina técnica", "Taller", "Proveedor", "Venue", "Transporte"];
 const GRAV = ["Leve", "Media", "Grave"];
 const ESTADOS = ["Abierta", "Solucionada", "No solucionada"];
@@ -40,7 +41,7 @@ function tarjeta(ctx, D, i, { proyecto = true, editar = false } = {}) {
   const { esc } = ctx, est = i.estado || (i.resuelta ? "Solucionada" : "Abierta"), c = D.coste.get(i.id);
   return `<div class="inc-c" data-inc="${i.id}">
     <div class="inc-h"><span class="mono">${fdt(i.fecha)}</span>${proyecto ? `<b>${esc(nomProy(ctx, i))}</b>` : ""}
-      ${i.etapa ? `<span class="pill info">${esc(i.etapa)}</span>` : ""}${i.origen ? `<span class="pill">${esc(i.origen)}</span>` : ""}
+      ${i.tipo && TIPOS.includes(i.tipo) ? `<span class="pill tipo">${esc(i.tipo)}</span>` : ""}${i.etapa ? `<span class="pill info">${esc(i.etapa)}</span>` : ""}${i.origen ? `<span class="pill">${esc(i.origen)}</span>` : ""}
       ${i.gravedad ? `<span class="pill ${tonoG(i.gravedad)}">${esc(i.gravedad)}</span>` : ""}<span class="pill ${tonoE(est)}">${est}</span>
       ${i.venue_id ? `<span class="code">📍 ${esc(venNom(D, i.venue_id))}</span>` : ""}${i.front_nombre ? `<span class="code">${esc(i.front_nombre)}</span>` : ""}
       ${editar ? `<button class="link" data-incedit="${i.id}">Editar</button>` : ""}</div>
@@ -57,6 +58,7 @@ function formulario(ctx, D, p, i = {}) {
   const els = p ? S.elementos.filter(e => e.proyecto_id === p.id) : [];
   return `<div class="card frm incf" id="incform"><h2>${i.id ? "Editar incidencia" : "Nueva incidencia"}</h2>
     <div class="inc-g">
+      <label>Tipo<select id="if_ti"><option value="">—</option>${opt(TIPOS, i.tipo)}</select></label>
       <label>Etapa<select id="if_et"><option value="">—</option>${opt(ETAPAS, i.etapa)}</select></label>
       <label>Origen<select id="if_or"><option value="">—</option>${opt(ORIGENES, i.origen)}</select></label>
       <label>Gravedad<select id="if_gr">${opt(GRAV, i.gravedad || "Leve")}</select></label>
@@ -80,10 +82,10 @@ function bindForm(ctx, D, p, i, alTerminar) {
   const { sb, toast, S } = ctx, $ = id => document.getElementById(id);
   $("if_no").onclick = () => alTerminar(false);
   $("if_ok").onclick = async () => {
-    const v = { etapa: $("if_et").value || null, origen: $("if_or").value || null, gravedad: $("if_gr").value, estado: $("if_es").value, texto: $("if_tx").value.trim() || null, solucion: $("if_so").value.trim() || null, mejora: $("if_me").value.trim() || null, mejora_estado: $("if_ms").value || null, horas: $("if_h").value === "" ? null : +$("if_h").value, venue_id: $("if_ve").value ? +$("if_ve").value : null };
+    const v = { tipo: $("if_ti").value || null, etapa: $("if_et").value || null, origen: $("if_or").value || null, gravedad: $("if_gr").value, estado: $("if_es").value, texto: $("if_tx").value.trim() || null, solucion: $("if_so").value.trim() || null, mejora: $("if_me").value.trim() || null, mejora_estado: $("if_ms").value || null, horas: $("if_h").value === "" ? null : +$("if_h").value, venue_id: $("if_ve").value ? +$("if_ve").value : null };
     if ($("if_el")) v.elemento_id = $("if_el").value ? +$("if_el").value : null;
     if (!v.texto) return toast("Describe qué ha pasado");
-    if (!v.etapa || !v.origen) return toast("Indica la etapa y el origen");
+    if (!v.tipo || !v.etapa || !v.origen) return toast("Indica el tipo, la etapa y el origen");
     if (v.estado !== "Abierta" && v.gravedad !== "Leve" && !v.mejora) return toast("Para cerrar una incidencia media o grave hace falta una propuesta de mejora");
     if (v.mejora && !v.mejora_estado) v.mejora_estado = "Propuesta";
     v.resuelta = v.estado !== "Abierta"; v.actualizado = new Date().toISOString();
@@ -94,7 +96,7 @@ function bindForm(ctx, D, p, i, alTerminar) {
       else {
         let foto = null; const f = $("if_f") && $("if_f").files[0];
         if (f && p) { foto = `incidencias/${p.id}/proy/${Date.now()}.jpg`; const { error } = await sb.storage.from("fotos").upload(foto, await reduceFoto(f), { contentType: "image/jpeg" }); if (error) throw error; }
-        Object.assign(v, { proyecto_id: p ? p.id : null, front_nombre: p ? p.front_nombre : null, usuario: (S.perfil && S.perfil.nombre) || S.user.email, foto, registro: "app", fecha: new Date().toISOString(), para: "Front", tipo: v.etapa });
+        Object.assign(v, { proyecto_id: p ? p.id : null, front_nombre: p ? p.front_nombre : null, usuario: (S.perfil && S.perfil.nombre) || S.user.email, foto, registro: "app", fecha: new Date().toISOString(), para: "Front" });
         const { data, error } = await sb.from("incidencias").insert(v).select("id").single(); if (error) throw error; id = data.id;
       }
       if (D.veCoste && $("if_c")) {
@@ -163,17 +165,17 @@ export async function vIncidencias(ctx, sub = "", id = "") {
     <div class="pnav"><div class="seg2"><a class="${sub === "" ? "on" : ""}" href="#/incidencias">Incidencias</a><a class="${sub === "mejoras" ? "on" : ""}" href="#/incidencias/mejoras">Mejoras</a><a class="${sub === "venues" || sub === "v" ? "on" : ""}" href="#/incidencias/venues">Venues</a></div></div>`;
   if (sub === "v") return fichaVenue(ctx, D, +id, nav, reg);
   if (sub === "venues") return listaVenues(ctx, D, nav, reg);
-  const f = S.incF || (S.incF = { q: "", et: "", or: "", es: "", gr: "", fr: "", an: "" });
+  const f = S.incF || (S.incF = { q: "", ti: "", et: "", or: "", es: "", gr: "", fr: "", an: "" });
   const anios = [...new Set(D.inc.map(i => (i.fecha || "").slice(0, 4)).filter(Boolean))].sort().reverse();
   const fronts = [...new Set(D.inc.map(i => i.front_nombre).filter(Boolean))].sort();
   const sel = (k, l, lista) => `<select data-f="${k}"><option value="">${l}</option>${lista.map(x => `<option ${x === f[k] ? "selected" : ""}>${esc(x)}</option>`).join("")}</select>`;
   const pinta = () => {
     const q = norm(f.q);
-    let L = D.inc.filter(i => (!f.et || i.etapa === f.et) && (!f.or || i.origen === f.or) && (!f.es || (i.estado || "Abierta") === f.es) && (!f.gr || i.gravedad === f.gr) && (!f.fr || i.front_nombre === f.fr) && (!f.an || (i.fecha || "").startsWith(f.an)) && (!q || norm([nomProy(ctx, i), i.texto, i.solucion, i.mejora, venNom(D, i.venue_id)].join(" ")).includes(q)));
+    let L = D.inc.filter(i => (!f.ti || i.tipo === f.ti) && (!f.et || i.etapa === f.et) && (!f.or || i.origen === f.or) && (!f.es || (i.estado || "Abierta") === f.es) && (!f.gr || i.gravedad === f.gr) && (!f.fr || i.front_nombre === f.fr) && (!f.an || (i.fecha || "").startsWith(f.an)) && (!q || norm([nomProy(ctx, i), i.texto, i.solucion, i.mejora, venNom(D, i.venue_id)].join(" ")).includes(q)));
     if (sub === "mejoras") L = L.filter(i => i.mejora);
     const cnt = (k, lista) => lista.map(x => [x, L.filter(i => i[k] === x).length]).filter(([, n]) => n);
     const res = (t, arr) => `<div class="inc-k"><small>${t}</small>${arr.map(([x, n]) => `<span><b class="mono">${n}</b> ${esc(x)}</span>`).join("")}</div>`;
-    document.getElementById("inc_res").innerHTML = `${res("Por etapa", cnt("etapa", ETAPAS))}${res("Por origen", cnt("origen", ORIGENES))}`;
+    document.getElementById("inc_res").innerHTML = `${res("Por tipo", cnt("tipo", TIPOS))}${res("Por etapa", cnt("etapa", ETAPAS))}${res("Por origen", cnt("origen", ORIGENES))}`;
     document.getElementById("inc_n").textContent = `${L.length} incidencia${L.length === 1 ? "" : "s"}`;
     document.getElementById("inc_l").innerHTML = L.slice(0, 200).map(i => tarjeta(ctx, D, i, { editar: reg })).join("") + (L.length > 200 ? `<p class="hint">Se muestran las 200 más recientes: afina con los filtros.</p>` : "") || `<div class="empty">No hay incidencias con esos filtros.</div>`;
     document.querySelectorAll("#inc_l [data-incedit]").forEach(b => b.onclick = () => {
@@ -184,7 +186,7 @@ export async function vIncidencias(ctx, sub = "", id = "") {
   };
   $app.innerHTML = `${nav}
     <p class="hint">${sub === "mejoras" ? "Propuestas de mejora de todas las incidencias. Cámbiales el estado según avancen: Propuesta → Aprobada → Implantada." : "Todo lo que ha fallado en los proyectos, para no repetirlo. Se registra desde la pestaña «Incidencias» de cada proyecto."}</p>
-    <div class="card"><div class="inc-fil"><input id="inc_q" type="search" placeholder="Buscar proyecto, texto, venue…" value="${esc(f.q)}">${sel("an", "Año", anios)}${sel("et", "Etapa", ETAPAS)}${sel("or", "Origen", ORIGENES)}${sel("gr", "Gravedad", GRAV)}${sel("es", "Estado", ESTADOS)}${sel("fr", "Front", fronts)}<span class="code" id="inc_n"></span></div>
+    <div class="card"><div class="inc-fil"><input id="inc_q" type="search" placeholder="Buscar proyecto, texto, venue…" value="${esc(f.q)}">${sel("an", "Año", anios)}${sel("ti", "Tipo", TIPOS)}${sel("et", "Etapa", ETAPAS)}${sel("or", "Origen", ORIGENES)}${sel("gr", "Gravedad", GRAV)}${sel("es", "Estado", ESTADOS)}${sel("fr", "Front", fronts)}<span class="code" id="inc_n"></span></div>
       <div id="inc_res" class="inc-res"></div></div>
     ${ctx.puede("superadmin") && !D.inc.some(i => i.registro === "excel") ? `<div class="card"><div class="pj-top"><span>Importa una vez el Excel <b>Trazabilidad_Doinn.xlsx</b> (incidencias y venues). Después se registra todo aquí.</span><button class="btn sm lime" id="inc_imp">📄 Importar Excel de trazabilidad</button><input type="file" id="inc_file" accept=".xlsx" hidden></div></div>` : ""}
     <div id="inc_form"></div><div id="inc_l"></div>`;
@@ -280,7 +282,7 @@ export async function importarTraz(ctx, file, avisa) {
     const pn = U(r[2]).toUpperCase() || null, f = fechaDe(r[1]);
     return { fecha: f ? f + "T12:00:00Z" : null, proyecto_nombre: pn, proyecto_id: (pn && proy.get(norm(pn))) || null, front_nombre: U(r[3]) ? U(r[3]).replace(/\b\w/g, c => c.toUpperCase()).replace(/\B\w/g, c => c.toLowerCase()) : null,
       etapa, origen: origenDe(etapa, r[4], r[5]), estado: est, resuelta: est !== "Abierta", texto: U(r[5]) || null, solucion: sol, mejora: U(r[7]) || null, mejora_estado: U(r[7]) ? (U(r[8]) ? "Aprobada" : "Propuesta") : null,
-      venue_id: vt ? venId(vt) : null, registro: "excel", usuario: "Importado del Excel de trazabilidad", tipo: etapa, para: "Front" };
+      venue_id: vt ? venId(vt) : null, registro: "excel", usuario: "Importado del Excel de trazabilidad", tipo: null, para: "Front" };
   });
   for (let i = 0; i < inc.length; i += 200) { avisa(`Incidencias: ${Math.min(i + 200, inc.length)} de ${inc.length}…`); const { error } = await sb.from("incidencias").insert(inc.slice(i, i + 200)); if (error) throw error; }
   CACHE = null;
