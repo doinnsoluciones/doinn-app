@@ -309,7 +309,7 @@ export async function vElemento(ctx, p, eid) {
         if (error) throw error;
       }
       const tipo = (document.querySelector("[name=inctipo]:checked") || {}).value || null, para = document.getElementById("incpara").value;
-      const { error } = await sb.from("incidencias").insert({ elemento_id: x.id, proyecto_id: p.id, texto: texto || null, foto, usuario: yo, tipo, para });
+      const { error } = await sb.from("incidencias").insert({ elemento_id: x.id, proyecto_id: p.id, texto: texto || null, foto, usuario: yo, tipo, para, estado: "Abierta", etapa: "Fabricación", registro: "escaner", front_nombre: p.front_nombre || null });
       if (error) throw error;
       if (!x.incidencia) await upd("elementos", x.id, { incidencia: true });
       S.dirty = true; toast("Incidencia guardada"); recarga();
@@ -317,7 +317,7 @@ export async function vElemento(ctx, p, eid) {
   };
   $app.querySelectorAll("[data-incres]").forEach(b => b.onclick = async () => {
     const i = incs.find(k => k.id === +b.dataset.incres), r = !i.resuelta;
-    const { error } = await sb.from("incidencias").update({ resuelta: r }).eq("id", i.id);
+    const { error } = await sb.from("incidencias").update({ resuelta: r, estado: r ? "Solucionada" : "Abierta" }).eq("id", i.id);
     if (error) return toast("No se pudo guardar: " + error.message);
     const quedan = incs.filter(k => k.id !== i.id && !k.resuelta).length + (r ? 0 : 1);
     if (!!x.incidencia !== quedan > 0) await upd("elementos", x.id, { incidencia: quedan > 0 });
@@ -327,7 +327,7 @@ export async function vElemento(ctx, p, eid) {
 
 const TIPOS_INC = [["Medida", "Oficina técnica"], ["Plano / documentación", "Oficina técnica"], ["Material", "Front"], ["Falta pieza", "Front"], ["Golpe / daño", "Taller"], ["Acabado", "Taller"], ["Otro", "Taller"]];
 // Reduce la foto del móvil (máx. 1600 px, JPEG) antes de subirla
-async function reduceFoto(f) {
+export async function reduceFoto(f) {
   try {
     const img = await createImageBitmap(f);
     const k = Math.min(1, 1600 / Math.max(img.width, img.height));

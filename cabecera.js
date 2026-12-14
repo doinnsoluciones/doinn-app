@@ -83,6 +83,7 @@ const herrs = () => [
   api?.verCompras?.() && ["#/compras", "▥ Compras"],
   api?.verPres?.() && ["#/presupuestos", "€ Presupuestador"],
   api?.verHerr?.() && ["#/melamina", "▦ Calculadora de paneles"],
+  api?.verIncid?.() && ["#/incidencias", "⚑ Incidencias y venues"],
   api?.verMant?.() && ["#/mant", "⚙ Mantenimiento"],
   api?.verHist?.() && ["#/historial", "◷ Historial de producción"],
   api?.verTv?.() && ["#/tv", "▭ Pantalla de taller (TV)"],

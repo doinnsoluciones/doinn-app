@@ -55,7 +55,7 @@ const CAP = {
   incidencias: "*", escaner: "*", marcarProd: ["front", "encargado", "team_leader"],
   panel: "-op", muelleVer: "-op", invVer: "-op", invEditar: ["front", "ot", "encargado", "team_leader", "logistica", "administracion"], invForzar: ["front", "encargado", "team_leader"],
   cartera: ["front", "administracion"], compras: ["front", "administracion"], comprasEditar: ["administracion"], presupuestos: ["front", "administracion"], calculadora: ["front", "administracion", "ot", "encargado", "team_leader"],
-  capacidad: ["encargado", "team_leader"], usuarios: [], stats: [], horasExtra: ["encargado", "team_leader"], mant: ["encargado", "team_leader"],
+  capacidad: ["encargado", "team_leader"], incidVer: "-op", incidReg: ["front"], usuarios: [], stats: [], horasExtra: ["encargado", "team_leader"], mant: ["encargado", "team_leader"],
   historial: ["ot", "encargado", "team_leader"],
   pedidos: ["front", "administracion", "encargado", "team_leader"], recibir: ["logistica", "encargado", "team_leader"],
 };
@@ -63,9 +63,9 @@ const can = k => { const p = miPerfil(); if (!p) return false; if (p === "supera
 // Compatibilidad: puede("admin") incluye al superadmin (rol técnico)
 const puede = (...roles) => !!(S.perfil && S.perfil.aprobado && (roles.includes(S.perfil.rol) || (S.perfil.rol === "superadmin" && roles.includes("admin"))));
 // Pestañas y páginas según el perfil
-const TODAS = ["proyectos", "plan", "escanear", "muelle", "panel", "ficha", "elementos", "despiece", "carga", "retorno", "equipo"];
-const VER = { escanear: "escaner", panel: "panel", muelle: "muelleVer", despiece: "despiece", retorno: "panel", equipo: "panel", cartera: "cartera", compras: "compras", presupuestos: "presupuestos", melamina: "calculadora", historial: "historial", inventario: "invVer", inv: "invVer", usuarios: "usuarios" };
-const NOM_PAG = { escanear: "Escanear", panel: "Panel", despiece: "Despiece", retorno: "Retorno", equipo: "Equipo", cartera: "Cartera", compras: "Compras", presupuestos: "Presupuestador", melamina: "Calculadora de paneles", historial: "Historial de producción", inventario: "Inventario", inv: "Inventario" };
+const TODAS = ["proyectos", "plan", "escanear", "muelle", "panel", "ficha", "elementos", "despiece", "carga", "retorno", "equipo", "incidencias"];
+const VER = { incidencias: "incidVer", escanear: "escaner", panel: "panel", muelle: "muelleVer", despiece: "despiece", retorno: "panel", equipo: "panel", cartera: "cartera", compras: "compras", presupuestos: "presupuestos", melamina: "calculadora", historial: "historial", inventario: "invVer", inv: "invVer", usuarios: "usuarios" };
+const NOM_PAG = { incidencias: "Incidencias", escanear: "Escanear", panel: "Panel", despiece: "Despiece", retorno: "Retorno", equipo: "Equipo", cartera: "Cartera", compras: "Compras", presupuestos: "Presupuestador", melamina: "Calculadora de paneles", historial: "Historial de producción", inventario: "Inventario", inv: "Inventario" };
 const ver = pg => !!miPerfil() && (VER[pg] ? can(VER[pg]) : true);
 const verCartera = () => can("cartera"), verHerr = () => can("calculadora"), verInv = () => can("invVer"), verPres = () => can("presupuestos");
 // Proyectos en producción: confirmados o pre-confirmados (o con trabajo ya hecho); el resto solo se ve en Cartera y Planificación
@@ -411,12 +411,12 @@ function vProyecto(id, tab = "") {
   if (!p) { $app.innerHTML = `<div class="empty">Proyecto no encontrado.</div>`; return; }
   // «Elementos» es la pestaña de entrada; los datos de siempre del proyecto pasan a «Datos del proyecto», al final
   const nEl = S.elementos.filter(e => e.proyecto_id === p.id && !e.adicional).length;
-  const tabs = [["elementos", `Elementos${nEl ? ` <span class="mono">${nEl}</span>` : ""}`], ["despiece", "Despiece"], ["carga", "Carga"], ["retorno", "Retorno"], ["equipo", "Equipo"], ["ficha", "Datos del proyecto"]].filter(([k]) => ver(k));
+  const tabs = [["elementos", `Elementos${nEl ? ` <span class="mono">${nEl}</span>` : ""}`], ["despiece", "Despiece"], ["carga", "Carga"], ["retorno", "Retorno"], ["equipo", "Equipo"], ["incidencias", "Incidencias"], ["ficha", "Datos del proyecto"]].filter(([k]) => ver(k));
   if (!tabs.length) { $app.innerHTML = `<div class="empty">No tienes acceso a las fichas de proyecto.</div>`; return; }
   if (!tabs.some(([k]) => k === tab)) tab = tabs[0][0];
   let body = "";
   if (tab === "ficha") body = fichaLectura(p);
-  else if (["elementos", "despiece", "carga", "retorno", "equipo"].includes(tab)) body = `<div id="tabc"></div>`;
+  else if (["elementos", "despiece", "carga", "retorno", "equipo", "incidencias"].includes(tab)) body = `<div id="tabc"></div>`;
   else body = `<div class="card empty">Esta pestaña llega en los próximos días.</div>`;
   $app.innerHTML = `<a class="back" href="#/">‹ Proyectos</a>${cabeceraEstado(p)}
   <div class="ftw"><div class="ftabs">${tabs.map(([k, l]) => `<a href="#/p/${p.id}/${k}" class="ftab ${k === tab ? "on" : ""}">${l}</a>`).join("")}</div><div class="fpanel">${body}</div></div>`;
@@ -437,6 +437,7 @@ function vProyecto(id, tab = "") {
   if (tab === "carga") vCarga(ctx(), p, document.getElementById("tabc"));
   if (tab === "retorno") vRetorno(ctx(), p, document.getElementById("tabc"));
   if (tab === "equipo") vEquipo(ctx(), p, document.getElementById("tabc"));
+  if (tab === "incidencias") import("./incidencias.js" + V).then(m => m.vIncProyecto(ctx(), p, document.getElementById("tabc")));
 }
 const opNom = id => (id && (S.operarios.find(o => o.id === id) || {}).nombre) || "—";
 // Correo de invitación: se abre en el programa de correo de quien invita (Outlook), ya redactado
@@ -651,6 +652,7 @@ async function route() {
   if (h[0] === "melamina") return vMelamina(ctx());
   if (h[0] === "mant") return (await import("./mantenimiento.js" + V)).vMant(ctx(), h[1] || "", h[2] || "");
   if (h[0] === "maq") return (await import("./mantenimiento.js" + V)).vMaqQR(ctx(), h[1] || "");
+  if (h[0] === "incidencias") return (await import("./incidencias.js" + V)).vIncidencias(ctx(), h[1] || "", h[2] || "");
   if (h[0] === "historial") return vHistorial(ctx());
   if (h[0] === "inventario") return vInventario(ctx(), h[1] || "lista");
   if (h[0] === "inv") return vInventario(ctx(), h[1] || "lista", h[2], h[3]);
@@ -665,7 +667,7 @@ async function route() {
   return vProyectos();
 }
 window.addEventListener("hashchange", route);
-iniciaCabecera({ S, sb, esc, toast, puede, perfilTxt: () => PERFIL_TXT[miPerfil()] || "", verHerr, verInv, verPres, verCartera, verCompras: () => can("compras"), verMant: () => can("mant"), verHist: () => can("historial"), verTv: () => ver("plan"), rerender: () => route(),
+iniciaCabecera({ S, sb, esc, toast, puede, perfilTxt: () => PERFIL_TXT[miPerfil()] || "", verHerr, verInv, verPres, verCartera, verCompras: () => can("compras"), verMant: () => can("mant"), verIncid: () => can("incidVer"), verHist: () => can("historial"), verTv: () => ver("plan"), rerender: () => route(),
   verComo: { real: () => !!(S.perfilReal && S.perfilReal.rol === "superadmin"), actual: () => S.verComo || "superadmin", opciones: PERFILES.map(([k, l]) => [k, l]), set: k => verComo(k) } });
 
 async function arrancar(session) {
