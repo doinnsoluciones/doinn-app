@@ -1915,3 +1915,4 @@ table.itab thead th{position:sticky;top:0;z-index:2;background:var(--card);box-s
 table.itab{min-width:1300px}
 table.itab td.ix{min-width:260px}
 @media (max-width:760px){.itab-w{max-height:none;overflow:visible;padding:0}}
+table.itab{border-collapse:separate;border-spacing:0}table.itab td{border-bottom:1px solid var(--line)}.itab-w{padding-top:0}
