@@ -198,7 +198,7 @@ export async function vIncidencias(ctx, sub = "", id = "") {
     document.getElementById("inc_l").innerHTML = L.length ? `<div class="card ctab-w itab-w"><table class="f ctab itab"><thead><tr>${th("fecha", "Fecha")}${th("proyecto", "Proyecto")}${th("front_nombre", "Front")}${th("tipo", "Tipo")}${th("etapa", "Etapa")}${th("origen", "Origen")}${th("gravedad", "Grav.")}${th("estado", "Estado")}<th>Incidencia</th><th>Solución</th><th>Mejora</th>${reg ? "<th></th>" : ""}</tr></thead>
       <tbody>${L.slice(0, 300).map(fila).join("")}</tbody></table></div>${L.length > 300 ? `<p class="hint">Se muestran 300 de ${L.length}: afina con los filtros o la búsqueda.</p>` : ""}` : `<div class="empty">No hay incidencias con esos filtros.</div>`;
     { const w = document.querySelector("#inc_l .itab-w"), hd = document.getElementById("top"), nv = document.getElementById("tabs");
-      if (w && innerWidth > 760) { const t = (hd ? hd.getBoundingClientRect().height : 48) + 8, b = (nv && getComputedStyle(nv).position === "fixed" ? nv.getBoundingClientRect().height : 0) + 12;
+      if (w && innerWidth > 760) { const t = (hd ? hd.getBoundingClientRect().height : 48) + 8, b = (nv && getComputedStyle(nv).display !== "none" ? nv.getBoundingClientRect().height : 0) + 70;
         w.style.top = t + "px"; w.style.maxHeight = `calc(100vh - ${t + b}px)`; } }
     document.querySelectorAll("#inc_l [data-ord]").forEach(b => b.onclick = () => { const c = b.dataset.ord; f.ord = [c, oc === c ? !oa : !["fecha", "gravedad"].includes(c)]; pinta(); });
     document.querySelectorAll("#inc_l tr[data-row]").forEach(tr => tr.onclick = e => { if (!e.target.closest("button")) tr.classList.toggle("abre"); });
