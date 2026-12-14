@@ -1864,3 +1864,21 @@ table.f .veh-f{color:#A2660C;font-weight:500}
 .ven-c p{margin:6px 0 0;font-size:14px;line-height:1.45}
 #ip_ve{max-width:280px}
 .pill.tipo{font-weight:600;border-color:var(--ink)}
+/* Presencia: quién más está en este proyecto o en planificación */
+#pres{position:fixed;right:16px;z-index:40;display:flex;align-items:center;gap:4px;background:var(--card);border:1px solid var(--line);border-radius:999px;padding:4px 10px 4px 4px;box-shadow:0 2px 10px rgba(0,0,0,.08);max-width:calc(100vw - 32px)}
+#pres .av{width:26px;height:26px;border-radius:50%;background:var(--lime);color:#131E29;display:grid;place-items:center;font-weight:600;font-size:11px;flex:none;border:2px solid var(--card);margin-left:-6px}
+#pres .av:first-child{margin-left:0}
+#pres .pres-t{font-size:12px;color:var(--muted2);margin-left:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@media (max-width:600px){#pres .pres-t{display:none}}
+/* Incidencias en tabla (tipo Excel) */
+table.itab{min-width:1250px;font-size:13px}
+table.itab td{vertical-align:top;line-height:1.4}
+table.itab td.ix{min-width:200px;max-width:320px}
+table.itab td.ip{min-width:150px;font-weight:600}
+table.itab td[data-l="Tipo"]{min-width:130px}
+table.itab td[data-l="Front"]{min-width:110px}
+table.itab .cl{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+table.itab tr.abre .cl{display:block;-webkit-line-clamp:unset}
+table.itab .pill{white-space:nowrap}
+table.itab tr.abre td{background:color-mix(in srgb,var(--lime) 7%,transparent)}
+@media (max-width:760px){table.itab td.ix,table.itab td[data-l="Tipo"],table.itab td.ip{grid-column:1/-1;max-width:none}}

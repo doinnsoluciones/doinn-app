@@ -177,7 +177,20 @@ export async function vIncidencias(ctx, sub = "", id = "") {
     const res = (t, arr) => `<div class="inc-k"><small>${t}</small>${arr.map(([x, n]) => `<span><b class="mono">${n}</b> ${esc(x)}</span>`).join("")}</div>`;
     document.getElementById("inc_res").innerHTML = `${res("Por tipo", cnt("tipo", TIPOS))}${res("Por etapa", cnt("etapa", ETAPAS))}${res("Por origen", cnt("origen", ORIGENES))}`;
     document.getElementById("inc_n").textContent = `${L.length} incidencia${L.length === 1 ? "" : "s"}`;
-    document.getElementById("inc_l").innerHTML = L.slice(0, 200).map(i => tarjeta(ctx, D, i, { editar: reg })).join("") + (L.length > 200 ? `<p class="hint">Se muestran las 200 más recientes: afina con los filtros.</p>` : "") || `<div class="empty">No hay incidencias con esos filtros.</div>`;
+    const [oc, oa] = f.ord || ["fecha", false], GV = { Leve: 1, Media: 2, Grave: 3 };
+    const val = i => oc === "proyecto" ? nomProy(ctx, i) : oc === "gravedad" ? GV[i.gravedad] || 0 : oc === "estado" ? i.estado || "Abierta" : i[oc] ?? "";
+    L = L.slice().sort((a, b) => { const x = val(a), y = val(b); const c = typeof x === "number" ? x - y : String(x).localeCompare(String(y), "es"); return oa ? c : -c; });
+    const th = (c, t) => `<th><button class="cth" data-ord="${c}">${t}${oc === c ? (oa ? " ▲" : " ▼") : ""}</button></th>`;
+    const td = (l, v, cls = "") => `<td data-l="${l}" class="${cls}">${cls === "ix" && v ? `<div class="cl">${v}</div>` : v}</td>`;
+    const fila = i => { const est = i.estado || (i.resuelta ? "Solucionada" : "Abierta");
+      return `<tr data-row="${i.id}">${td("Fecha", `<span class="mono">${fdt(i.fecha)}</span>`, "cref")}${td("Proyecto", esc(nomProy(ctx, i)), "ip")}${td("Front", esc(i.front_nombre || ""))}${td("Tipo", i.tipo ? `<b>${esc(i.tipo)}</b>` : "")}${td("Etapa", esc(i.etapa || ""))}${td("Origen", esc(i.origen || ""))}
+        ${td("Gravedad", i.gravedad ? `<span class="pill ${tonoG(i.gravedad)}">${esc(i.gravedad)}</span>` : "")}${td("Estado", `<span class="pill ${tonoE(est)}">${est}</span>`)}
+        ${td("Incidencia", esc(i.texto || "—"), "ix")}${td("Solución", esc(i.solucion || ""), "ix")}${td("Mejora", i.mejora ? `${i.mejora_estado ? `<small class="code">${esc(i.mejora_estado)}</small> ` : ""}${esc(i.mejora)}` : "", "ix")}
+        ${reg ? `<td class="cchk"><button class="link" data-incedit="${i.id}">Editar</button></td>` : ""}</tr>`; };
+    document.getElementById("inc_l").innerHTML = L.length ? `<div class="card ctab-w"><table class="f ctab itab"><thead><tr>${th("fecha", "Fecha")}${th("proyecto", "Proyecto")}${th("front_nombre", "Front")}${th("tipo", "Tipo")}${th("etapa", "Etapa")}${th("origen", "Origen")}${th("gravedad", "Grav.")}${th("estado", "Estado")}<th>Incidencia</th><th>Solución</th><th>Mejora</th>${reg ? "<th></th>" : ""}</tr></thead>
+      <tbody>${L.slice(0, 300).map(fila).join("")}</tbody></table></div>${L.length > 300 ? `<p class="hint">Se muestran 300 de ${L.length}: afina con los filtros o la búsqueda.</p>` : ""}` : `<div class="empty">No hay incidencias con esos filtros.</div>`;
+    document.querySelectorAll("#inc_l [data-ord]").forEach(b => b.onclick = () => { const c = b.dataset.ord; f.ord = [c, oc === c ? !oa : !["fecha", "gravedad"].includes(c)]; pinta(); });
+    document.querySelectorAll("#inc_l tr[data-row]").forEach(tr => tr.onclick = e => { if (!e.target.closest("button")) tr.classList.toggle("abre"); });
     document.querySelectorAll("#inc_l [data-incedit]").forEach(b => b.onclick = () => {
       const i = D.inc.find(x => x.id === +b.dataset.incedit), p = S.proyectos.find(x => x.id === i.proyecto_id) || null;
       const box = document.getElementById("inc_form"); box.innerHTML = formulario(ctx, D, p, i); box.scrollIntoView({ block: "start" });

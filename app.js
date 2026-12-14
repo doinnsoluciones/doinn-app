@@ -630,6 +630,8 @@ async function route() {
   pintaNav(null);
   $app.classList.remove("ancho"); document.body.classList.remove("plan-min");
   const h = location.hash.replace(/^#\/?/, "").split("/");
+  // Presencia (solo oficina): quién más tiene abierto este proyecto o la planificación
+  import("./presencia.js" + V).then(m => m.presencia({ sb, S, esc, perfil: perfilDe(S.perfilReal) }, h[0] === "p" && h[1] ? "p:" + h[1] : h[0] === "plan" ? "plan" : null)).catch(() => { });
   // Cartera: al entrar desde otra página se abre sin filtros (todos los Fronts, sin cliente ni meses)
   if (h[0] !== S._pagAnt) { if (h[0] === "cartera") S.cart = null; S._pagAnt = h[0]; }
   document.querySelectorAll("#tabs a").forEach(a => a.classList.toggle("on", (a.dataset.t === (h[0] || "proyectos")) || (h[0] === "p" && a.dataset.t === "proyectos")));
