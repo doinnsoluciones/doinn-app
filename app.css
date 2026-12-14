@@ -1871,9 +1871,9 @@ table.f .veh-f{color:#A2660C;font-weight:500}
 #pres .pres-t{font-size:12px;color:var(--muted2);margin-left:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 @media (max-width:600px){#pres .pres-t{display:none}}
 /* Incidencias en tabla (tipo Excel) */
-table.itab{min-width:1250px;font-size:13px}
+table.itab{min-width:1100px;width:100%;font-size:13px}
 table.itab td{vertical-align:top;line-height:1.4}
-table.itab td.ix{min-width:200px;max-width:320px}
+table.itab td.ix{min-width:240px;width:22%}
 table.itab td.ip{min-width:150px;font-weight:600}
 table.itab td[data-l="Tipo"]{min-width:130px}
 table.itab td[data-l="Front"]{min-width:110px}
@@ -1882,3 +1882,10 @@ table.itab tr.abre .cl{display:block;-webkit-line-clamp:unset}
 table.itab .pill{white-space:nowrap}
 table.itab tr.abre td{background:color-mix(in srgb,var(--lime) 7%,transparent)}
 @media (max-width:760px){table.itab td.ix,table.itab td[data-l="Tipo"],table.itab td.ip{grid-column:1/-1;max-width:none}}
+.inc-q{width:100%;margin-bottom:8px}
+.inc-rt{font-size:12px;color:var(--muted2);margin:12px 0 0}
+.inc-kb{background:none;border:1px solid transparent;border-radius:999px;padding:2px 8px;font:inherit;color:var(--muted2);cursor:pointer}
+.inc-kb:hover{border-color:var(--line);color:var(--ink)}
+.inc-kb.on{background:var(--lime-bg);border-color:var(--lime);color:var(--ink)}
+.inc-k{align-items:center}
+.inc-fil select{flex:1 1 150px}
