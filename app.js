@@ -253,7 +253,8 @@ function incidenciasParaMi() {
     ${mias.length > 6 ? `<div class="code">y ${mias.length - 6} más</div>` : ""}</div>`;
 }
 // Lista de proyectos agrupada por cuándo se carga, con filtros rápidos
-const GRUPOS_P = [["urg", "Hoy y mañana"], ["sem", "Esta semana"], ["prox", "Próxima semana"], ["mas", "Más adelante"], ["sinf", "Sin fecha de carga"], ["carg", "Cargados · en montaje"], ["term", "Terminados"]];
+// «Cargados · en montaje» va arriba del todo (plegado por defecto)
+const GRUPOS_P = [["carg", "Cargados · en montaje"], ["urg", "Hoy y mañana"], ["sem", "Esta semana"], ["prox", "Próxima semana"], ["mas", "Más adelante"], ["sinf", "Sin fecha de carga"], ["term", "Terminados"]];
 const lsP = { get: k => { try { return localStorage.getItem(k); } catch { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch { } } };
 function grupoDe(p, st) {
   if (p.estado === "Cerrado") return "term";
