@@ -162,17 +162,18 @@ export async function vIncidencias(ctx, sub = "", id = "") {
   let D; try { D = await datos(sb, true); } catch (e) { $app.innerHTML = `<div class="card empty">No se pudieron cargar las incidencias: ${esc(e.message || e)}</div>`; return; }
   const reg = puedeReg(ctx);
   const nav = `<div class="pj-top"><h1 class="h1">Incidencias y aprendizajes<span class="cur">_</span></h1></div>
-    <div class="pnav"><div class="seg2"><a class="${sub === "" ? "on" : ""}" href="#/incidencias">Incidencias</a><a class="${sub === "mejoras" ? "on" : ""}" href="#/incidencias/mejoras">Mejoras</a><a class="${sub === "venues" || sub === "v" ? "on" : ""}" href="#/incidencias/venues">Venues</a></div></div>`;
+    <div class="pnav"><div class="seg2"><a class="${sub === "" || sub === "mejoras" ? "on" : ""}" href="#/incidencias">Incidencias</a><a class="${sub === "venues" || sub === "v" ? "on" : ""}" href="#/incidencias/venues">Venues</a></div></div>`;
   if (sub === "v") return fichaVenue(ctx, D, +id, nav, reg);
   if (sub === "venues") return listaVenues(ctx, D, nav, reg);
-  const f = S.incF || (S.incF = { q: "", ti: "", et: "", or: "", es: "", gr: "", fr: "", an: "" });
+  const f = S.incF || (S.incF = { q: "", ti: "", et: "", or: "", es: "", gr: "", fr: "", an: "", me: "" });
+  if (sub === "mejoras" && !f.me) f.me = "Solo con mejora";
   const anios = [...new Set(D.inc.map(i => (i.fecha || "").slice(0, 4)).filter(Boolean))].sort().reverse();
   const fronts = [...new Set(D.inc.map(i => i.front_nombre).filter(Boolean))].sort();
   const sel = (k, l, lista) => `<select data-f="${k}"><option value="">${l}</option>${lista.map(x => `<option ${x === f[k] ? "selected" : ""}>${esc(x)}</option>`).join("")}</select>`;
   const pinta = () => {
     const q = norm(f.q);
     let L = D.inc.filter(i => (!f.ti || i.tipo === f.ti) && (!f.et || i.etapa === f.et) && (!f.or || i.origen === f.or) && (!f.es || (i.estado || "Abierta") === f.es) && (!f.gr || i.gravedad === f.gr) && (!f.fr || i.front_nombre === f.fr) && (!f.an || (i.fecha || "").startsWith(f.an)) && (!q || norm([nomProy(ctx, i), i.texto, i.solucion, i.mejora, venNom(D, i.venue_id)].join(" ")).includes(q)));
-    if (sub === "mejoras") L = L.filter(i => i.mejora);
+    if (f.me) L = L.filter(i => i.mejora && (f.me === "Solo con mejora" || i.mejora_estado === f.me));
     const cnt = (k, lista) => lista.map(x => [x, L.filter(i => i[k] === x).length]).filter(([, n]) => n);
     const res = (t, k, arr) => `<div class="inc-k"><small>${t}</small>${arr.map(([x, n]) => `<button class="inc-kb ${f[k] === x ? "on" : ""}" data-fk="${k}" data-fv="${esc(x)}" title="${f[k] === x ? "Quitar filtro" : "Ver solo estas"}"><b class="mono">${n}</b> ${esc(x)}</button>`).join("")}</div>`;
     document.getElementById("inc_res").innerHTML = `${res("Por tipo", "ti", cnt("tipo", TIPOS))}${res("Por etapa", "et", cnt("etapa", ETAPAS))}${res("Por origen", "or", cnt("origen", ORIGENES))}`;
@@ -199,8 +200,8 @@ export async function vIncidencias(ctx, sub = "", id = "") {
     });
   };
   $app.innerHTML = `${nav}
-    <p class="hint">${sub === "mejoras" ? "Propuestas de mejora de todas las incidencias. Cámbiales el estado según avancen: Propuesta → Aprobada → Implantada." : "Todo lo que ha fallado en los proyectos, para no repetirlo. Se registra desde la pestaña «Incidencias» de cada proyecto."}</p>
-    <div class="card"><input id="inc_q" class="inc-q" type="search" placeholder="Buscar por proyecto, texto o venue…" value="${esc(f.q)}"><div class="inc-fil">${sel("an", "Año", anios)}${sel("ti", "Tipo", TIPOS)}${sel("et", "Etapa", ETAPAS)}${sel("or", "Origen", ORIGENES)}${sel("gr", "Gravedad", GRAV)}${sel("es", "Estado", ESTADOS)}${sel("fr", "Front", fronts)}<span class="code" id="inc_n"></span></div>
+    <p class="hint">Todo lo que ha fallado en los proyectos, para no repetirlo. Se registra desde la pestaña «Incidencias» de cada proyecto. Con el filtro «Mejora» ves las propuestas y su estado (Propuesta → Aprobada → Implantada).</p>
+    <div class="card"><input id="inc_q" class="inc-q" type="search" placeholder="Buscar por proyecto, texto o venue…" value="${esc(f.q)}"><div class="inc-fil">${sel("an", "Año", anios)}${sel("ti", "Tipo", TIPOS)}${sel("et", "Etapa", ETAPAS)}${sel("or", "Origen", ORIGENES)}${sel("gr", "Gravedad", GRAV)}${sel("es", "Estado", ESTADOS)}${sel("fr", "Front", fronts)}${sel("me", "Mejora", ["Solo con mejora", ...MEJ])}<span class="code" id="inc_n"></span></div>
       <p class="inc-rt">Dónde fallamos más · pulsa una cifra para filtrar</p><div id="inc_res" class="inc-res"></div></div>
     ${ctx.puede("superadmin") && !D.inc.some(i => i.registro === "excel") ? `<div class="card"><div class="pj-top"><span>Importa una vez el Excel <b>Trazabilidad_Doinn.xlsx</b> (incidencias y venues). Después se registra todo aquí.</span><button class="btn sm lime" id="inc_imp">📄 Importar Excel de trazabilidad</button><input type="file" id="inc_file" accept=".xlsx" hidden></div></div>` : ""}
     <div id="inc_form"></div><div id="inc_l"></div>`;
