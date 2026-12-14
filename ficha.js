@@ -67,7 +67,7 @@ export function vFicha(ctx, p) {
   const VEHF = { carga: ["Carga", "vc", "hay_carga", "hora_carga", "fecha_carga", "fecha_carga_fin"], desmontaje: ["Desmontaje", "vd", "hay_desmontaje", "hora_desmontaje", "fecha_desmontaje", "fecha_desmontaje_fin"] };
   const filas = FASES.map(([k, l, hay, d1, d2, h, t]) => `
     <div class="g-row" data-k="${k}">
-      <div class="g-l">${l}${k === "carga" ? ' <span class="req">*</span>' : ""}</div>
+      <div class="g-l">${l}</div>
       <label class="tg"><input type="checkbox" id="${hay}" ${p[hay] !== false ? "checked" : ""}><span></span><b>${p[hay] !== false ? "Sí" : "No"}</b></label>
       ${k === "carga" ? `<input type="date" id="${d1}" value="${v(d1)}" hidden><input type="date" id="${d2}" value="${v(d2)}" hidden><span class="g-cvh">La fecha va en cada vehículo</span>` : `<input type="date" id="${d1}" value="${v(d1)}">
       <input type="date" id="${d2}" value="${v(d2)}" placeholder="Hasta">`}
@@ -229,8 +229,8 @@ export function vFicha(ctx, p) {
     // Carga: no tiene fechas propias; va del primer al último día de sus vehículos
     if ($("hay_carga").checked) {
       const fs = [...$("vehs_vc").children].map(r => $(`vc_f_${r.dataset.i}`).value).filter(Boolean).sort();
-      if (!fs.length) { const f0 = $("vehs_vc").firstElementChild; if (nuevo || !p.fecha_carga) return f0 ? err(`vc_f_${f0.dataset.i}`, "Pon la fecha de carga del vehículo") : err("fecha_carga", "Falta la fecha de carga"); }
-      else { $("fecha_carga").value = fs[0]; $("fecha_carga_fin").value = fs[fs.length - 1] > fs[0] ? fs[fs.length - 1] : ""; }
+      // Sin fechas en los vehículos se guarda igual: hay proyectos confirmados sin fechas todavía
+      $("fecha_carga").value = fs[0] || ""; $("fecha_carga_fin").value = fs.length && fs[fs.length - 1] > fs[0] ? fs[fs.length - 1] : "";
     }
     for (const [k, , hay, d1, d2, h, t] of FASES) {
       const on = $(hay).checked;
@@ -244,7 +244,6 @@ export function vFicha(ctx, p) {
       else row[h] = on && $(h).value && $(h).value !== "—" ? $(h).value : null;
       if (t) row[t] = on ? MAY($(t).value) || null : null;
     }
-    if (nuevo && row.hay_carga && !row.fecha_carga) return err("fecha_carga", "Falta la fecha de carga");
     // Cada vehículo: proveedor «Otros» con nombre y fecha dentro de su fase
     for (const [fase, pf, hay, , d1, d2] of Object.values(VEHF)) {
       if (!$(hay).checked) continue;
