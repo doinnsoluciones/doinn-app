@@ -299,7 +299,7 @@ export async function vPlan(ctx, modo, ini, opt = {}) {
           return barra(i, span, [col], { abr: ab, full: esc(conProy ? x.p.nombre : conNota ? x.nota : ab), hora: conProy && ["MO", "DM"].includes(x.cod) ? (hora || "--:--") : "" }, COLW, pid && !(x.p && x.p.id === pid) ? "otro" : "", "", !!(conProy || conNota));
         }).join("");
         // Rayado diagonal: día marcado (trabajado o ausencia) en festivo o fin de semana, encima de su color
-        const rayas = info.map((x, i) => x && esFestivo(dias[i], D.fest) ? `<div class="rayas ${D.fest.some(f => f.fecha === dias[i]) ? "fes" : ""}" style="grid-column:${i + 2}"></div>` : "").join("");
+        const rayas = info.map((x, i) => x && esFestivo(dias[i], D.fest) ? `<div class="rayas ${(y => y && y.cod === x.cod && (y.p && y.p.id) === (x.p && x.p.id))(info[i - 1]) ? "" : "txt"}" style="grid-column:${i + 2}"></div>` : "").join("");
         const hits = marca && puedeFila(o) ? dias.map((d, i) => `<div class="hit" data-o="${o.id}" data-d="${d}" style="grid-column:${i + 2}"></div>`).join("") : "";
         return `<div class="gr" data-row="${o.id}" data-tip="o${o.id}"><div class="gn"><b>${esc(o.nombre)}</b><span>${esc(o.subgrupo === "Montaje" ? "Montaje" : o.puesto || "")}</span></div>${fondo(dias, D.fest, fab)}${cel}${rayas}${hits}</div>`;
       }).join(""));
