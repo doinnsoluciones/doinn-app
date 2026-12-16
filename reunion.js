@@ -8,17 +8,17 @@ const L = await import("./reunion-lib.js" + V);
 
 const MIN = 15; // duración objetivo
 const ESTADOS = [["presente", "Presente"], ["tarde", "Tarde"], ["ausente", "Ausente"], ["justificado", "Justificado"]];
-const FALLBACK = ["Rafa Villar", "Alfonso Segura", "Rubén Escrich", "Juan Pedro Belmonte", "Oscar Lobato", "Said Harbi"];
+const FALLBACK = ["Alfonso Segura", "Juan Pedro Belmonte", "Oscar Lobato", "Rafa Villar", "Rubén Escrich", "Said Harbi"];
 // Estilos propios de la pestaña (se inyectan una vez)
-const CSS = `.rn{--c-v:var(--s-v,#93D500);--c-a:var(--s-a,#E3A008);--c-o:var(--s-o,#E8833A);--c-r:var(--s-r,#C8102E);--c-g:#8E9C9C;--c-n:var(--ink)}
+const CSS = `.rn{--c-v:#93D500;--c-a:#F2C200;--c-o:#E8601C;--c-r:#C8102E;--c-g:#8E9C9C;--c-n:var(--ink)}
 .rn .as-presente{--c:var(--c-v);--on:#131E29}.rn .as-tarde{--c:var(--c-o);--on:#131E29}.rn .as-ausente{--c:var(--c-r);--on:#fff}.rn .as-justificado{--c:var(--c-g);--on:#131E29}
-.rn .chip.as{background:color-mix(in srgb,var(--c) 12%,transparent);border-color:color-mix(in srgb,var(--c) 38%,transparent);color:var(--ink)}
+.rn .chip.as{background:color-mix(in srgb,var(--c) 5%,transparent);border-color:color-mix(in srgb,var(--c) 22%,transparent);color:var(--muted2)}
 .rn .chip.as.on{background:var(--c);border-color:var(--c);color:var(--on);font-weight:700}
 .rn .kt.tn-v{--c:var(--c-v)}.rn .kt.tn-a{--c:var(--c-a)}.rn .kt.tn-o{--c:var(--c-o)}.rn .kt.tn-r{--c:var(--c-r)}.rn .kt.tn-g{--c:var(--c-g)}.rn .kt.tn-n{--c:var(--c-n)}
-.rn .kt[class*="tn-"]{background:color-mix(in srgb,var(--c) 13%,var(--card));border:1px solid color-mix(in srgb,var(--c) 40%,transparent);border-left:5px solid var(--c)}
-.rn-np{display:inline-block;margin:3px 4px 0 0;padding:3px 10px;border-radius:999px;font-size:12.5px;background:color-mix(in srgb,var(--c) 16%,transparent);border:1px solid color-mix(in srgb,var(--c) 45%,transparent)}
+.rn .kt[class*="tn-"]{background:color-mix(in srgb,var(--c) 9%,var(--card));border:1px solid color-mix(in srgb,var(--c) 32%,transparent);border-left:6px solid var(--c)}
+.rn-np{display:inline-block;margin:3px 4px 0 0;padding:3px 10px;border-radius:999px;font-size:12.5px;background:color-mix(in srgb,var(--c) 11%,transparent);border:1px solid color-mix(in srgb,var(--c) 40%,transparent)}
 .rn-np.tn-v{--c:var(--c-v)}.rn-np.tn-a{--c:var(--c-a)}.rn-np.tn-o{--c:var(--c-o)}.rn-np.tn-g{--c:var(--c-g)}
-.rn .pill.warn{background:color-mix(in srgb,var(--c-o) 20%,transparent);color:var(--s-o-t,#A2490B)}
+.rn .pill.warn{background:color-mix(in srgb,var(--c-o) 18%,transparent);color:var(--s-o-t,#A2490B)}
 .rn-fb{display:grid;grid-template-columns:150px 1fr 52px;gap:10px;align-items:center;margin:8px 0}.rn-fn{display:flex;flex-direction:column}.rn-fbar{position:relative;height:22px;background:#EEF1F4;border-radius:6px}.rn-fseg{display:flex;height:100%;border-radius:6px;overflow:hidden}.rn-fseg i{display:block;height:100%}.rn-fbar u{position:absolute;top:-3px;bottom:-3px;width:2px;background:#111;text-decoration:none}@media(max-width:560px){.rn-fb{grid-template-columns:1fr 52px}.rn-fbar{grid-column:1/3}}
 .rn-cab{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
 .rn h2{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
@@ -45,6 +45,7 @@ export async function vReunion(ctx, fechaParam) {
   if (!L.puedeReunion(S)) { $app.innerHTML = `<div class="empty">La reunión diaria es para oficina técnica, encargado, team leader y logística.</div>`; return; }
   const hoy = L.isoLocal();
   const fecha = /^\d{4}-\d{2}-\d{2}$/.test(fechaParam || "") ? fechaParam : hoy;
+  if (fechaParam === "historial") return (await import("./reunion-historial.js" + V)).vHistorial(ctx);
   const esSuper = !!(S.perfilReal && S.perfilReal.rol === "superadmin" && !S.verComo);
   const edita = fecha === hoy || esSuper;
   const autor = (S.perfilReal && S.perfilReal.nombre) || (S.perfil && S.perfil.nombre) || S.user.email.split("@")[0];
@@ -52,7 +53,7 @@ export async function vReunion(ctx, fechaParam) {
   if (window.__rnRef) { clearInterval(window.__rnRef); window.__rnRef = null; }
   try { if (ctx.recargar) await ctx.recargar(); } catch { } // el PC de la sala está siempre abierto: datos frescos al entrar
   window.__rnRef = setInterval(() => { // cada 5 min, sin molestar si se está escribiendo
-    if (!location.hash.startsWith("#/panel/reunion")) { clearInterval(window.__rnRef); window.__rnRef = null; return; }
+    if (!/^#\/panel\/reunion(\/\d{4}-\d{2}-\d{2})?$/.test(location.hash)) { clearInterval(window.__rnRef); window.__rnRef = null; return; }
     const a = document.activeElement; if (a && /INPUT|TEXTAREA|SELECT/.test(a.tagName) && a.closest(".rn")) return;
     vReunion(ctx, fechaParam);
   }, 300000);
@@ -147,7 +148,7 @@ export async function vReunion(ctx, fechaParam) {
     const ab = abiertos().map(a => ({ a, e: L.estadoAcuerdo(a, hoy) })).sort((x, y) => ({ vencido: 0, hoy: 1, abierto: 2 }[x.e] - { vencido: 0, hoy: 1, abierto: 2 }[y.e]));
     const cerr = E.acuerdos.filter(a => a.estado !== "abierto" && a.cerrado_en && a.cerrado_en >= L.suma(hoy, -7));
     const lim = L.diaSiguiente(fecha, fest);
-    return `<div class="card"><h2>6 · Acuerdos ${minutosTxt(3)} <small class="code">${ab.length} abiertos${ab.some(x => x.e === "vencido") ? ` · <b style="color:var(--red)">${ab.filter(x => x.e === "vencido").length} vencidos</b>` : ""}</small></h2>
+    return `<div class="card"><h2>6 · Acuerdos ${minutosTxt(3)} <a class="code" href="#/panel/acuerdos">ver todos →</a> <small class="code">${ab.length} abiertos${ab.some(x => x.e === "vencido") ? ` · <b style="color:var(--red)">${ab.filter(x => x.e === "vencido").length} vencidos</b>` : ""}</small></h2>
       ${ab.length ? ab.map(({ a, e }) => { const p = P.get(a.proyecto_id); return `<div class="lrow rn-ac"><div><b>${esc(a.texto)}</b><div class="code">${esc(a.responsable || "Sin responsable")}${p ? " · " + esc(p.nombre) : ""} · creado ${fd(a.creado)}</div></div>
         <div class="r"><span class="pill ${e === "vencido" ? "bad" : e === "hoy" ? "warn" : ""}">${a.fecha_limite ? (e === "vencido" ? "Vencido " : "") + fd(a.fecha_limite) : "Sin fecha"}</span>
         ${edita ? `<div class="rn-ch"><button class="btn lime sm" data-ac="${a.id}" data-e="hecho">Hecho</button><button class="btn ghost sm" data-ac="${a.id}" data-e="descartado">Descartar</button></div>` : ""}</div></div>`; }).join("") : `<div class="code">Sin acuerdos abiertos.</div>`}
@@ -190,7 +191,7 @@ export async function vReunion(ctx, fechaParam) {
   const cabecera = () => {
     const d = E.dia, emp = !!d.hora_inicio, cer = !!d.cerrada;
     return `<div class="card rn-cab"><div><h1 class="h1" style="margin:0;font-size:22px">Reunión diaria<span class="cur">_</span></h1><div class="code">${esc(larga.charAt(0).toUpperCase() + larga.slice(1))} · solo fábrica, de oficina técnica a la carga del camión</div></div>
-      <div class="rn-ch" style="align-items:center"><label class="code">Dirige <select id="rn_mod" ${edita && !sinTablas ? "" : "disabled"}><option value="">—</option>${E.asistentes.map(a => `<option ${E.dia.modera === a.nombre ? "selected" : ""}>${esc(a.nombre)}</option>`).join("")}</select></label><button class="btn ghost sm" id="rn_act">Actualizar</button>${cer ? `<span class="pill ${d.duracion_min > MIN ? "bad" : "ok"}">Cerrada · ${d.duracion_min} min</span>` : emp ? `<b id="rn_tm" class="rn-tm">0:00</b><button class="btn" id="rn_fin">Cerrar reunión</button>` : `<button class="btn lime" id="rn_ini" ${edita && !sinTablas ? "" : "disabled"}>Empezar</button>`}
+      <div class="rn-ch" style="align-items:center"><label class="code">Dirige <select id="rn_mod" ${edita && !sinTablas ? "" : "disabled"}><option value="">—</option>${E.asistentes.map(a => `<option ${E.dia.modera === a.nombre ? "selected" : ""}>${esc(a.nombre)}</option>`).join("")}</select></label><button class="btn ghost sm" id="rn_act">Actualizar</button><a class="btn ghost sm" href="#/panel/reunion/historial">Historial</a>${cer ? `<span class="pill ${d.duracion_min > MIN ? "bad" : "ok"}">Cerrada · ${d.duracion_min} min</span>${esSuper ? `<button class="btn ghost sm" id="rn_dur">Corregir duración</button>` : ""}` : emp ? `<b id="rn_tm" class="rn-tm">0:00</b><button class="btn" id="rn_fin">Cerrar reunión</button>` : `<button class="btn lime" id="rn_ini" ${edita && !sinTablas ? "" : "disabled"}>Empezar</button>`}
       ${fecha !== hoy ? `<a class="btn ghost sm" href="#/panel/reunion">Ir a hoy</a>` : ""}</div></div>
       ${sinTablas ? `<div class="card avisos" style="border-color:var(--amber)">⚠ Falta crear las tablas de la reunión: ejecuta <b>sql/040_reunion.sql</b> una vez en Supabase. Mientras, se ven los KPIs pero no se puede guardar nada.</div>` : ""}
       ${fecha !== hoy ? `<div class="card avisos" style="border-color:var(--amber)">Estás viendo ${esc(fecha)}. ${esSuper ? "Como SuperAdmin puedes corregirla." : "Solo lectura."}</div>` : ""}
@@ -200,7 +201,7 @@ export async function vReunion(ctx, fechaParam) {
   let timer = null;
   const pinta = () => {
     if (timer) clearInterval(timer);
-    $app.innerHTML = `<div class="pnav"><div class="seg2"><a href="#/panel">Producción</a>${esSuper ? `<a href="#/panel/direccion">Dirección</a>` : ""}<a class="on" href="#/panel/reunion">Reunión</a></div></div>
+    $app.innerHTML = `${L.pnav(S, "reunion")}
       <div class="rn">${cabecera()}${bloqueAsistencia()}${bloquePersonal()}${bloqueAyer()}${bloqueFabrica()}${bloqueHoy()}${bloqueAcuerdos()}${bloqueNotas()}${bloqueTendencia()}</div>`;
     cablea(); pintaFabrica();
     const tm = $app.querySelector("#rn_tm");
@@ -242,6 +243,7 @@ export async function vReunion(ctx, fechaParam) {
       E.acuerdos = [...E.acuerdos, data]; pinta();
     };
     const mo = $app.querySelector("#rn_mod"); if (mo) mo.onchange = async () => { await guardaDia({ modera: mo.value || null }); };
+    const du = $app.querySelector("#rn_dur"); if (du) du.onclick = async () => { const v = prompt("Duración real de la reunión, en minutos:", E.dia.duracion_min || ""); const m = Math.round(+v); if (!v || !(m > 0 && m < 600)) return; if (await guardaDia({ duracion_min: m })) pinta(); };
     const ac = $app.querySelector("#rn_act"); if (ac) ac.onclick = () => vReunion(ctx, fechaParam);
     const n = $app.querySelector("#rn_n"); if (n) n.onblur = async () => { if (n.value !== (E.dia.notas || "")) await guardaDia({ notas: n.value }); };
     const ini = $app.querySelector("#rn_ini"); if (ini) ini.onclick = async () => { if (await guardaDia({ hora_inicio: new Date().toISOString(), cerrada: false })) pinta(); };
