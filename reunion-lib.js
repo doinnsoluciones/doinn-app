@@ -83,6 +83,13 @@ export function fotoKpi({ fabAyer = 0, cargAyer = 0, cargasPrev = 0, cargasOk = 
   };
 }
 
+// Barra de pestañas del Panel (la misma en todas las pantallas)
+export const pnav = (S, on, mes = "") => {
+  const dir = !!(S && S.perfilReal && S.perfilReal.rol === "superadmin" && !S.verComo);
+  const a = (k, h, t) => `<a ${on === k ? 'class="on" ' : ""}href="${h}">${t}</a>`;
+  return `<div class="pnav"><div class="seg2">${a("panel", "#/panel", "Producción")}${dir ? a("direccion", "#/panel/direccion" + (mes ? "/" + mes : ""), "Dirección") : ""}${puedeReunion(S) ? a("reunion", "#/panel/reunion", "Reunión") : ""}${a("acuerdos", "#/panel/acuerdos", "Acuerdos")}</div></div>`;
+};
+
 // Quién ve la pestaña: SuperAdmin, OT, encargado, team leader y logística (perfil aprobado)
 export const ROLES_REUNION = ["ot", "encargado", "team_leader", "logistica"];
 export const puedeReunion = S => { const p = S && S.perfil; if (!p || !p.aprobado) return false; const pf = p.perfil || (p.rol === "superadmin" ? "superadmin" : null); return p.rol === "superadmin" || pf === "superadmin" || ROLES_REUNION.includes(pf); };
