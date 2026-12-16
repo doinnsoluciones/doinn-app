@@ -1951,3 +1951,6 @@ body.tv .gd.fes{color:#F2C200;background:#3a3417}body.tv .gr>.bg.fes{background:
 /* Columnas de festivo (vista de celdas): tono ámbar propio, distinto del gris de los fines de semana */
 .gantt.celdas .gr>.bg.fes{background:color-mix(in srgb,#F2C200 32%,var(--card))}
 [data-theme=dark] .gantt.celdas .gr>.bg.fes,body.tv .gantt.celdas .gr>.bg.fes{background:#3a3417}
+/* Cambio de mes: línea vertical gris más gruesa y oscura al inicio de cada mes */
+.gantt .gd.mes,.gantt .gr>.bg.mes{box-shadow:inset 3px 0 0 #6B7878}
+body.tv .gantt .gd.mes,body.tv .gantt .gr>.bg.mes,[data-theme=dark] .gantt .gd.mes,[data-theme=dark] .gantt .gr>.bg.mes{box-shadow:inset 3px 0 0 #AEB9B9}
