@@ -1932,3 +1932,15 @@ main[data-w=ancho]:has(.inc-nav){max-width:1880px}
 .inc-nav~.search{margin-bottom:12px}
 /* El formulario de incidencia comparte la clase «incf» con la miniatura de foto: se le devuelve el tamaño de tarjeta */
 .card.frm.incf{flex:initial;width:auto;height:auto;overflow:visible;background:var(--card);border-radius:var(--r)}
+
+/* Festivos distintos de fines de semana + rayado diagonal en días marcados fuera de calendario */
+.gd.fes{color:#8a5a00;background:color-mix(in srgb,#F2C200 22%,var(--card))}
+.gr>.bg.fes{background:color-mix(in srgb,#F2C200 16%,var(--card))}
+.gr>.bg.fes.hoy{box-shadow:inset 1.5px 0 color-mix(in srgb,#2F7FD8 55%,transparent),inset -1.5px 0 color-mix(in srgb,#2F7FD8 55%,transparent)}
+.gr>.rayas{grid-row:1;align-self:stretch;z-index:2;pointer-events:none;margin:0 1px;border-radius:6px;background:repeating-linear-gradient(135deg,rgba(255,255,255,.55) 0 3px,rgba(19,30,41,.22) 3px 6px)}
+[data-theme=dark] .gd.fes{color:#F2C200;background:#3a3417}
+[data-theme=dark] .gr>.bg.fes{background:#2e2a16}
+body.tv .gd.fes{color:#F2C200;background:#3a3417}body.tv .gr>.bg.fes{background:#2e2a16}
+/* Casillas marcadas con esquinas achaflanadas (en lugar de redondeadas) */
+.pl,.gr>.rayas{--ch:6px;border-radius:0;clip-path:polygon(var(--ch) 0,calc(100% - var(--ch)) 0,100% var(--ch),100% calc(100% - var(--ch)),calc(100% - var(--ch)) 100%,var(--ch) 100%,0 calc(100% - var(--ch)),0 var(--ch))}
+.gantt.z3 .pl{--ch:5px;border-radius:0}
