@@ -39,7 +39,7 @@ export function repartoPersonal({ operarios = [], jornadas = [], asignaciones = 
   const P = new Map(proyectos.map(p => [p.id, p]));
   R.montajes = [...R.porProyecto.values()].map(m => {
     const p = P.get(m.pid) || null, grande = !!(p && p.montaje_grande), max = grande ? 2 : 1;
-    return { ...m, p, grande, max, exceso: Math.max(0, m.fijos.length - max), sinProyecto: !p };
+    return { ...m, p, grande, max, exceso: m.pid ? Math.max(0, m.fijos.length - max) : 0, sinProyecto: !m.pid };
   }).sort((a, b) => b.exceso - a.exceso || (a.p ? a.p.nombre : "~").localeCompare(b.p ? b.p.nombre : "~", "es"));
   R.exceso = R.montajes.reduce((a, m) => a + m.exceso, 0);
   R.total = fijos.length;
