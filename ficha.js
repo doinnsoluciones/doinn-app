@@ -1,6 +1,6 @@
 // Alta y edición de la ficha de proyecto (cuadrícula de fechas)
 const HORAS = ["—", ...Array.from({ length: 48 }, (_, i) => `${String(Math.floor(i / 2)).padStart(2, "0")}:${i % 2 ? "30" : "00"}`)];
-const ESTADOS_OPF = ["Oportunidad", "Confirmado", "En oficina técnica", "En fábrica", "Listo para cargar", "Cargado", "Parado", "Cerrado"];
+const ESTADOS_OPF = ["Pendiente", "Confirmado", "En oficina técnica", "En fábrica", "Listo para cargar", "Cargado", "Parado", "Cerrado"];
 const ESTADOS_COM = ["Pendiente", "Confirmado", "Cancelado"];
 const MAY = s => (s ?? "").trim().toUpperCase();
 // Tipos de vehículo (tarifa de transporte): un proyecto puede llevar varios, cada uno con su hora
