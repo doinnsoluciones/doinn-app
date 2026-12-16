@@ -37,7 +37,7 @@ export async function cargaSaturacion(ctx) {
     ids.length ? todas(sb, "elementos", "id,proyecto_id,cantidad,fases,fases_hechas,estado_fab,estado_carga,acabado,origen", q => q.in("proyecto_id", ids)) : [],
     ids.length ? todas(sb, "subelementos", "elemento_id,proyecto_id,cantidad,fases,fases_hechas,terminado,acabado,origen", q => q.in("proyecto_id", ids)) : [],
     ids.length ? todas(sb, "piezas", "elemento_id,cortada,fabricada", q => q.in("proyecto_id", ids)).catch(() => []) : [],
-    sb.from("festivos").select("*").then(r => (r.data || []).filter(x => x.ambito !== "Comunidad de Madrid")),
+    sb.from("festivos").select("*").then(r => r.data || []),
     todas(sb, "jornadas", "operario_id,fecha,codigo", q => q.gte("fecha", hoy)).catch(() => []),
     sb.from("ajustes").select("valor").eq("clave", "capacidad_taller").maybeSingle().then(r => r.error ? null : r.data, () => null),
   ]);
