@@ -70,10 +70,10 @@ const ver = pg => !!miPerfil() && (VER[pg] ? can(VER[pg]) : true);
 const verCartera = () => can("cartera"), verHerr = () => can("calculadora"), verInv = () => can("invVer"), verPres = () => can("presupuestos");
 // Proyectos en producción: confirmados o pre-confirmados (o con trabajo ya hecho); el resto solo se ve en Cartera y Planificación
 // Filtro por estado comercial (Proyectos). Un Pendiente «con actividad» es el que ya tiene fecha de carga, coordinación OK o despiece;
-// los Pendientes sin actividad son oportunidades y solo salen si se pide (su sitio es Cartera)
+// Por defecto solo se ve lo confirmado; los pendientes (con o sin actividad) se activan con su botón
 const COMS = ["Confirmado", "Pendiente", "Cancelado"];
 const conActividad = p => !!p.coordinacion_ok || !!p.fecha_carga || S.elementos.some(e => e.proyecto_id === p.id);
-const pasaCom = p => { const e = estadoCom(p); return S.fCom.includes(e) && (e !== "Pendiente" || S.verOpo || conActividad(p)); };
+const pasaCom = p => { const e = estadoCom(p); return S.fCom.includes(e); };
 const enProduccion = p => pasaCom(p);
 
 // ---------- datos ----------
@@ -268,7 +268,7 @@ function grupoDe(p, st) {
 function vProyectos() {
   const q = S.q.toLowerCase();
   if (S.fP === undefined) S.fP = lsP.get("doinn_fp") || "";
-  if (!Array.isArray(S.fCom)) { try { S.fCom = JSON.parse(lsP.get("doinn_fcom") || "null"); } catch { S.fCom = null; } if (!Array.isArray(S.fCom) || !S.fCom.length) S.fCom = ["Confirmado", "Pendiente"]; }
+  if (!Array.isArray(S.fCom)) { try { S.fCom = JSON.parse(lsP.get("doinn_fcom2") || "null"); } catch { S.fCom = null; } if (!Array.isArray(S.fCom) || !S.fCom.length) S.fCom = ["Confirmado"]; }
   const yo = S.perfil && S.perfil.operario_id;
   let ps = S.verArch ? S.proyectos.filter(p => p.archivado) : S.proyectos.filter(p => !p.archivado && enProduccion(p) && (S.verCerrados || p.estado !== "Cerrado"));
   if (q) ps = ps.filter(p => [p.codigo, p.nombre, p.cliente, p.front_nombre].some(v => (v || "").toLowerCase().includes(q)));
@@ -284,8 +284,9 @@ function vProyectos() {
   const vis = vis0.filter(p => (!S.fSem || info.get(p.id).sem.n === S.fSem) && (!S.fDia || p.fecha_carga === S.fDia));
   const nCerr = S.proyectos.filter(p => p.estado === "Cerrado" && !p.archivado && enProduccion(p)).length, nArch = S.proyectos.filter(p => p.archivado).length;
   const vivo = p => !p.archivado && (S.verCerrados || p.estado !== "Cerrado");
-  const nCom = e => S.proyectos.filter(p => vivo(p) && estadoCom(p) === e && (e !== "Pendiente" || S.verOpo || conActividad(p))).length;
-  const nOpo = S.proyectos.filter(p => vivo(p) && estadoCom(p) === "Pendiente" && !conActividad(p)).length;
+  const nCom = e => S.proyectos.filter(p => vivo(p) && estadoCom(p) === e && true).length;
+  // Pendientes que ya tienen trabajo en curso (coordinación, fecha de carga o despiece): el caso de riesgo
+  const nPendAct = S.proyectos.filter(p => vivo(p) && estadoCom(p) === "Pendiente" && conActividad(p)).length;
   if (S.verCarg === undefined) S.verCarg = lsP.get("doinn_vcarg") === "1";
   const bloques = GRUPOS_P.map(([k, t]) => { const l = vis.filter(p => info.get(p.id).g === k); if (!l.length) return "";
     const plegado = k === "carg" && !S.verCarg && !q;
@@ -312,7 +313,7 @@ function vProyectos() {
   ${can("proyCrear") ? `<button class="btn lime" id="nuevo">+ Nuevo</button>` : ""}</div>
   ${S.verArch ? "" : `<div class="pjf">${FIL.map(([k, t]) => `<button class="chip ${S.fP === k ? "on" : ""}" data-fp="${k}">${t}<span class="pjf-n">${cuenta(k)}</span></button>`).join("")}</div>
   <div class="pjf pjcom"><span class="pjcom-t">Estado comercial</span>${COMS.map(e => `<button class="chip ${S.fCom.includes(e) ? "on" : ""}" data-fcom="${e}"><i class="dot" style="background:${COL_COM[e]}"></i>${e}<span class="pjf-n">${nCom(e)}</span></button>`).join("")}
-  ${S.fCom.includes("Pendiente") && (nOpo || S.verOpo) ? `<button class="link" id="vopo">${S.verOpo ? "Ocultar" : "Ver"} oportunidades sin actividad (${nOpo})</button>` : ""}</div>`}
+  ${!S.fCom.includes("Pendiente") && nPendAct ? `<button class="link" data-fcom="Pendiente" style="color:#C8651B;font-weight:600">⚠ ${nPendAct} pendiente${nPendAct > 1 ? "s" : ""} con trabajo en curso · ver</button>` : ""}</div>`}
   <div class="row" style="gap:14px">${S.verArch ? "" : `<button class="link" id="vc">${S.verCerrados ? "Ocultar" : "Ver"} proyectos terminados (${nCerr}) ▾</button>`}
   ${nArch || S.verArch ? `<button class="link" id="va">${S.verArch ? "‹ Volver a los proyectos activos" : `Ver archivados (${nArch})`}</button>` : ""}</div>
   ${panelSup}
@@ -325,8 +326,7 @@ function vProyectos() {
   $app.querySelectorAll("[data-fp]").forEach(b => b.onclick = () => { S.fP = b.dataset.fp; lsP.set("doinn_fp", S.fP); vProyectos(); });
   $app.querySelectorAll("[data-fcom]").forEach(b => b.onclick = () => { const e = b.dataset.fcom, on = S.fCom.includes(e);
     if (on && S.fCom.length === 1) return toast("Deja al menos un estado comercial marcado");
-    S.fCom = on ? S.fCom.filter(x => x !== e) : COMS.filter(x => x === e || S.fCom.includes(x)); lsP.set("doinn_fcom", JSON.stringify(S.fCom)); vProyectos(); });
-  const vo = document.getElementById("vopo"); if (vo) vo.onclick = () => { S.verOpo = !S.verOpo; vProyectos(); };
+    S.fCom = on ? S.fCom.filter(x => x !== e) : COMS.filter(x => x === e || S.fCom.includes(x)); lsP.set("doinn_fcom2", JSON.stringify(S.fCom)); vProyectos(); });
   $app.querySelectorAll("[data-fsem]").forEach(b => b.onclick = () => { S.fSem = S.fSem === b.dataset.fsem ? "" : b.dataset.fsem; vProyectos(); });
   $app.querySelectorAll("[data-fdia]").forEach(b => b.onclick = () => { S.fDia = S.fDia === b.dataset.fdia ? "" : b.dataset.fdia; vProyectos(); });
   const qs = document.getElementById("qsem"); if (qs) qs.onclick = () => { S.fSem = ""; S.fDia = ""; vProyectos(); };
@@ -383,7 +383,7 @@ function filaP(p, x) {
   const st = x.st, sem = x.sem, f = p.fecha_carga ? pd(p.fecha_carga) : null, d = dias(p.fecha_carga);
   const tile = sem.n === "rojo" || sem.n === "ambar" ? sem.n : "gris";
   const sub = cuentaAtras(p);
-  const pills = [p.archivado ? "ARCHIVADO" : "", estadoCom(p) === "Pendiente" ? "SIN CONFIRMAR" : "", estadoCom(p) === "Cancelado" ? "CANCELADO" : "", p.estado_forzado ? "✎ " + p.estado_forzado.toUpperCase() : ""].filter(Boolean);
+  const pills = [p.archivado ? "ARCHIVADO" : "", estadoCom(p) === "Pendiente" ? (conActividad(p) ? "PENDIENTE · TRABAJO EN CURSO" : "PENDIENTE") : "", estadoCom(p) === "Cancelado" ? "CANCELADO" : "", p.estado_forzado ? "✎ " + p.estado_forzado.toUpperCase() : ""].filter(Boolean);
   return `<a class="pjr" href="#/p/${p.id}">
     <div class="pjr-f ${tile}">${f ? `<b>${String(f.getDate()).padStart(2, "0")}</b><span>${MES3[f.getMonth()]}</span>` : `<b>—</b>`}<small class="mono">${sub}</small></div>
     <div class="pjr-p"><div class="pjr-n"><b>${esc(p.nombre || p.codigo)}</b>${pills.map(t => `<span class="pjr-tag">${esc(t)}</span>`).join("")}</div><div class="pjr-c"><span class="mono">${esc(p.codigo || "")}</span> · ${esc(p.cliente || "—")}<span class="pjr-fm"> · ${esc(p.front_nombre || "Sin Front")}</span></div>${lineaCarga(p)}</div>
