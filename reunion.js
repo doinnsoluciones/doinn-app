@@ -8,9 +8,10 @@ const L = await import("./reunion-lib.js" + V);
 
 const MIN = 15; // duración objetivo
 const ESTADOS = [["presente", "Presente"], ["tarde", "Tarde"], ["ausente", "Ausente"], ["justificado", "Justificado"]];
-const FALLBACK = ["Rubén Escrich", "Said", "Óscar", "Juanpe", "Rafa Villar"];
+const FALLBACK = ["Rafa Villar", "Alfonso Segura", "Rubén Escrich", "Juan Pedro Belmonte", "Oscar Lobato", "Said Harbi"];
 // Estilos propios de la pestaña (se inyectan una vez)
-const CSS = `.rn-cab{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
+const CSS = `.rn-fb{display:grid;grid-template-columns:150px 1fr 52px;gap:10px;align-items:center;margin:8px 0}.rn-fn{display:flex;flex-direction:column}.rn-fbar{position:relative;height:22px;background:#EEF1F4;border-radius:6px}.rn-fseg{display:flex;height:100%;border-radius:6px;overflow:hidden}.rn-fseg i{display:block;height:100%}.rn-fbar u{position:absolute;top:-3px;bottom:-3px;width:2px;background:#111;text-decoration:none}@media(max-width:560px){.rn-fb{grid-template-columns:1fr 52px}.rn-fbar{grid-column:1/3}}
+.rn-cab{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
 .rn h2{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .rn-min{background:var(--ink);color:var(--on-ink)}
 .rn-fila{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;padding:8px 0;border-top:1px solid var(--line)}
@@ -39,13 +40,20 @@ export async function vReunion(ctx, fechaParam) {
   const edita = fecha === hoy || esSuper;
   const autor = (S.perfilReal && S.perfilReal.nombre) || (S.perfil && S.perfil.nombre) || S.user.email.split("@")[0];
   $app.innerHTML = `<div class="loading">Preparando la reunión…</div>`;
+  if (window.__rnRef) { clearInterval(window.__rnRef); window.__rnRef = null; }
+  try { if (ctx.recargar) await ctx.recargar(); } catch { } // el PC de la sala está siempre abierto: datos frescos al entrar
+  window.__rnRef = setInterval(() => { // cada 5 min, sin molestar si se está escribiendo
+    if (!location.hash.startsWith("#/panel/reunion")) { clearInterval(window.__rnRef); window.__rnRef = null; return; }
+    const a = document.activeElement; if (a && /INPUT|TEXTAREA|SELECT/.test(a.tagName) && a.closest(".rn")) return;
+    vReunion(ctx, fechaParam);
+  }, 300000);
 
   // ---------- carga de datos ----------
   const [fe0] = await Promise.all([sb.from("festivos").select("fecha,ambito").gte("fecha", L.suma(fecha, -12)).lte("fecha", L.suma(fecha, 12))]);
   const fest = new Set((fe0.data || []).filter(f => f.ambito !== "Comunidad de Madrid").map(f => f.fecha));
   const ayer = L.diaAnterior(fecha, fest), sig = L.diaSiguiente(fecha, fest), desde30 = L.suma(fecha, -30);
   const ini = ayer + "T00:00:00", fin = fecha + "T00:00:00";
-  const [fab, car, jor, asg, ase, dia, asi, acu, kpi, hDia, hAsi] = await Promise.all([
+  const [fab, car, jor, asg, ase, dia, asi, acu, kpi] = await Promise.all([
     sb.from("elementos").select("id,proyecto_id,cantidad").eq("estado_fab", "Hecho").gte("fecha_fab", ini).lt("fecha_fab", fin),
     sb.from("elementos").select("id,proyecto_id,cantidad").eq("estado_carga", "Cargado").gte("fecha_cargado", ini).lt("fecha_cargado", fin),
     sb.from("jornadas").select("operario_id,fecha,codigo,proyecto_id").gte("fecha", fecha).lte("fecha", sig),
@@ -55,14 +63,12 @@ export async function vReunion(ctx, fechaParam) {
     sb.from("reunion_asistencia").select("*").eq("fecha", fecha),
     sb.from("acuerdos").select("*").or(`estado.eq.abierto,cerrado_en.gte.${desde30}`).order("fecha_limite", { ascending: true, nullsFirst: false }),
     sb.from("kpi_diario").select("*").lt("fecha", fecha).order("fecha", { ascending: false }).limit(7),
-    esSuper ? sb.from("reunion_dia").select("*").gte("fecha", desde30).order("fecha", { ascending: false }) : Promise.resolve({ data: [] }),
-    esSuper ? sb.from("reunion_asistencia").select("*").gte("fecha", desde30) : Promise.resolve({ data: [] }),
   ]);
   const sinTablas = [ase, dia, asi, acu, kpi].some(r => falta(r.error));
   const lee = r => (r && !r.error && r.data) || null;
   const E = {
     asistentes: lee(ase) && lee(ase).length ? lee(ase) : FALLBACK.map((n, i) => ({ id: -(i + 1), nombre: n })),
-    dia: lee(dia) || { fecha }, asistencia: lee(asi) || [], acuerdos: lee(acu) || [], kpi: lee(kpi) || [], hDia: lee(hDia) || [], hAsi: lee(hAsi) || [],
+    dia: lee(dia) || { fecha }, asistencia: lee(asi) || [], acuerdos: lee(acu) || [], kpi: lee(kpi) || [],
   };
   const fallbackAsist = !(lee(ase) && lee(ase).length);
 
@@ -99,7 +105,7 @@ export async function vReunion(ctx, fechaParam) {
   const bloqueAyer = () => {
     const ok = cargasPrev.filter(c => c.ok).length, ko = cargasPrev.filter(c => !c.ok);
     const dd = new Date(ayer + "T12:00:00Z").toLocaleDateString("es-ES", { weekday: "long", day: "numeric", timeZone: "UTC" });
-    return `<div class="card"><h2>3 · Ayer <small class="code">${esc(dd)}</small> ${minutosTxt(3)}</h2>
+    return `<div class="card"><h2>3 · Ayer <small class="code">${esc(dd)}</small> ${minutosTxt(2)}</h2>
       <div class="kgrid">${tile(nElem(fabAyer), `Elementos fabricados <span class="code">(${uds(fabAyer)} uds)</span>`)}${tile(nElem(cargAyer), `Elementos cargados <span class="code">(${uds(cargAyer)} uds)</span>`)}
         ${tile(cargasPrev.length ? `${ok}/${cargasPrev.length}` : "—", "Cargas completas / previstas", ko.length ? "badc" : cargasPrev.length ? "okc" : "")}</div>
       ${ko.length ? `<div class="code">Cargas previstas ayer sin completar</div>${ko.map(c => `<div class="lrow"><div>${proyLink(c.p)}</div><div class="r"><span class="pill bad">${c.st.carN}/${c.st.nC} cargados</span></div></div>`).join("")}` : ""}
@@ -108,7 +114,7 @@ export async function vReunion(ctx, fechaParam) {
   const bloqueHoy = () => {
     const prob = [...rojos, ...ambar7.filter(x => !rojos.includes(x))];
     const porResp = {}; prob.forEach(x => { const r = x.s.resp || "Sin asignar"; porResp[r] = (porResp[r] || 0) + 1; });
-    return `<div class="card"><h2>4 · Hoy y próximos 7 días ${minutosTxt(6)}</h2>
+    return `<div class="card"><h2>5 · Hoy y próximos 7 días ${minutosTxt(4)}</h2>
       <div class="kgrid">${tile(rojos.length, "Proyectos que no llegan", rojos.length ? "badc" : "okc")}${tile(ambar7.length, "En atención (carga ≤ 7 días)", ambar7.length ? "" : "okc")}${tile(prox.length, "Cargas en 7 días")}${tile(incs.length, "Incidencias de producción", incs.length ? "badc" : "okc")}</div>
       ${prob.length ? `<div class="code">Quién tiene que mover ficha: ${Object.entries(porResp).map(([r, n]) => `<b>${esc(r)}</b> ${n}`).join(" · ")}</div>
       <table class="f"><tr><th>Proyecto</th><th>Carga</th><th>Motivo</th><th>Resuelve</th></tr>${prob.map(x => `<tr><td>${proyLink(x.p)}</td><td>${fd(x.p.fecha_carga)}</td><td><span class="pill ${pCls(x.s.n)}">${esc(x.s.txt)}</span></td><td>${esc(x.s.resp || "—")}</td></tr>`).join("")}</table>` : `<div class="code">Ningún proyecto en riesgo.</div>`}
@@ -132,7 +138,7 @@ export async function vReunion(ctx, fechaParam) {
     const ab = abiertos().map(a => ({ a, e: L.estadoAcuerdo(a, hoy) })).sort((x, y) => ({ vencido: 0, hoy: 1, abierto: 2 }[x.e] - { vencido: 0, hoy: 1, abierto: 2 }[y.e]));
     const cerr = E.acuerdos.filter(a => a.estado !== "abierto" && a.cerrado_en && a.cerrado_en >= L.suma(hoy, -7));
     const lim = L.diaSiguiente(fecha, fest);
-    return `<div class="card"><h2>5 · Acuerdos ${minutosTxt(3)} <small class="code">${ab.length} abiertos${ab.some(x => x.e === "vencido") ? ` · <b style="color:var(--red)">${ab.filter(x => x.e === "vencido").length} vencidos</b>` : ""}</small></h2>
+    return `<div class="card"><h2>6 · Acuerdos ${minutosTxt(3)} <small class="code">${ab.length} abiertos${ab.some(x => x.e === "vencido") ? ` · <b style="color:var(--red)">${ab.filter(x => x.e === "vencido").length} vencidos</b>` : ""}</small></h2>
       ${ab.length ? ab.map(({ a, e }) => { const p = P.get(a.proyecto_id); return `<div class="lrow rn-ac"><div><b>${esc(a.texto)}</b><div class="code">${esc(a.responsable || "Sin responsable")}${p ? " · " + esc(p.nombre) : ""} · creado ${fd(a.creado)}</div></div>
         <div class="r"><span class="pill ${e === "vencido" ? "bad" : e === "hoy" ? "warn" : ""}">${a.fecha_limite ? (e === "vencido" ? "Vencido " : "") + fd(a.fecha_limite) : "Sin fecha"}</span>
         ${edita ? `<div class="rn-ch"><button class="btn lime sm" data-ac="${a.id}" data-e="hecho">Hecho</button><button class="btn ghost sm" data-ac="${a.id}" data-e="descartado">Descartar</button></div>` : ""}</div></div>`; }).join("") : `<div class="code">Sin acuerdos abiertos.</div>`}
@@ -143,27 +149,39 @@ export async function vReunion(ctx, fechaParam) {
         <button class="btn" type="submit">Añadir acuerdo</button></form>` : ""}
       ${cerr.length ? `<details class="rn-cerr"><summary>Cerrados esta semana (${cerr.length})</summary>${cerr.map(a => `<div class="code">${a.estado === "hecho" ? "✓" : "✗"} ${esc(a.texto)} · ${esc(a.responsable || "")} · ${L.estadoAcuerdo(a, hoy)}</div>`).join("")}</details>` : ""}</div>`;
   };
+  const bloqueFabrica = () => `<div class="card" id="rn_fab"><h2>4 · Situación de fábrica ${minutosTxt(3)} <small class="code">carga asignada por fase · próximas 3 semanas</small></h2><div class="loading">Calculando…</div></div>`;
+  const pintaFabrica = async () => {
+    const el = $app.querySelector("#rn_fab"); if (!el) return;
+    try {
+      const { cargaSaturacion } = await import("./saturacion.js" + V);
+      const D = await cargaSaturacion(ctx);
+      const COL = ["#1F3A5F", "#93D500", "#E08A00", "#7A4FB5", "#8FA0B0"];
+      const nombre = new Map();
+      const filasF = D.res.map(r => {
+        const cap = r.diario.reduce((a, x) => a + (x.cap || 0), 0), carga = r.diario.reduce((a, x) => a + (x.uds || 0), 0);
+        const ps = [...r.proys].sort((a, b) => b.uds - a.uds); const top = ps.slice(0, 4), resto = ps.slice(4).reduce((a, x) => a + x.uds, 0);
+        const seg = top.map((x, i) => ({ n: (P.get(x.p && x.p.id !== undefined ? x.p.id : x.p) || x.p || {}).nombre || "Proyecto", u: x.uds, c: COL[i] })); if (resto > 0) seg.push({ n: "Otros", u: resto, c: COL[4] });
+        const tot = seg.reduce((a, x) => a + x.u, 0), max = Math.max(cap, tot, 1), pct = cap ? Math.round(100 * carga / cap) : 0;
+        return { r, cap, carga, seg, tot, max, pct };
+      });
+      const mx = Math.max(...filasF.map(f => f.max), 1);
+      el.innerHTML = `<h2>4 · Situación de fábrica ${minutosTxt(3)} <small class="code">carga asignada por fase · próximas 3 semanas</small></h2>
+        ${filasF.map(f => `<div class="rn-fb"><div class="rn-fn"><b>${esc(f.r.t)}</b><span class="code">${Math.round(f.carga)} ud · cap. ${Math.round(f.cap)}</span></div>
+          <div class="rn-fbar"><div class="rn-fseg">${f.seg.map(x => `<i title="${esc(x.n)}: ${Math.round(x.u)} ud" style="width:${(100 * x.u / mx).toFixed(1)}%;background:${x.c}"></i>`).join("")}</div><u style="left:${(100 * f.cap / mx).toFixed(1)}%" title="Capacidad"></u></div>
+          <span class="pill ${f.pct > 100 ? "bad" : f.pct >= 80 ? "warn" : "ok"}">${f.pct}%</span></div>`).join("")}
+        <p class="hint">La barra es la carga asignada a cada fase (apilada por proyecto: azul, verde, naranja, morado…); la raya negra es la capacidad de esas tres semanas. Detalle por día en Panel › Saturación de taller.</p>`;
+    } catch (e) { el.innerHTML = `<h2>4 · Situación de fábrica</h2><p class="hint">No se pudo calcular: ${esc(e.message || String(e))}</p>`; }
+  };
   const bloqueNotas = () => `<div class="card"><h2>Notas del día</h2><textarea id="rn_n" rows="2" placeholder="Algo que no sea una acción (contexto, decisiones…)" ${edita && !sinTablas ? "" : "disabled"}>${esc(E.dia.notas || "")}</textarea></div>`;
   const bloqueTendencia = () => {
     if (!E.kpi.length) return `<div class="card"><h2>Últimos días</h2><p class="hint">Aparecerá cuando se cierre la primera reunión: cada cierre guarda la foto del día.</p></div>`;
-    const dm = new Map(E.hDia.map(d => [d.fecha, d]));
-    return `<div class="card"><h2>Últimos días</h2><div style="overflow-x:auto"><table class="f"><tr><th>Día</th><th>Fabricados</th><th>Cargados</th><th>Cargas ok</th><th>No llegan</th><th>Fijos en montaje</th><th>Acuerdos vencidos</th></tr>
+        return `<div class="card"><h2>Últimos días</h2><div style="overflow-x:auto"><table class="f"><tr><th>Día</th><th>Fabricados</th><th>Cargados</th><th>Cargas ok</th><th>No llegan</th><th>Fijos en montaje</th><th>Acuerdos vencidos</th></tr>
       ${E.kpi.map(k => { const d = k.datos || {}; return `<tr><td>${fd(k.fecha)}</td><td>${d.fab_ayer ?? "—"}</td><td>${d.carg_ayer ?? "—"}</td><td>${d.cargas_prev_ayer ? `${d.cargas_ok_ayer}/${d.cargas_prev_ayer}` : "—"}</td><td>${d.rojos ?? "—"}</td><td>${d.fijos_montaje ?? "—"}${d.exceso_montaje ? ` <span class="pill bad">+${d.exceso_montaje}</span>` : ""}</td><td>${d.acuerdos_vencidos ?? "—"}</td></tr>`; }).join("")}</table></div></div>`;
   };
-  const bloqueDireccion = () => {
-    if (!esSuper) return "";
-    const pu = L.puntualidad(E.hAsi, E.asistentes), du = L.duraciones(E.hDia, MIN), cu = L.cumplimientoAcuerdos(E.acuerdos, desde30);
-    return `<div class="card"><h2>Seguimiento de la reunión <small class="code">últimos 30 días · solo SuperAdmin</small></h2>
-      <div class="kgrid">${tile(du.media === null ? "—" : du.media + "'", "Duración media", du.media > MIN ? "badc" : "")}${tile(du.n ? `${du.enTiempo}/${du.n}` : "—", `Reuniones de ≤ ${MIN} min`)}${tile(cu.pct === null ? "—" : cu.pct + "%", `Acuerdos cumplidos en plazo ${cu.n ? `(${cu.ok}/${cu.n})` : ""}`, cu.pct !== null && cu.pct < 70 ? "badc" : "")}</div>
-      <table class="f"><tr><th>Asistente</th><th>Reuniones</th><th>A tiempo</th><th>Tarde</th><th>Ausente</th><th>Puntualidad</th></tr>
-      ${pu.map(x => `<tr><td>${esc(x.s.nombre)}</td><td>${x.n}</td><td>${x.aTiempo}</td><td>${x.tarde}</td><td>${x.aus}</td><td>${x.pct === null ? "—" : x.pct + "%"}</td></tr>`).join("")}</table>
-      <p class="hint">Las ausencias justificadas no cuentan. Esta tabla no la ve nadie más.</p></div>`;
-  };
-
   const cabecera = () => {
     const d = E.dia, emp = !!d.hora_inicio, cer = !!d.cerrada;
     return `<div class="card rn-cab"><div><h1 class="h1" style="margin:0;font-size:22px">Reunión diaria<span class="cur">_</span></h1><div class="code">${esc(larga.charAt(0).toUpperCase() + larga.slice(1))} · solo fábrica, de oficina técnica a la carga del camión</div></div>
-      <div class="rn-ch" style="align-items:center">${cer ? `<span class="pill ${d.duracion_min > MIN ? "bad" : "ok"}">Cerrada · ${d.duracion_min} min</span>` : emp ? `<b id="rn_tm" class="rn-tm">0:00</b><button class="btn" id="rn_fin">Cerrar reunión</button>` : `<button class="btn lime" id="rn_ini" ${edita && !sinTablas ? "" : "disabled"}>Empezar</button>`}
+      <div class="rn-ch" style="align-items:center"><label class="code">Dirige <select id="rn_mod" ${edita && !sinTablas ? "" : "disabled"}><option value="">—</option>${E.asistentes.map(a => `<option ${E.dia.modera === a.nombre ? "selected" : ""}>${esc(a.nombre)}</option>`).join("")}</select></label><button class="btn ghost sm" id="rn_act">Actualizar</button>${cer ? `<span class="pill ${d.duracion_min > MIN ? "bad" : "ok"}">Cerrada · ${d.duracion_min} min</span>` : emp ? `<b id="rn_tm" class="rn-tm">0:00</b><button class="btn" id="rn_fin">Cerrar reunión</button>` : `<button class="btn lime" id="rn_ini" ${edita && !sinTablas ? "" : "disabled"}>Empezar</button>`}
       ${fecha !== hoy ? `<a class="btn ghost sm" href="#/panel/reunion">Ir a hoy</a>` : ""}</div></div>
       ${sinTablas ? `<div class="card avisos" style="border-color:var(--amber)">⚠ Falta crear las tablas de la reunión: ejecuta <b>sql/040_reunion.sql</b> una vez en Supabase. Mientras, se ven los KPIs pero no se puede guardar nada.</div>` : ""}
       ${fecha !== hoy ? `<div class="card avisos" style="border-color:var(--amber)">Estás viendo ${esc(fecha)}. ${esSuper ? "Como SuperAdmin puedes corregirla." : "Solo lectura."}</div>` : ""}
@@ -173,9 +191,9 @@ export async function vReunion(ctx, fechaParam) {
   let timer = null;
   const pinta = () => {
     if (timer) clearInterval(timer);
-    $app.innerHTML = `<div class="pnav"><div class="seg2"><a href="#/panel">Producción</a><a class="on" href="#/panel/reunion">Reunión</a>${esSuper ? `<a href="#/panel/direccion">Dirección</a>` : ""}</div></div>
-      <div class="rn">${cabecera()}${bloqueAsistencia()}${bloquePersonal()}${bloqueAyer()}${bloqueHoy()}${bloqueAcuerdos()}${bloqueNotas()}${bloqueTendencia()}${bloqueDireccion()}</div>`;
-    cablea();
+    $app.innerHTML = `<div class="pnav"><div class="seg2"><a href="#/panel">Producción</a>${esSuper ? `<a href="#/panel/direccion">Dirección</a>` : ""}<a class="on" href="#/panel/reunion">Reunión</a></div></div>
+      <div class="rn">${cabecera()}${bloqueAsistencia()}${bloquePersonal()}${bloqueAyer()}${bloqueFabrica()}${bloqueHoy()}${bloqueAcuerdos()}${bloqueNotas()}${bloqueTendencia()}</div>`;
+    cablea(); pintaFabrica();
     const tm = $app.querySelector("#rn_tm");
     if (tm && E.dia.hora_inicio) { const t0 = new Date(E.dia.hora_inicio).getTime(), tic = () => { if (!document.body.contains(tm)) return clearInterval(timer); const s = Math.max(0, Math.floor((Date.now() - t0) / 1000)); tm.textContent = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`; tm.classList.toggle("rn-late", s > MIN * 60); }; tic(); timer = setInterval(tic, 1000); }
   };
@@ -214,6 +232,8 @@ export async function vReunion(ctx, fechaParam) {
       if (error) return toast("No se pudo guardar el acuerdo: " + error.message);
       E.acuerdos = [...E.acuerdos, data]; pinta();
     };
+    const mo = $app.querySelector("#rn_mod"); if (mo) mo.onchange = async () => { await guardaDia({ modera: mo.value || null }); };
+    const ac = $app.querySelector("#rn_act"); if (ac) ac.onclick = () => vReunion(ctx, fechaParam);
     const n = $app.querySelector("#rn_n"); if (n) n.onblur = async () => { if (n.value !== (E.dia.notas || "")) await guardaDia({ notas: n.value }); };
     const ini = $app.querySelector("#rn_ini"); if (ini) ini.onclick = async () => { if (await guardaDia({ hora_inicio: new Date().toISOString(), cerrada: false })) pinta(); };
     const fin = $app.querySelector("#rn_fin"); if (fin) fin.onclick = async () => {
