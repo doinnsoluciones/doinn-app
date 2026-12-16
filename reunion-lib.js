@@ -1,0 +1,88 @@
+// Reunión diaria: funciones puras (sin DOM ni base de datos) para el reparto de personal, la regla de montaje,
+// el día laborable anterior, los acuerdos y la puntualidad. Se usan en reunion.js y en tests/reunion.test.mjs.
+
+const pd = s => new Date(s + "T12:00:00Z");
+export const iso = d => d.toISOString().slice(0, 10);
+export const suma = (s, n) => { const d = pd(s); d.setUTCDate(d.getUTCDate() + n); return iso(d); };
+export const isoLocal = (d = new Date()) => d.toLocaleDateString("sv-SE");
+export const esLaborable = (s, festivos = new Set()) => ![0, 6].includes(pd(s).getUTCDay()) && !festivos.has(s);
+export const diaAnterior = (s, festivos = new Set()) => { let d = suma(s, -1); for (let i = 0; i < 15 && !esLaborable(d, festivos); i++) d = suma(d, -1); return d; };
+export const diaSiguiente = (s, festivos = new Set()) => { let d = suma(s, 1); for (let i = 0; i < 15 && !esLaborable(d, festivos); i++) d = suma(d, 1); return d; };
+
+// Códigos de jornada (los mismos que la Planificación)
+export const AUSENCIA = new Set(["VA", "BA", "LIC", "ND", "LB"]);
+export const MONTAJE = new Set(["MO", "DM", "VI", "VV", "PV"]);
+export const FASES_MONTAJE = new Set(["Montaje", "Desmontaje"]);
+
+// Dónde está cada persona en un día. Prioridad: ausencia > jornada de montaje > asignación de montaje > fábrica.
+// Los días de fábrica no se marcan, así que «fábrica» es lo que sobra.
+export function ubicaPersona(o, fecha, jornadas = [], asignaciones = []) {
+  const j = jornadas.find(x => x.operario_id === o.id && x.fecha === fecha);
+  const cod = j && (j.codigo === "PV" ? "MO" : j.codigo);
+  if (cod && AUSENCIA.has(cod)) return { donde: "ausente", cod, pid: null };
+  if (cod && MONTAJE.has(cod)) return { donde: "montaje", cod, pid: j.proyecto_id || null };
+  const a = asignaciones.find(x => x.operario_id === o.id && x.fecha_inicio <= fecha && x.fecha_fin >= fecha && FASES_MONTAJE.has(x.fase));
+  if (a) return { donde: "montaje", cod: a.fase === "Desmontaje" ? "DM" : "MO", pid: a.proyecto_id || null };
+  if (cod === "RE" || cod === "FO") return { donde: "otros", cod, pid: j.proyecto_id || null };
+  return { donde: "fabrica", cod: cod || null, pid: null };
+}
+
+// Reparto del personal en un día: fijos de Doinn (grupo Taller) frente a externos y subcontratas
+export function repartoPersonal({ operarios = [], jornadas = [], asignaciones = [], fecha, proyectos = [] }) {
+  const activos = operarios.filter(o => o.activo !== false);
+  const fijos = activos.filter(o => o.grupo === "Taller");
+  const ext = activos.filter(o => o.grupo === "Externos" || o.grupo === "Subcontratas");
+  const R = { fecha, fijos: { fabrica: [], montaje: [], ausente: [], otros: [] }, porProyecto: new Map() };
+  const pr = pid => { if (!R.porProyecto.has(pid)) R.porProyecto.set(pid, { pid, fijos: [], externos: [] }); return R.porProyecto.get(pid); };
+  fijos.forEach(o => { const u = ubicaPersona(o, fecha, jornadas, asignaciones); R.fijos[u.donde].push({ o, ...u }); if (u.donde === "montaje") pr(u.pid || 0).fijos.push(o); });
+  ext.forEach(o => { const u = ubicaPersona(o, fecha, jornadas, asignaciones); if (u.donde === "montaje") pr(u.pid || 0).externos.push(o); });
+  const P = new Map(proyectos.map(p => [p.id, p]));
+  R.montajes = [...R.porProyecto.values()].map(m => {
+    const p = P.get(m.pid) || null, grande = !!(p && p.montaje_grande), max = grande ? 2 : 1;
+    return { ...m, p, grande, max, exceso: Math.max(0, m.fijos.length - max), sinProyecto: !p };
+  }).sort((a, b) => b.exceso - a.exceso || (a.p ? a.p.nombre : "~").localeCompare(b.p ? b.p.nombre : "~", "es"));
+  R.exceso = R.montajes.reduce((a, m) => a + m.exceso, 0);
+  R.total = fijos.length;
+  return R;
+}
+
+// Acuerdos: estado visible según la fecha límite
+export function estadoAcuerdo(a, hoy) {
+  if (a.estado === "hecho") return a.cerrado_en && a.fecha_limite && a.cerrado_en > a.fecha_limite ? "hecho tarde" : "hecho";
+  if (a.estado === "descartado") return "descartado";
+  if (!a.fecha_limite) return "abierto";
+  return a.fecha_limite < hoy ? "vencido" : a.fecha_limite === hoy ? "hoy" : "abierto";
+}
+export function cumplimientoAcuerdos(acuerdos, desde) {
+  const l = acuerdos.filter(a => a.estado !== "descartado" && a.fecha_limite && a.fecha_limite >= desde && (a.estado === "hecho" || a.fecha_limite < isoLocal()));
+  const ok = l.filter(a => a.estado === "hecho" && (!a.cerrado_en || a.cerrado_en <= a.fecha_limite)).length;
+  return { n: l.length, ok, pct: l.length ? Math.round(100 * ok / l.length) : null };
+}
+
+// Puntualidad y duración (solo la ve el superadmin)
+export function puntualidad(asistencia = [], asistentes = []) {
+  return asistentes.map(s => {
+    const f = asistencia.filter(x => x.asistente_id === s.id), n = f.length, c = e => f.filter(x => x.estado === e).length;
+    const aTiempo = c("presente"), tarde = c("tarde"), aus = c("ausente"), just = c("justificado");
+    const exigibles = n - just;
+    return { s, n, aTiempo, tarde, aus, just, pct: exigibles ? Math.round(100 * aTiempo / exigibles) : null };
+  });
+}
+export function duraciones(dias = [], max = 15) {
+  const d = dias.filter(x => x.cerrada && x.duracion_min != null);
+  return { n: d.length, media: d.length ? Math.round(d.reduce((a, x) => a + x.duracion_min, 0) / d.length) : null, enTiempo: d.filter(x => x.duracion_min <= max).length };
+}
+
+// Foto de KPIs que se guarda al cerrar la reunión
+export function fotoKpi({ fabAyer = 0, cargAyer = 0, cargasPrev = 0, cargasOk = 0, rojos = 0, ambar7 = 0, inc = 0, reparto = null, acuerdos = [], hoy }) {
+  return {
+    fab_ayer: fabAyer, carg_ayer: cargAyer, cargas_prev_ayer: cargasPrev, cargas_ok_ayer: cargasOk, rojos, ambar7, inc_abiertas: inc,
+    fijos_total: reparto ? reparto.total : null, fijos_fabrica: reparto ? reparto.fijos.fabrica.length : null, fijos_montaje: reparto ? reparto.fijos.montaje.length : null,
+    fijos_ausentes: reparto ? reparto.fijos.ausente.length : null, exceso_montaje: reparto ? reparto.exceso : null,
+    acuerdos_abiertos: acuerdos.filter(a => a.estado === "abierto").length, acuerdos_vencidos: acuerdos.filter(a => estadoAcuerdo(a, hoy) === "vencido").length,
+  };
+}
+
+// Quién ve la pestaña: SuperAdmin, OT, encargado, team leader y logística (perfil aprobado)
+export const ROLES_REUNION = ["ot", "encargado", "team_leader", "logistica"];
+export const puedeReunion = S => { const p = S && S.perfil; if (!p || !p.aprobado) return false; const pf = p.perfil || (p.rol === "superadmin" ? "superadmin" : null); return p.rol === "superadmin" || pf === "superadmin" || ROLES_REUNION.includes(pf); };
