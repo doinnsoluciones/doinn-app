@@ -23,7 +23,7 @@ export function vPanel(ctx, h) {
   // Pestaña Dirección: solo SuperAdmin real (no aparece en «Ver como…»)
   const dir = !!(S.perfilReal && S.perfilReal.rol === "superadmin" && !S.verComo);
   $app.innerHTML = `
-  ${dir || puedeReunion(S) ? `<div class="pnav"><div class="seg2"><a class="on" href="#/panel">Producción</a>${puedeReunion(S) ? `<a href="#/panel/reunion">Reunión</a>` : ""}${dir ? `<a href="#/panel/direccion">Dirección</a>` : ""}</div></div>` : ""}
+  ${dir || puedeReunion(S) ? `<div class="pnav"><div class="seg2"><a class="on" href="#/panel">Producción</a>${dir ? `<a href="#/panel/direccion">Dirección</a>` : ""}${puedeReunion(S) ? `<a href="#/panel/reunion">Reunión</a>` : ""}</div></div>` : ""}
   <div class="kgrid">
     ${tile("", act.length, "Proyectos activos")}
     ${tile("taller", els.filter(grupos.taller.e).length, "Elementos en taller")}
