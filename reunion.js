@@ -10,7 +10,16 @@ const MIN = 15; // duración objetivo
 const ESTADOS = [["presente", "Presente"], ["tarde", "Tarde"], ["ausente", "Ausente"], ["justificado", "Justificado"]];
 const FALLBACK = ["Rafa Villar", "Alfonso Segura", "Rubén Escrich", "Juan Pedro Belmonte", "Oscar Lobato", "Said Harbi"];
 // Estilos propios de la pestaña (se inyectan una vez)
-const CSS = `.rn-fb{display:grid;grid-template-columns:150px 1fr 52px;gap:10px;align-items:center;margin:8px 0}.rn-fn{display:flex;flex-direction:column}.rn-fbar{position:relative;height:22px;background:#EEF1F4;border-radius:6px}.rn-fseg{display:flex;height:100%;border-radius:6px;overflow:hidden}.rn-fseg i{display:block;height:100%}.rn-fbar u{position:absolute;top:-3px;bottom:-3px;width:2px;background:#111;text-decoration:none}@media(max-width:560px){.rn-fb{grid-template-columns:1fr 52px}.rn-fbar{grid-column:1/3}}
+const CSS = `.rn{--c-v:var(--s-v,#93D500);--c-a:var(--s-a,#E3A008);--c-o:var(--s-o,#E8833A);--c-r:var(--s-r,#C8102E);--c-g:#8E9C9C;--c-n:var(--ink)}
+.rn .as-presente{--c:var(--c-v);--on:#131E29}.rn .as-tarde{--c:var(--c-o);--on:#131E29}.rn .as-ausente{--c:var(--c-r);--on:#fff}.rn .as-justificado{--c:var(--c-g);--on:#131E29}
+.rn .chip.as{background:color-mix(in srgb,var(--c) 12%,transparent);border-color:color-mix(in srgb,var(--c) 38%,transparent);color:var(--ink)}
+.rn .chip.as.on{background:var(--c);border-color:var(--c);color:var(--on);font-weight:700}
+.rn .kt.tn-v{--c:var(--c-v)}.rn .kt.tn-a{--c:var(--c-a)}.rn .kt.tn-o{--c:var(--c-o)}.rn .kt.tn-r{--c:var(--c-r)}.rn .kt.tn-g{--c:var(--c-g)}.rn .kt.tn-n{--c:var(--c-n)}
+.rn .kt[class*="tn-"]{background:color-mix(in srgb,var(--c) 13%,var(--card));border:1px solid color-mix(in srgb,var(--c) 40%,transparent);border-left:5px solid var(--c)}
+.rn-np{display:inline-block;margin:3px 4px 0 0;padding:3px 10px;border-radius:999px;font-size:12.5px;background:color-mix(in srgb,var(--c) 16%,transparent);border:1px solid color-mix(in srgb,var(--c) 45%,transparent)}
+.rn-np.tn-v{--c:var(--c-v)}.rn-np.tn-a{--c:var(--c-a)}.rn-np.tn-o{--c:var(--c-o)}.rn-np.tn-g{--c:var(--c-g)}
+.rn .pill.warn{background:color-mix(in srgb,var(--c-o) 20%,transparent);color:var(--s-o-t,#A2490B)}
+.rn-fb{display:grid;grid-template-columns:150px 1fr 52px;gap:10px;align-items:center;margin:8px 0}.rn-fn{display:flex;flex-direction:column}.rn-fbar{position:relative;height:22px;background:#EEF1F4;border-radius:6px}.rn-fseg{display:flex;height:100%;border-radius:6px;overflow:hidden}.rn-fseg i{display:block;height:100%}.rn-fbar u{position:absolute;top:-3px;bottom:-3px;width:2px;background:#111;text-decoration:none}@media(max-width:560px){.rn-fb{grid-template-columns:1fr 52px}.rn-fbar{grid-column:1/3}}
 .rn-cab{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
 .rn h2{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .rn-min{background:var(--ink);color:var(--on-ink)}
@@ -99,7 +108,7 @@ export async function vReunion(ctx, fechaParam) {
     const por = new Map(E.asistencia.map(a => [a.asistente_id, a.estado]));
     const marcados = E.asistentes.filter(s => por.has(s.id)).length;
     return `<div class="card"><h2>1 · Asistencia ${minutosTxt(1)} <small class="code">${marcados}/${E.asistentes.length} marcados</small></h2>
-      ${E.asistentes.map(s => `<div class="rn-fila"><b>${esc(s.nombre)}</b><div class="rn-ch">${ESTADOS.map(([k, t]) => `<button class="chip sm ${por.get(s.id) === k ? "on" : ""} ${k === "tarde" && por.get(s.id) === k ? "rn-w" : ""}" data-as="${s.id}" data-e="${k}" ${edita && !fallbackAsist && !sinTablas ? "" : "disabled"}>${t}</button>`).join("")}</div></div>`).join("")}
+      ${E.asistentes.map(s => `<div class="rn-fila"><b>${esc(s.nombre)}</b><div class="rn-ch">${ESTADOS.map(([k, t]) => `<button class="chip sm as as-${k} ${por.get(s.id) === k ? "on" : ""}" data-as="${s.id}" data-e="${k}" ${edita && !fallbackAsist && !sinTablas ? "" : "disabled"}>${t}</button>`).join("")}</div></div>`).join("")}
       ${fallbackAsist ? `<p class="hint">Los asistentes se guardan al ejecutar el SQL de la reunión.</p>` : ""}</div>`;
   };
   const bloqueAyer = () => {
@@ -115,7 +124,7 @@ export async function vReunion(ctx, fechaParam) {
     const prob = [...rojos, ...ambar7.filter(x => !rojos.includes(x))];
     const porResp = {}; prob.forEach(x => { const r = x.s.resp || "Sin asignar"; porResp[r] = (porResp[r] || 0) + 1; });
     return `<div class="card"><h2>5 · Hoy y próximos 7 días ${minutosTxt(4)}</h2>
-      <div class="kgrid">${tile(rojos.length, "Proyectos que no llegan", rojos.length ? "badc" : "okc")}${tile(ambar7.length, "En atención (carga ≤ 7 días)", ambar7.length ? "" : "okc")}${tile(prox.length, "Cargas en 7 días")}${tile(incs.length, "Incidencias de producción", incs.length ? "badc" : "okc")}</div>
+      <div class="kgrid">${tile(rojos.length, "Proyectos que no llegan", rojos.length ? "tn-r" : "tn-v")}${tile(ambar7.length, "En atención (carga ≤ 7 días)", ambar7.length ? "tn-o" : "tn-v")}${tile(prox.length, "Cargas en 7 días", "tn-g")}${tile(incs.length, "Incidencias de producción", incs.length ? "tn-n" : "tn-v")}</div>
       ${prob.length ? `<div class="code">Quién tiene que mover ficha: ${Object.entries(porResp).map(([r, n]) => `<b>${esc(r)}</b> ${n}`).join(" · ")}</div>
       <table class="f"><tr><th>Proyecto</th><th>Carga</th><th>Motivo</th><th>Resuelve</th></tr>${prob.map(x => `<tr><td>${proyLink(x.p)}</td><td>${fd(x.p.fecha_carga)}</td><td><span class="pill ${pCls(x.s.n)}">${esc(x.s.txt)}</span></td><td>${esc(x.s.resp || "—")}</td></tr>`).join("")}</table>` : `<div class="code">Ningún proyecto en riesgo.</div>`}
       ${prox.length ? `<div class="code" style="margin-top:12px">Cargas de los próximos 7 días</div>${prox.map(p => { const st = stats(p.id), d = dias(p.fecha_carga); return `<div class="lrow"><div>${proyLink(p)}<div class="code">${esc(p.front_nombre || "")}</div></div><div class="r"><b>${d === 0 ? "Hoy" : fd(p.fecha_carga)}</b><div class="code">${st.n ? `Fab. ${st.fabHechos}/${st.n} · Carga ${st.carN}/${st.nC}` : "Sin despiece"}</div></div></div>`; }).join("")}` : ""}
@@ -127,10 +136,10 @@ export async function vReunion(ctx, fechaParam) {
         <td>${m.max}${m.exceso ? ` <span class="pill bad">+${m.exceso}</span>` : ""}</td><td>${m.externos.length ? esc(m.externos.map(o => o.nombre).join(", ")) : `<span class="code">—</span>`}</td>
         <td>${m.p ? `<input type="checkbox" data-gr="${m.p.id}" ${m.grande ? "checked" : ""} ${can("proyEditar") ? "" : "disabled"} aria-label="Montaje grande">` : ""}</td></tr>`).join("")}</table>` : `<div class="code" style="margin-top:10px">${etq}: nadie de plantilla ni subcontrata marcado en montaje.</div>`;
   const bloquePersonal = () => {
-    const f = repHoy.fijos, n = o => o.map(x => x.o.nombre).join(", ") || "—";
+    const f = repHoy.fijos, nom = (l, c) => l.map(x => `<span class="rn-np ${c}">${esc(x.o.nombre)}</span>`).join("");
     return `<div class="card"><h2>2 · Fijos en fábrica y en montaje ${minutosTxt(2)}</h2>
-      <div class="kgrid">${tile(f.fabrica.length, `En fábrica <span class="code">de ${repHoy.total}</span>`, "okc")}${tile(f.montaje.length, "En montaje", repHoy.exceso ? "badc" : "")}${tile(f.ausente.length, "Ausentes")}${tile(f.otros.length, "Reunión / formación")}</div>
-      <div class="code">En montaje: ${esc(n(f.montaje))}<br>Ausentes: ${esc(n(f.ausente))}</div>
+      <div class="kgrid">${tile(f.fabrica.length, `En fábrica <span class="code">de ${repHoy.total}</span>`, "tn-v")}${tile(f.montaje.length, `En montaje / desmontaje${repHoy.exceso ? ` <span class="pill bad">+${repHoy.exceso} sobre la norma</span>` : ""}`, "tn-a")}${tile(f.ausente.length, "Ausentes", "tn-o")}${tile(f.otros.length, "Reunión / formación", "tn-g")}</div>
+      <div style="margin-top:6px">${nom(f.fabrica, "tn-v")}${nom(f.montaje, "tn-a")}${nom(f.ausente, "tn-o")}${nom(f.otros, "tn-g")}</div>
       ${tablaMontajes(repHoy, "Montajes de hoy")}${tablaMontajes(repSig, "Montajes del " + new Date(sig + "T12:00:00Z").toLocaleDateString("es-ES", { weekday: "long", day: "numeric", timeZone: "UTC" }))}
       <p class="hint">Norma: 1 persona fija de Doinn por montaje, 2 si es grande. Los días de fábrica no se marcan en Planificación: «en fábrica» es la plantilla activa menos ausentes y personas en montaje.</p></div>`;
   };
