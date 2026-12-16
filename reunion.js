@@ -10,16 +10,16 @@ const MIN = 15; // duración objetivo
 const ESTADOS = [["presente", "Presente"], ["tarde", "Tarde"], ["ausente", "Ausente"], ["justificado", "Justificado"]];
 const FALLBACK = ["Alfonso Segura", "Juan Pedro Belmonte", "Oscar Lobato", "Rafa Villar", "Rubén Escrich", "Said Harbi"];
 // Estilos propios de la pestaña (se inyectan una vez)
-const CSS = `.rn{--c-v:#93D500;--c-a:#F2C200;--c-o:#E8601C;--c-r:#C8102E;--c-g:#8E9C9C;--c-n:var(--ink)}
-.rn .as-presente{--c:var(--c-v);--on:#131E29}.rn .as-tarde{--c:var(--c-o);--on:#131E29}.rn .as-ausente{--c:var(--c-r);--on:#fff}.rn .as-justificado{--c:var(--c-g);--on:#131E29}
+const CSS = `.rn{--c-v:#93D500;--c-a:#F2C200;--c-o:#F58A2E;--c-r:#C8102E;--c-g:#8E9C9C;--c-n:var(--ink)}
+.rn .as-presente{--c:var(--c-v);--on:#fff}.rn .as-tarde{--c:var(--c-o);--on:#fff}.rn .as-ausente{--c:var(--c-r);--on:#fff}.rn .as-justificado{--c:var(--c-g);--on:#fff}
 .rn .chip.as{background:color-mix(in srgb,var(--c) 5%,transparent);border-color:color-mix(in srgb,var(--c) 22%,transparent);color:var(--muted2)}
-.rn .chip.as.on{background:var(--c);border-color:var(--c);color:var(--on);font-weight:700}
+.rn .chip.as.on{background:var(--c);border-color:var(--c);color:var(--on);font-weight:600;text-shadow:0 1px 1px rgba(0,0,0,.28)}
 .rn .kt.tn-v{--c:var(--c-v)}.rn .kt.tn-a{--c:var(--c-a)}.rn .kt.tn-o{--c:var(--c-o)}.rn .kt.tn-r{--c:var(--c-r)}.rn .kt.tn-g{--c:var(--c-g)}.rn .kt.tn-n{--c:var(--c-n)}
 .rn .kt[class*="tn-"]{background:color-mix(in srgb,var(--c) 9%,var(--card));border:1px solid color-mix(in srgb,var(--c) 32%,transparent);border-left:6px solid var(--c)}
 .rn-np{display:inline-block;margin:3px 4px 0 0;padding:3px 10px;border-radius:999px;font-size:12.5px;background:color-mix(in srgb,var(--c) 11%,transparent);border:1px solid color-mix(in srgb,var(--c) 40%,transparent)}
 .rn-np.tn-v{--c:var(--c-v)}.rn-np.tn-a{--c:var(--c-a)}.rn-np.tn-o{--c:var(--c-o)}.rn-np.tn-g{--c:var(--c-g)}
 .rn .pill.warn{background:color-mix(in srgb,var(--c-o) 18%,transparent);color:var(--s-o-t,#A2490B)}
-.rn-fb{display:grid;grid-template-columns:150px 1fr 52px;gap:10px;align-items:center;margin:8px 0}.rn-fn{display:flex;flex-direction:column}.rn-fbar{position:relative;height:22px;background:#EEF1F4;border-radius:6px}.rn-fseg{display:flex;height:100%;border-radius:6px;overflow:hidden}.rn-fseg i{display:block;height:100%}.rn-fbar u{position:absolute;top:-3px;bottom:-3px;width:2px;background:#111;text-decoration:none}@media(max-width:560px){.rn-fb{grid-template-columns:1fr 52px}.rn-fbar{grid-column:1/3}}
+.rn-fb{display:grid;grid-template-columns:150px 1fr 52px;gap:10px;align-items:center;margin:8px 0}.rn-fn{display:flex;flex-direction:column}.rn-fbar{position:relative;height:22px;background:#EEF1F4;border-radius:6px}.rn-fseg{display:flex;height:100%;border-radius:6px;overflow:hidden}.rn-fseg i{display:block;height:100%}.rn-fnum{font-size:20px;text-align:right}@media(max-width:560px){.rn-fb{grid-template-columns:1fr 52px}.rn-fbar{grid-column:1/3}}
 .rn-cab{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
 .rn h2{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .rn-min{background:var(--ink);color:var(--on-ink)}
@@ -159,28 +159,20 @@ export async function vReunion(ctx, fechaParam) {
         <button class="btn" type="submit">Añadir acuerdo</button></form>` : ""}
       ${cerr.length ? `<details class="rn-cerr"><summary>Cerrados esta semana (${cerr.length})</summary>${cerr.map(a => `<div class="code">${a.estado === "hecho" ? "✓" : "✗"} ${esc(a.texto)} · ${esc(a.responsable || "")} · ${L.estadoAcuerdo(a, hoy)}</div>`).join("")}</details>` : ""}</div>`;
   };
-  const bloqueFabrica = () => `<div class="card" id="rn_fab"><h2>4 · Situación de fábrica ${minutosTxt(3)} <small class="code">carga asignada por fase · próximas 3 semanas</small></h2><div class="loading">Calculando…</div></div>`;
+  const bloqueFabrica = () => `<div class="card" id="rn_fab"><h2>4 · Situación de fábrica ${minutosTxt(3)} <small class="code">elementos pendientes en cada fase</small></h2><div class="loading">Calculando…</div></div>`;
   const pintaFabrica = async () => {
     const el = $app.querySelector("#rn_fab"); if (!el) return;
-    try {
-      const { cargaSaturacion } = await import("./saturacion.js" + V);
-      const D = await cargaSaturacion(ctx);
-      const COL = ["#1F3A5F", "#93D500", "#E08A00", "#7A4FB5", "#8FA0B0"];
-      const nombre = new Map();
-      const filasF = D.res.map(r => {
-        const cap = r.diario.reduce((a, x) => a + (x.cap || 0), 0), carga = r.diario.reduce((a, x) => a + (x.uds || 0), 0);
-        const ps = [...r.proys].sort((a, b) => b.uds - a.uds); const top = ps.slice(0, 4), resto = ps.slice(4).reduce((a, x) => a + x.uds, 0);
-        const seg = top.map((x, i) => ({ n: (P.get(x.p && x.p.id !== undefined ? x.p.id : x.p) || x.p || {}).nombre || "Proyecto", u: x.uds, c: COL[i] })); if (resto > 0) seg.push({ n: "Otros", u: resto, c: COL[4] });
-        const tot = seg.reduce((a, x) => a + x.u, 0), max = Math.max(cap, tot, 1), pct = cap ? Math.round(100 * carga / cap) : 0;
-        return { r, cap, carga, seg, tot, max, pct };
-      });
-      const mx = Math.max(...filasF.map(f => f.max), 1);
-      el.innerHTML = `<h2>4 · Situación de fábrica ${minutosTxt(3)} <small class="code">carga asignada por fase · próximas 3 semanas</small></h2>
-        ${filasF.map(f => `<div class="rn-fb"><div class="rn-fn"><b>${esc(f.r.t)}</b><span class="code">${Math.round(f.carga)} ud · cap. ${Math.round(f.cap)}</span></div>
-          <div class="rn-fbar"><div class="rn-fseg">${f.seg.map(x => `<i title="${esc(x.n)}: ${Math.round(x.u)} ud" style="width:${(100 * x.u / mx).toFixed(1)}%;background:${x.c}"></i>`).join("")}</div><u style="left:${(100 * f.cap / mx).toFixed(1)}%" title="Capacidad"></u></div>
-          <span class="pill ${f.pct > 100 ? "bad" : f.pct >= 80 ? "warn" : "ok"}">${f.pct}%</span></div>`).join("")}
-        <p class="hint">La barra es la carga asignada a cada fase (apilada por proyecto: azul, verde, naranja, morado…); la raya negra es la capacidad de esas tres semanas. Detalle por día en Panel › Saturación de taller.</p>`;
-    } catch (e) { el.innerHTML = `<h2>4 · Situación de fábrica</h2><p class="hint">No se pudo calcular: ${esc(e.message || String(e))}</p>`; }
+    const ids = new Set(act.map(p => p.id)), els = S.elementos.filter(e => ids.has(e.proyecto_id));
+    const tiene = (l, f) => (l || "").includes("|" + f + "|");
+    const FA = [["Corte", "Corte"], ["Carpintería", "Carpintería"], ["Cerrajería", "Calderería"], ["Pintura", "Pintura"]];
+    const filasF = FA.map(([k, t]) => { const p = els.filter(e => tiene(e.fases, k) && !tiene(e.fases_hechas, k)); const c = p.filter(e => tiene(e.fases_curso, k)).length; return { t, n: p.length, c }; });
+    const car = els.filter(e => e.estado_carga !== "Cargado"); filasF.push({ t: "Pendientes de cargar", n: car.length, c: 0 });
+    const mx = Math.max(...filasF.map(f => f.n), 1);
+    el.innerHTML = `<h2>4 · Situación de fábrica ${minutosTxt(3)} <small class="code">elementos pendientes en cada fase</small></h2>
+      ${filasF.map(f => `<div class="rn-fb"><div class="rn-fn"><b>${esc(f.t)}</b>${f.c ? `<span class="code">${f.c} en curso</span>` : ""}</div>
+        <div class="rn-fbar"><div class="rn-fseg"><i style="width:${(100 * f.c / mx).toFixed(1)}%;background:var(--ink)"></i><i style="width:${(100 * (f.n - f.c) / mx).toFixed(1)}%;background:color-mix(in srgb,var(--ink) 30%,transparent)"></i></div></div>
+        <b class="rn-fnum">${f.n}</b></div>`).join("")}
+      <p class="hint">Número de elementos de los proyectos activos que aún tienen esa fase por hacer (barra oscura = ya empezados). Sale de las fases marcadas en cada elemento.</p>`;
   };
   const bloqueNotas = () => `<div class="card"><h2>Notas del día</h2><textarea id="rn_n" rows="2" placeholder="Algo que no sea una acción (contexto, decisiones…)" ${edita && !sinTablas ? "" : "disabled"}>${esc(E.dia.notas || "")}</textarea></div>`;
   const bloqueTendencia = () => {
