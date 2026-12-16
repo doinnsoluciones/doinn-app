@@ -1941,6 +1941,6 @@ main[data-w=ancho]:has(.inc-nav){max-width:1880px}
 [data-theme=dark] .gd.fes{color:#F2C200;background:#3a3417}
 [data-theme=dark] .gr>.bg.fes{background:#2e2a16}
 body.tv .gd.fes{color:#F2C200;background:#3a3417}body.tv .gr>.bg.fes{background:#2e2a16}
-/* Casillas marcadas con esquinas achaflanadas (en lugar de redondeadas) */
-.pl,.gr>.rayas{--ch:6px;border-radius:0;clip-path:polygon(var(--ch) 0,calc(100% - var(--ch)) 0,100% var(--ch),100% calc(100% - var(--ch)),calc(100% - var(--ch)) 100%,var(--ch) 100%,0 calc(100% - var(--ch)),0 var(--ch))}
-.gantt.z3 .pl{--ch:5px;border-radius:0}
+/* Casillas marcadas: las dos esquinas antes redondeadas (arriba-derecha y abajo-izquierda) pasan a achaflanadas; las otras dos siguen rectas */
+.pl,.gr>.rayas{--ch:6px;border-radius:0!important;clip-path:polygon(0 0,calc(100% - var(--ch)) 0,100% var(--ch),100% 100%,var(--ch) 100%,0 calc(100% - var(--ch)))}
+.gantt.z3 .pl{--ch:5px}
