@@ -60,7 +60,7 @@ export async function vReunion(ctx, fechaParam) {
 
   // ---------- carga de datos ----------
   const [fe0] = await Promise.all([sb.from("festivos").select("fecha,ambito").gte("fecha", L.suma(fecha, -12)).lte("fecha", L.suma(fecha, 12))]);
-  const fest = new Set((fe0.data || []).filter(f => f.ambito !== "Comunidad de Madrid").map(f => f.fecha));
+  const fest = new Set((fe0.data || []).map(f => f.fecha));
   const ayer = L.diaAnterior(fecha, fest), sig = L.diaSiguiente(fecha, fest), desde30 = L.suma(fecha, -30);
   const ini = ayer + "T00:00:00", fin = fecha + "T00:00:00";
   const [fab, car, jor, asg, ase, dia, asi, acu, kpi] = await Promise.all([
