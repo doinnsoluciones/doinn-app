@@ -1946,3 +1946,5 @@ body.tv .gd.fes{color:#F2C200;background:#3a3417}body.tv .gr>.bg.fes{background:
 /* Casillas marcadas: las dos esquinas antes redondeadas (arriba-derecha y abajo-izquierda) pasan a achaflanadas; las otras dos siguen rectas */
 .pl,.gr>.rayas{--ch:6px;border-radius:0!important;clip-path:polygon(0 0,calc(100% - var(--ch)) 0,100% var(--ch),100% 100%,var(--ch) 100%,0 calc(100% - var(--ch)))}
 .gantt.z3 .pl{--ch:5px}
+/* Texto de una casilla rayada: rectángulo liso con el color del código */
+.pl .tx{padding:1px 4px;position:relative;z-index:1}
