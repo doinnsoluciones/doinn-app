@@ -86,13 +86,13 @@ function cabecera(dias, fest, etiqueta = "") {
   const meses = []; dias.forEach((d, i) => { const m = pd(d).toLocaleDateString("es-ES", { month: "long", year: "numeric" }).toUpperCase(); if (!meses.length || meses[meses.length - 1].m !== m) meses.push({ m, i, n: 1, c: pd(d).toLocaleDateString("es-ES", { month: "short" }).replace(".", "").slice(0, 3).toUpperCase() }); else meses[meses.length - 1].n++; });
   const hoy = iso(new Date());
   return `<div class="gh gm"><div class="gn"></div>${meses.map(x => `<div class="gmes${x.n === 1 ? " c1" : ""}" style="grid-column:span ${x.n}" title="${x.m}"><div><span>${x.n === 1 ? x.c : x.m}</span></div></div>`).join("")}</div>
-  <div class="gh gdias"><div class="gn glab">${etiqueta}</div>${dias.map(d => { const w = pd(d).getDay(); const fe = fest.find(f => f.fecha === d); return `<div class="gd ${w === 0 || w === 6 || fe ? "we" : ""} ${d === hoy ? "hoy" : ""}" title="${fe ? esc0(fe.nombre) : ""}"><b>${"DLMXJVS"[w]}-${pd(d).getDate()}</b></div>`; }).join("")}</div>`;
+  <div class="gh gdias"><div class="gn glab">${etiqueta}</div>${dias.map(d => { const w = pd(d).getDay(); const fe = fest.find(f => f.fecha === d); return `<div class="gd ${fe ? "we fes" : w === 0 || w === 6 ? "we" : ""} ${d === hoy ? "hoy" : ""}" title="${fe ? esc0(fe.nombre) : ""}"><b>${"DLMXJVS"[w]}-${pd(d).getDate()}</b></div>`; }).join("")}</div>`;
 }
 const esc0 = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 // Fondo de cada fila: cuadrícula de días, findes/festivos en gris y el día de hoy resaltado
 function fondo(dias, fest, fab) {
   const hoy = iso(new Date());
-  return dias.map((d, i) => `<div class="bg ${esFestivo(d, fest) ? "we" : ""} ${d === hoy ? "hoy" : ""} ${fab && fab[i] ? "fab" : ""}" style="grid-column:${i + 2}"></div>`).join("");
+  return dias.map((d, i) => `<div class="bg ${esFestivo(d, fest) ? "we" : ""} ${fest.some(f => f.fecha === d) ? "fes" : ""} ${d === hoy ? "hoy" : ""} ${fab && fab[i] ? "fab" : ""}" style="grid-column:${i + 2}"></div>`).join("");
 }
 // Día largo para el bocadillo: "lunes 30/11"
 const diaTip = d => { const x = pd(d); return `${["domingo", "lunes", "martes", "miércoles", "jueves", "viernes", "sábado"][x.getDay()]} ${x.getDate()}/${x.getMonth() + 1}`; };
@@ -262,7 +262,7 @@ export async function vPlan(ctx, modo, ini, opt = {}) {
       ${superA || ctx.can("equipo") ? `<button class="chip sm" id="bsub">+ Subcontrata</button>` : ""}
     </div>`;
     const lg = cs => cs.map(k => `<span><i style="background:${COD[k][1]}"></i>${COD[k][0]}</span>`).join("");
-    leyenda = `<div class="ley1"><span class="code"><b>Producción:</b></span>${lg(COD_PROD)}</div><div class="ley2"><span class="code"><b>Ausencias y formación:</b></span>${lg(COD_OTROS)}</div>`;
+    leyenda = `<div class="ley1"><span class="code"><b>Producción:</b></span>${lg(COD_PROD)}</div><div class="ley2"><span class="code"><b>Ausencias y formación:</b></span>${lg(COD_OTROS)}</div><div class="ley2"><span class="code"><b>Calendario:</b></span><span><i style="background:color-mix(in srgb,var(--bg) 70%,var(--card));border:1px solid var(--line)"></i>Fin de semana</span><span><i style="background:color-mix(in srgb,#F2C200 30%,var(--card));border:1px solid var(--line)"></i>Festivo</span><span><i style="background:repeating-linear-gradient(135deg,rgba(255,255,255,.55) 0 3px,rgba(19,30,41,.3) 3px 6px)"></i>Marcado en festivo o fin de semana</span></div>`;
     if (marca) ayuda = `<div class="ayuda">✎ Pulsa un día (o arrastra sobre varios días y personas) y elige qué marcar. ${superA ? "Puedes marcar a cualquier persona." : gestor ? "Puedes marcar producción al personal de taller, externos, subcontratas y vehículos, y tus vacaciones y bajas en tu fila." : "Puedes marcar tus vacaciones, licencias y bajas en tu fila."}</div>`;
     else if (!tv && taller && !yo) ayuda = `<div class="ayuda">Tu usuario aún no está vinculado a tu ficha de operario. Pide al administrador que lo vincule para poder marcar tus vacaciones y permisos.</div>`;
     // En la pantalla de taller solo Taller y montaje y Externos (sin subcontratas), todos visibles
@@ -298,8 +298,10 @@ export async function vPlan(ctx, modo, ini, opt = {}) {
           const conNota = !conProy && (["MO", "DM"].includes(x.cod) || viajeLargo) && x.nota;
           return barra(i, span, [col], { abr: ab, full: esc(conProy ? x.p.nombre : conNota ? x.nota : ab), hora: conProy && ["MO", "DM"].includes(x.cod) ? (hora || "--:--") : "" }, COLW, pid && !(x.p && x.p.id === pid) ? "otro" : "", "", !!(conProy || conNota));
         }).join("");
+        // Rayado diagonal: día marcado (trabajado o ausencia) en festivo o fin de semana, encima de su color
+        const rayas = info.map((x, i) => x && esFestivo(dias[i], D.fest) ? `<div class="rayas ${D.fest.some(f => f.fecha === dias[i]) ? "fes" : ""}" style="grid-column:${i + 2}"></div>` : "").join("");
         const hits = marca && puedeFila(o) ? dias.map((d, i) => `<div class="hit" data-o="${o.id}" data-d="${d}" style="grid-column:${i + 2}"></div>`).join("") : "";
-        return `<div class="gr" data-row="${o.id}" data-tip="o${o.id}"><div class="gn"><b>${esc(o.nombre)}</b><span>${esc(o.subgrupo === "Montaje" ? "Montaje" : o.puesto || "")}</span></div>${fondo(dias, D.fest, fab)}${cel}${hits}</div>`;
+        return `<div class="gr" data-row="${o.id}" data-tip="o${o.id}"><div class="gn"><b>${esc(o.nombre)}</b><span>${esc(o.subgrupo === "Montaje" ? "Montaje" : o.puesto || "")}</span></div>${fondo(dias, D.fest, fab)}${cel}${rayas}${hits}</div>`;
       }).join(""));
     }).join("") || `<div class="empty">${pid ? "Nadie tiene marcado ni asignado ese proyecto en estas fechas." : "Nadie coincide con el filtro."}</div>`;
   }
