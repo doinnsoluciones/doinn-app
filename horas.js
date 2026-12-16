@@ -19,7 +19,7 @@ async function esperados(ctx, desde, hasta) {
     sb.from("asignaciones").select("operario_id,proyecto_id,fase,fecha_inicio,fecha_fin").lte("fecha_inicio", hasta).gte("fecha_fin", desde),
     sb.from("festivos").select("fecha,ambito").gte("fecha", desde).lte("fecha", hasta),
   ]);
-  const fest = new Set((fe.data || []).filter(f => f.ambito !== "Comunidad de Madrid").map(f => f.fecha));
+  const fest = new Set((fe.data || []).map(f => f.fecha));
   // Said (jefe de taller) no hace parte de horas extra
   const gente = S.operarios.filter(o => o.activo !== false && (o.grupo === "Taller" || o.grupo === "Externos") && !/jefe de taller/i.test(o.puesto || "") && !/^said\b/i.test(o.nombre || ""));
   const dias = []; for (let d = desde; d <= hasta; d = suma(d, 1)) dias.push(d);
