@@ -39,26 +39,26 @@ export const setNeon = on => { try { localStorage.setItem("doinn_neon", on ? "on
 
 // Estado operativo: dónde está el proyecto dentro de Doinn. Se calcula solo con los datos de la app;
 // se puede forzar a mano (proyectos.estado_forzado). st = stats(p.id)
-export const ESTADOS_OP = ["Oportunidad", "Confirmado", "En oficina técnica", "En fábrica", "Listo para cargar", "Cargado", "Cerrado"];
-export const COL_OP = { "Oportunidad": "#E9BA4B", "Confirmado": "#8E9C9C", "En oficina técnica": "#2F7FD8", "En fábrica": "#E8833A", "Listo para cargar": "#7BB13C", "Cargado": "#1F3A5F", "Cerrado": "#AEB9B9", "Parado": "#5B6770", "Cancelado": "#E62643" };
+export const ESTADOS_OP = ["Pendiente", "Confirmado", "En oficina técnica", "En fábrica", "Listo para cargar", "Cargado", "Cerrado"];
+export const COL_OP = { "Pendiente": "#E9BA4B", "Confirmado": "#8E9C9C", "En oficina técnica": "#2F7FD8", "En fábrica": "#E8833A", "Listo para cargar": "#7BB13C", "Cargado": "#1F3A5F", "Cerrado": "#AEB9B9", "Parado": "#5B6770", "Cancelado": "#E62643" };
 // Relación con el estado comercial (Excel de planificación):
 //  · Cancelado → siempre «Cancelado» (manda sobre todo, también sobre el estado forzado).
-//  · Pendiente → «Oportunidad» mientras no haya trabajo. Si ya hay coordinación, despiece o fabricación,
+//  · Pendiente → «Pendiente» mientras no haya trabajo. Si ya hay coordinación, despiece o fabricación,
 //    avanza igual que un confirmado (la tarjeta lleva el aviso «Sin confirmar»).
 //  · Confirmado → avanza solo: Confirmado → En oficina técnica → En fábrica → Listo para cargar → Cargado → Cerrado.
 export function estadoAuto(p, st) {
   if (caido(p)) return "Cancelado";
   if (p.estado === "Cerrado") return "Cerrado";
   const pend = !confirmado(p);
-  if (pend && !p.coordinacion_ok && !st.n && !st.fabIni) return "Oportunidad";
+  if (pend && !p.coordinacion_ok && !st.n && !st.fabIni) return "Pendiente";
   if ((st.n && st.car === 100) || (p.fecha_carga && p.fecha_carga < hoyIso() && st.n)) return "Cargado";
   if (!pend && p.fecha_carga && p.fecha_carga < hoyIso()) return "Cargado";
   if (st.n && (st.fabHechos ?? (st.fab === 100 ? st.n : 0)) === st.n) return "Listo para cargar";
   if (st.fabIni) return "En fábrica";
   if (p.coordinacion_ok || st.n) return "En oficina técnica";
-  return pend ? "Oportunidad" : "Confirmado";
+  return pend ? "Pendiente" : "Confirmado";
 }
-export const estadoOp = (p, st) => (p.estado_forzado && !caido(p) ? p.estado_forzado : estadoAuto(p, st));
+export const estadoOp = (p, st) => (p.estado_forzado && !caido(p) ? (p.estado_forzado === "Oportunidad" ? "Pendiente" : p.estado_forzado) : estadoAuto(p, st));
 
 // Avance de fabricación de un elemento (0–1). Fabricado = 1. Si no, cuenta las fases: hecha = 1, en curso = ½.
 // Sin fases definidas, «En curso» vale ¼. Tope 0,95 hasta que se escanea como fabricado.
