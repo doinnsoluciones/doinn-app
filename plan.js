@@ -99,16 +99,19 @@ const diaTip = d => { const x = pd(d); return `${["domingo", "lunes", "martes", 
 // Personal que cuenta como "en taller": Taller y montaje + Externos, sin jefe de taller, team leader ni expediciones
 const EN_TALLER = o => o.activo !== false && ["Taller", "Externos"].includes(o.grupo) && !/JEFE|TEAM LEADER|EXPEDIC/i.test(o.puesto || "");
 // Barra continua que ocupa varios días (mismo estilo en Proyectos y en Personal)
-function barra(i, span, cols, txt, w, extra = "", attrs = "", izq = false) {
-  const bg = cols.length > 1 ? `linear-gradient(90deg,${cols[0]} 50%,${cols[1]} 50%)` : cols[0];
+function barra(i, span, cols, txt, w, extra = "", attrs = "", izq = false, rs = []) {
+  const bg0 = cols.length > 1 ? `linear-gradient(90deg,${cols[0]} 50%,${cols[1]} 50%)` : cols[0];
+  // Rayado diagonal en los días de la barra que caen en festivo o fin de semana (una sola línea clara sobre el color del código)
+  const bg = rs.length ? rs.map(k => `repeating-linear-gradient(135deg,rgba(255,255,255,.5) 0 3px,transparent 3px 6px) ${k * w - 3}px 0/${w}px 100% no-repeat`).join(",") + "," + bg0 : bg0;
+  const chip = rs.length ? ` class="tx" style="background:${cols[0]}"` : "";
   const fg = OSCURO.has(cols[0]) && (cols.length === 1 || OSCURO.has(cols[1])) ? "#131E29" : "#fff";
   const ancho = span * w - 6, cw = cols.length > 1 ? 4.8 : 5.4;
   // Con proyecto: siempre su nombre (recortado con "…" si no cabe), nunca la abreviatura
   const t = izq ? txt.full : txt.abr;
   const cabe = izq || t.length * cw + 6 <= ancho;
   // Con hora: siempre en dos líneas (la hora se ve aunque la barra sea corta)
-  if (txt.hora) return `<div class="pc pcs" style="grid-column:${i + 2}/span ${span}"><div class="pl larga l2 ${ancho >= 44 ? "izq" : ""} ${extra}" style="background:${bg};color:${fg};--cw:${w}px" ${attrs}><span>${t}</span><small>${txt.hora}</small></div></div>`;
-  return `<div class="pc pcs" style="grid-column:${i + 2}/span ${span}"><div class="pl larga ${izq && ancho >= 44 ? "izq" : ""} ${cols.length > 1 ? "dos" : ""} ${extra}" style="background:${bg};color:${fg};--cw:${w}px" ${attrs}>${cabe ? t : ""}</div></div>`;
+  if (txt.hora) return `<div class="pc pcs" style="grid-column:${i + 2}/span ${span}"><div class="pl larga l2 ${ancho >= 44 ? "izq" : ""} ${extra}" style="background:${bg};color:${fg};--cw:${w}px" ${attrs}><span${chip}>${t}</span><small${chip}>${txt.hora}</small></div></div>`;
+  return `<div class="pc pcs" style="grid-column:${i + 2}/span ${span}"><div class="pl larga ${izq && ancho >= 44 ? "izq" : ""} ${cols.length > 1 ? "dos" : ""} ${extra}" style="background:${bg};color:${fg};--cw:${w}px" ${attrs}>${cabe ? (rs.length ? `<span${chip}>${t}</span>` : t) : ""}</div></div>`;
 }
 // Píldora de un día: 1 o 2 colores, con abreviatura si cabe
 function pildora(cols, txt, w, extra = "", attrs = "") {
@@ -296,12 +299,10 @@ export async function vPlan(ctx, modo, ini, opt = {}) {
           const tit = [lab + (x.p ? " · " + x.p.nombre : "") + (hora ? " · inicio " + hora : ""), x.src, x.nota, x.quien || x.cuando ? `${x.quien || "—"} · ${cuando(x.cuando)}` : ""].filter(Boolean).join("\n");
           // Sin proyecto vinculado, el montaje/desmontaje muestra el texto del Excel en lugar de "M"/"DS"
           const conNota = !conProy && (["MO", "DM"].includes(x.cod) || viajeLargo) && x.nota;
-          return barra(i, span, [col], { abr: ab, full: esc(conProy ? x.p.nombre : conNota ? x.nota : ab), hora: conProy && ["MO", "DM"].includes(x.cod) ? (hora || "--:--") : "" }, COLW, pid && !(x.p && x.p.id === pid) ? "otro" : "", "", !!(conProy || conNota));
+          return barra(i, span, [col], { abr: ab, full: esc(conProy ? x.p.nombre : conNota ? x.nota : ab), hora: conProy && ["MO", "DM"].includes(x.cod) ? (hora || "--:--") : "" }, COLW, pid && !(x.p && x.p.id === pid) ? "otro" : "", "", !!(conProy || conNota), Array.from({ length: span }, (_, k) => k).filter(k => esFestivo(dias[i + k], D.fest)));
         }).join("");
-        // Rayado diagonal: día marcado (trabajado o ausencia) en festivo o fin de semana, encima de su color
-        const rayas = info.map((x, i) => x && esFestivo(dias[i], D.fest) ? `<div class="rayas ${(y => y && y.cod === x.cod && (y.p && y.p.id) === (x.p && x.p.id))(info[i - 1]) ? "" : "txt"}" style="grid-column:${i + 2}"></div>` : "").join("");
         const hits = marca && puedeFila(o) ? dias.map((d, i) => `<div class="hit" data-o="${o.id}" data-d="${d}" style="grid-column:${i + 2}"></div>`).join("") : "";
-        return `<div class="gr" data-row="${o.id}" data-tip="o${o.id}"><div class="gn"><b>${esc(o.nombre)}</b><span>${esc(o.subgrupo === "Montaje" ? "Montaje" : o.puesto || "")}</span></div>${fondo(dias, D.fest, fab)}${cel}${rayas}${hits}</div>`;
+        return `<div class="gr" data-row="${o.id}" data-tip="o${o.id}"><div class="gn"><b>${esc(o.nombre)}</b><span>${esc(o.subgrupo === "Montaje" ? "Montaje" : o.puesto || "")}</span></div>${fondo(dias, D.fest, fab)}${cel}${hits}</div>`;
       }).join(""));
     }).join("") || `<div class="empty">${pid ? "Nadie tiene marcado ni asignado ese proyecto en estas fechas." : "Nadie coincide con el filtro."}</div>`;
   }
