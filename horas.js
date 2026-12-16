@@ -170,7 +170,7 @@ export async function vDireccion(ctx, mes) {
   const porProy = agrupa(delMes, r => r.proyecto_id || 0);
   const personas = new Set(delMes.map(r => r.operario_id)).size;
   $app.innerHTML = `
-  <div class="pnav"><div class="seg2"><a href="#/panel">Producción</a><a href="#/panel/reunion">Reunión</a><a class="on" href="#/panel/direccion/${mes}">Dirección</a></div><span class="code">Solo dirección · solo lectura</span></div>
+  <div class="pnav"><div class="seg2"><a href="#/panel">Producción</a><a class="on" href="#/panel/direccion/${mes}">Dirección</a><a href="#/panel/reunion">Reunión</a></div><span class="code">Solo dirección · solo lectura</span></div>
   <div class="kgrid">
     <div class="card k kt"><b>${nf(tMes)} h</b><span>Horas extra · ${esc(nomMes)}</span></div>
     <div class="card k kt"><b>${var_ === null ? "—" : (var_ > 0 ? "+" : "") + var_ + " %"}</b><span>vs. mes anterior (${nf(tAnt)} h)</span></div>
@@ -196,6 +196,7 @@ export async function vDireccion(ctx, mes) {
   </div>`;
   // Costes de mantenimiento (mismo año que el mes elegido)
   { const dm = document.createElement("div"); $app.appendChild(dm); import("./mantenimiento.js" + new URL(import.meta.url).search).then(m => m.bloqueDireccion(ctx, dm, mes)).catch(() => { }); }
+  { const ds = document.createElement("div"); $app.appendChild(ds); import("./reunion-seguimiento.js" + new URL(import.meta.url).search).then(m => m.bloqueSeguimiento(ctx, ds)).catch(() => { }); }
   $app.querySelectorAll("[data-per]").forEach(tr => tr.onclick = () => { const d = $app.querySelector(`[data-det="${tr.dataset.per}"]`); d.hidden = !d.hidden; });
   $app.querySelector("#dcsv").onclick = () => {
     const filas = [["Fecha", "Persona", "Grupo", "Horas", "Proyecto"]].concat(delMes.sort((a, b) => a.fecha.localeCompare(b.fecha)).map(r => [r.fecha, (O.get(r.operario_id) || {}).nombre || "", (O.get(r.operario_id) || {}).grupo || "", String(r.horas).replace(".", ","), r.proyecto_id && P.get(r.proyecto_id) ? P.get(r.proyecto_id).nombre : "Fábrica"]));
