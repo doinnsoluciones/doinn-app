@@ -1948,3 +1948,6 @@ body.tv .gd.fes{color:#F2C200;background:#3a3417}body.tv .gr>.bg.fes{background:
 .gantt.z3 .pl{--ch:5px}
 /* Texto de una casilla rayada: rectángulo liso con el color del código */
 .pl .tx{padding:1px 4px;position:relative;z-index:1}
+/* Columnas de festivo (vista de celdas): tono ámbar propio, distinto del gris de los fines de semana */
+.gantt.celdas .gr>.bg.fes{background:color-mix(in srgb,#F2C200 32%,var(--card))}
+[data-theme=dark] .gantt.celdas .gr>.bg.fes,body.tv .gantt.celdas .gr>.bg.fes{background:#3a3417}
