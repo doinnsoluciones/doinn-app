@@ -438,7 +438,7 @@ function activaMarcado(ctx, D, codigos, fin) {
     m.querySelector("#mmq").onclick = async () => {
       const t = objetivo(); const porOp = {}; t.forEach(f => (porOp[f.o] = porOp[f.o] || []).push(f.d));
       let error; for (const [o, d] of Object.entries(porOp)) { const r = await sb.from("jornadas").delete().eq("operario_id", +o).in("fecha", d); if (r.error) error = r.error; }
-      if (!error) await limpiaPriv(t);
+      if (!error) { await limpiaPriv(t); const e2 = await recortaAus(t); if (e2) error = e2; }
       // Días que siguen pintados porque vienen de una asignación (Equipo) o del montaje de su propio proyecto (Fronts):
       // se tapan con «Libre», que se ve como casilla vacía. Las ausencias no se tocan.
       const fuera = new Set(t.map(f => f.o + "|" + f.d));
@@ -446,7 +446,25 @@ function activaMarcado(ctx, D, codigos, fin) {
       const tapar = error ? [] : t.filter(f => { const o = S.operarios.find(x => x.id === f.o), x = o && motor(o, f.d); return x && /^(Asignación|Montaje de su proyecto)/.test(x.src || ""); });
       if (tapar.length) { const r = await sb.from("jornadas").upsert(tapar.map(f => ({ operario_id: f.o, fecha: f.d, codigo: "LB", proyecto_id: null, autor, actualizado: new Date().toISOString() }))); if (r.error) error = r.error; }
       const aus = t.some(f => D.aus.some(a => a.operario_id === f.o && enR(f.d, a.desde, a.hasta)));
-      cierra(); toast(error ? (/row-level|policy/i.test(error.message) ? "No tienes permiso para quitar alguno de esos días." : "No se pudo quitar: " + error.message) : "Marca quitada" + (aus ? " (las ausencias se quitan en Equipo)" : "")); fin();
+      cierra(); toast(error ? (/row-level|policy/i.test(error.message) ? "No tienes permiso para quitar alguno de esos días." : "No se pudo quitar: " + error.message) : "Marca quitada"); fin();
+    };
+    // Quita también esos días de las ausencias registradas en Equipo (vacaciones, baja…): recorta, parte o borra el periodo
+    const recortaAus = async t => {
+      let err;
+      for (const a of D.aus) {
+        const set = new Set(t.filter(f => f.o === a.operario_id && enR(f.d, a.desde, a.hasta)).map(f => f.d));
+        if (!set.size) continue;
+        const segs = []; let cur = null;
+        for (let d = a.desde; d <= a.hasta; d = suma(d, 1)) { if (set.has(d)) { cur = null; continue; } if (!cur) { cur = { desde: d, hasta: d }; segs.push(cur); } else cur.hasta = d; }
+        let r;
+        if (!segs.length) r = await sb.from("ausencias").delete().eq("id", a.id);
+        else {
+          r = await sb.from("ausencias").update({ desde: segs[0].desde, hasta: segs[0].hasta }).eq("id", a.id);
+          if (!r.error && segs.length > 1) r = await sb.from("ausencias").insert(segs.slice(1).map(s => ({ tipo: a.tipo, persona: a.persona, operario_id: a.operario_id, visibilidad: a.visibilidad, registrado_por: autor, desde: s.desde, hasta: s.hasta })));
+        }
+        if (r.error) err = r.error;
+      }
+      return err;
     };
     // Borra el motivo privado de esos días (al cambiar o quitar la marca). Si no hay o no hay permiso, no pasa nada.
     const limpiaPriv = async t => { const porOp = {}; t.forEach(f => (porOp[f.o] = porOp[f.o] || []).push(f.d)); for (const [o, d] of Object.entries(porOp)) { try { await sb.from("jornadas_privadas").delete().eq("operario_id", +o).in("fecha", d); } catch { } } };
