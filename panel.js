@@ -1,11 +1,12 @@
 // Panel de indicadores
 const V = new URL(import.meta.url).search;
 const { ordenProyectos, semaforo } = await import("./estados.js" + V);
-const { puedeReunion } = await import("./reunion-lib.js" + V);
+const { pnav } = await import("./reunion-lib.js" + V);
 export function vPanel(ctx, h) {
   const { $app, S, esc, stats, salud, fd, dias } = ctx;
   // Reunión diaria de fábrica: #/panel/reunion[/AAAA-MM-DD]
   if (h === "reunion") return import("./reunion.js" + V).then(m => m.vReunion(ctx));
+  if (h === "acuerdos") return import("./acuerdos.js" + V).then(m => m.vAcuerdos(ctx));
   const act = S.proyectos.filter(p => p.estado !== "Cerrado" && !p.archivado && ((p.estado_com || "Confirmado") === "Confirmado" || (p.estado_com === "Pendiente" && p.fecha_carga))).sort(ordenProyectos);
   const ids = new Set(act.map(p => p.id));
   const els = S.elementos.filter(e => ids.has(e.proyecto_id));
@@ -23,7 +24,7 @@ export function vPanel(ctx, h) {
   // Pestaña Dirección: solo SuperAdmin real (no aparece en «Ver como…»)
   const dir = !!(S.perfilReal && S.perfilReal.rol === "superadmin" && !S.verComo);
   $app.innerHTML = `
-  ${dir || puedeReunion(S) ? `<div class="pnav"><div class="seg2"><a class="on" href="#/panel">Producción</a>${dir ? `<a href="#/panel/direccion">Dirección</a>` : ""}${puedeReunion(S) ? `<a href="#/panel/reunion">Reunión</a>` : ""}</div></div>` : ""}
+  ${pnav(S, "panel")}
   <div class="kgrid">
     ${tile("", act.length, "Proyectos activos")}
     ${tile("taller", els.filter(grupos.taller.e).length, "Elementos en taller")}
