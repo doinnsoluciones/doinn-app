@@ -86,13 +86,13 @@ function cabecera(dias, fest, etiqueta = "") {
   const meses = []; dias.forEach((d, i) => { const m = pd(d).toLocaleDateString("es-ES", { month: "long", year: "numeric" }).toUpperCase(); if (!meses.length || meses[meses.length - 1].m !== m) meses.push({ m, i, n: 1, c: pd(d).toLocaleDateString("es-ES", { month: "short" }).replace(".", "").slice(0, 3).toUpperCase() }); else meses[meses.length - 1].n++; });
   const hoy = iso(new Date());
   return `<div class="gh gm"><div class="gn"></div>${meses.map(x => `<div class="gmes${x.n === 1 ? " c1" : ""}" style="grid-column:span ${x.n}" title="${x.m}"><div><span>${x.n === 1 ? x.c : x.m}</span></div></div>`).join("")}</div>
-  <div class="gh gdias"><div class="gn glab">${etiqueta}</div>${dias.map(d => { const w = pd(d).getDay(); const fe = fest.find(f => f.fecha === d); return `<div class="gd ${fe ? "we fes" : w === 0 || w === 6 ? "we" : ""} ${d === hoy ? "hoy" : ""}" title="${fe ? esc0(fe.nombre) : ""}"><b>${"DLMXJVS"[w]}-${pd(d).getDate()}</b></div>`; }).join("")}</div>`;
+  <div class="gh gdias"><div class="gn glab">${etiqueta}</div>${dias.map(d => { const w = pd(d).getDay(); const fe = fest.find(f => f.fecha === d); return `<div class="gd ${fe ? "we fes" : w === 0 || w === 6 ? "we" : ""} ${d === hoy ? "hoy" : ""} ${d.endsWith("-01") ? "mes" : ""}" title="${fe ? esc0(fe.nombre) : ""}"><b>${"DLMXJVS"[w]}-${pd(d).getDate()}</b></div>`; }).join("")}</div>`;
 }
 const esc0 = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 // Fondo de cada fila: cuadrícula de días, findes/festivos en gris y el día de hoy resaltado
 function fondo(dias, fest, fab) {
   const hoy = iso(new Date());
-  return dias.map((d, i) => `<div class="bg ${esFestivo(d, fest) ? "we" : ""} ${fest.some(f => f.fecha === d) ? "fes" : ""} ${d === hoy ? "hoy" : ""} ${fab && fab[i] ? "fab" : ""}" style="grid-column:${i + 2}"></div>`).join("");
+  return dias.map((d, i) => `<div class="bg ${esFestivo(d, fest) ? "we" : ""} ${fest.some(f => f.fecha === d) ? "fes" : ""} ${d.endsWith("-01") ? "mes" : ""} ${d === hoy ? "hoy" : ""} ${fab && fab[i] ? "fab" : ""}" style="grid-column:${i + 2}"></div>`).join("");
 }
 // Día largo para el bocadillo: "lunes 30/11"
 const diaTip = d => { const x = pd(d); return `${["domingo", "lunes", "martes", "miércoles", "jueves", "viernes", "sábado"][x.getDay()]} ${x.getDate()}/${x.getMonth() + 1}`; };
