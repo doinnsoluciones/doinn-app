@@ -69,7 +69,7 @@ async function cargaPlan(sb) {
       jor.forEach(x => { const c = x.codigo === "ND" && M.get(x.operario_id + "|" + x.fecha); if (c) { x.codigo = c; x.privada = true; } });
     }
   } catch { }
-  return { asig: a.data, aus: au.data, fest: f.data.filter(x => x.ambito !== "Comunidad de Madrid"), jor };
+  return { asig: a.data, aus: au.data, fest: f.data, jor };
 }
 
 function fasesProyecto(p) {
@@ -547,7 +547,7 @@ async function vStats(ctx, anio) {
   const hoy = iso(new Date());
   const dias = []; for (let d = new Date(y, 0, 1); d.getFullYear() === y; d.setDate(d.getDate() + 1)) dias.push(iso(d));
   const COLS = [...COD_PROD, ...COD_OTROS].map(k => [k, COD[k][0], COD[k][1]]);
-  const cuenta = o => { const c = {}; COLS.forEach(([k]) => c[k] = 0); dias.forEach(d => { const x = dia(o, d); if (x && c[x.cod] != null) c[x.cod]++; }); return c; };
+  const cuenta = o => { const c = {}; COLS.forEach(([k]) => c[k] = 0); dias.forEach(d => { const x = dia(o, d); if (x && c[x.cod] != null && !(x.cod === "VA" && esFestivo(d, D.fest))) c[x.cod]++; }); return c; };
   const activos = S.operarios.filter(o => o.activo !== false);
   const grupos = GRUPOS_PER.map(([g, fn]) => ({ g, filas: activos.filter(fn).sort(ORDEN_PER).map(o => ({ o, c: cuenta(o) })) })).filter(x => x.filas.length);
   const suma0 = fs => { const t = {}; COLS.forEach(([k]) => t[k] = fs.reduce((s, f) => s + f.c[k], 0)); return t; };
@@ -558,7 +558,7 @@ async function vStats(ctx, anio) {
   const pinta = () => {
     $app.innerHTML = `<div class="pnav"><div class="seg2"><a href="#/plan/proyectos">Proyectos</a><a href="#/plan/personal">Recursos</a><a class="on">Estadísticas</a></div>
     <div class="row"><button class="btn sm ghost" id="bcsv">Descargar CSV</button></div></div>
-  <p class="hint">Días por persona en ${y}${y === new Date().getFullYear() ? ` (incluye lo planificado después de hoy, ${hoy.split("-").reverse().join("/")})` : ""}. Cuenta asignaciones, ausencias y lo marcado en Personal.</p>
+  <p class="hint">Días por persona en ${y}${y === new Date().getFullYear() ? ` (incluye lo planificado después de hoy, ${hoy.split("-").reverse().join("/")})` : ""}. Cuenta asignaciones, ausencias y lo marcado en Personal. Las vacaciones marcadas en fin de semana o festivo no se cuentan.</p>
   <div class="gwrap swrap" id="swrap"><table class="stats"><thead><tr><th class="sth-g"></th><th colspan="${COD_PROD.length}" class="sth-g">Producción</th><th colspan="${COD_OTROS.length}" class="sth-g sep">Ausencias y formación</th></tr>
   <tr><th>Persona</th>${COLS.map(([k, l, c], i) => `<th class="${i === COD_PROD.length ? "sep" : ""}"><i class="sw2" style="background:${c}"></i>${l}</th>`).join("")}</tr></thead>
   <tbody>${grupos.map(({ g, filas }) => { const cerr = S.statCerr[g], st = suma0(filas); return `<tr class="sgr" data-sg="${g}"><td>${cerr ? "▸" : "▾"} ${g} <small class="code">${filas.length}</small></td>${celdas(st)}</tr>` + (cerr ? "" : filas.map(f => `<tr><td class="spn">${esc(f.o.nombre)}</td>${celdas(f.c)}</tr>`).join("")); }).join("") || `<tr><td colspan="${COLS.length + 1}" class="code">Sin datos en ${y}.</td></tr>`}</tbody>
