@@ -1957,3 +1957,6 @@ body.tv .gantt .gd.mes,body.tv .gantt .gr>.bg.mes,[data-theme=dark] .gantt .gd.m
 /* Cambio de mes (borde): misma línea, mismo ancho y misma posición en cabecera y columnas */
 .gantt .gd.mes,.gantt .gr>.bg.mes{box-shadow:none!important;border-left:3px solid #6B7878!important}
 body.tv .gantt .gd.mes,body.tv .gantt .gr>.bg.mes,[data-theme=dark] .gantt .gd.mes,[data-theme=dark] .gantt .gr>.bg.mes{border-left-color:#AEB9B9!important}
+/* Leyenda: cuadros como las casillas reales (arriba-izquierda y abajo-derecha en vértice; arriba-derecha y abajo-izquierda achaflanadas). Los de calendario son columnas y quedan rectos */
+.ley i{border-radius:0!important;clip-path:polygon(0 0,calc(100% - 4px) 0,100% 4px,100% 100%,4px 100%,0 calc(100% - 4px))}
+.ley i[style*="border"]{clip-path:none}
