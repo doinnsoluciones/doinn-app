@@ -414,10 +414,11 @@ function activaMarcado(ctx, D, codigos, fin) {
     const nom = ops.length === 1 ? ((S.operarios.find(o => o.id === ops[0]) || {}).nombre || "") : `${ops.length} personas`;
     const fdc = s => s.split("-").reverse().slice(0, 2).join("/");
     const proys = S.proyectos.filter(p => p.estado !== "Cerrado" && !p.archivado && !caido(p)).sort(ordenProyectos);
+    const lblP = p => `${p.codigo} · ${p.nombre}`;
     const m = document.createElement("div"); m.className = "mmenu";
     m.innerHTML = `<div class="mm-h"><b>${esc(nom)}</b><span>${ds.length === 1 || ds[0] === ds[ds.length - 1] ? fdc(ds[0]) : `${fdc(ds[0])} → ${fdc(ds[ds.length - 1])}`}</span></div>
       ${ops.length === 1 ? `<div class="mm-r"><label>Hasta <input type="date" id="mmh" value="${ds[ds.length - 1]}" min="${ds[0]}"></label></div>` : ""}
-      ${cods.some(c => CON_PROY.includes(c)) ? `<div class="mm-r"><select id="mmp"><option value="">Proyecto (opcional)</option>${proys.map(p => `<option value="${p.id}" ${String(p.id) === String(S.ultProy || "") ? "selected" : ""}>${esc(p.codigo)} · ${esc(corto(p.nombre, 28))}</option>`).join("")}</select></div>` : ""}
+      ${cods.some(c => CON_PROY.includes(c)) ? `<div class="mm-r"><input id="mmp" list="mmpl" autocomplete="off" placeholder="Proyecto (opcional): escribe para buscar" value="${esc((() => { const u = proys.find(p => String(p.id) === String(S.ultProy || "")); return u ? lblP(u) : ""; })())}"><datalist id="mmpl">${proys.map(p => `<option value="${esc(lblP(p))}"></option>`).join("")}</datalist></div>` : ""}
       <div class="mm-g">${cods.map(c => `<button data-c="${c}" style="--c:${COD[c][1]}" >${COD[c][0]}</button>`).join("")}</div>
       <div class="mm-f"><button class="link" id="mmq">Quitar marca</button><button class="link" id="mmx">Cancelar</button></div>`;
     document.body.appendChild(m);
@@ -481,8 +482,11 @@ function activaMarcado(ctx, D, codigos, fin) {
       m.querySelector("#mmx2").onclick = () => ok(null);
     });
     m.querySelectorAll("[data-c]").forEach(b => b.onclick = async () => {
-      const c = b.dataset.c, sp = m.querySelector("#mmp"), pid = sp && sp.value && CON_PROY.includes(c) ? +sp.value : null;
-      if (sp) S.ultProy = sp.value;
+      const c = b.dataset.c, sp = m.querySelector("#mmp");
+      const pe = sp && sp.value.trim() ? proys.find(p => lblP(p) === sp.value.trim()) || proys.find(p => (p.codigo || "").toLowerCase() === sp.value.trim().toLowerCase()) : null;
+      if (sp && sp.value.trim() && !pe && CON_PROY.includes(c)) return toast("Elige un proyecto de la lista o deja el campo vacío.");
+      const pid = pe && CON_PROY.includes(c) ? pe.id : null;
+      if (sp) S.ultProy = pe ? pe.id : "";
       const t = objetivo();
       let priv = false;
       if (AUS_PRIV.includes(c)) { const v = await preguntaVis(c); if (!v) return cierra(); priv = v === "resp"; }
