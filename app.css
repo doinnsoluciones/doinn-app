@@ -1173,6 +1173,8 @@ body.tv .gr>.bg.fab{background:#22361c}
 .gantt.celdas .gr>.pc .pl.l2{flex-direction:column;justify-content:center}
 .gantt.celdas .gr>.pc .pl.l2.izq{align-items:flex-start}
 .gantt.celdas .gr>.pc .pl.otro{opacity:.3}
+.gantt.celdas .gr>.pc .pl.multi{flex-direction:column;align-items:stretch;justify-content:stretch;padding:0;overflow:hidden}
+.gantt.celdas .gr>.pc .pl.multi>div{flex:1 1 0;width:100%}
 /* Historial de producción */
 .hv-fil{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end}
 .hv-fil label{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--muted2)}
