@@ -168,7 +168,7 @@ a.card.kt,.card.k.kt{display:flex;flex-direction:column;gap:2px;margin:0}
 .lrow{display:flex;justify-content:space-between;gap:10px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
 .lrow .r{text-align:right}
 .rn-cart{margin-top:12px;border-top:1px dashed var(--line);padding-top:8px}.rn-cart summary{cursor:pointer;padding:4px 0}
-.cart-act{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:6px}.cart-act input{height:32px;border:1px solid var(--line);border-radius:8px;padding:0 8px;font:inherit;font-size:13px;background:var(--card)}
+.cart-act[hidden]{display:none}.cart-act{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:6px}.cart-act input{height:32px;border:1px solid var(--line);border-radius:8px;padding:0 8px;font:inherit;font-size:13px;background:var(--card)}
 
 /* identidad Doinn (brandbook): azul casi negro P7547 #131E29 · verde P375 #93D500 · grises P432 #3B4955 / P443 #8E9C9C · rojo P192 #E62643 · naranja P1575 #D37B3E · amarillo P136 #E9BA4B · azul P319 #1DCAD3 · tipografía Core Sans (titulares) y Myriad Pro (web); en Roubo se usa Source Sans 3 (gratuita, equivalente a Myriad) cargada desde Google Fonts para que se vea igual en PC, tablet y móvil */
 h2,.pj-name,.btn{font-family:"Source Sans 3",system-ui,sans-serif}
