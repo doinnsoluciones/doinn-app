@@ -21,6 +21,8 @@ const CON_PROY = ["MO", "DM", "VI", "VV", "PV", "RE"];
 // Leyenda y marcado: producción y resto (ausencias y formación)
 const COD_PROD = ["MO", "DM", "VI", "VV", "FA", "RE"], COD_OTROS = ["FO", "VA", "BA", "MU", "ND"];
 // Tareas que se pueden añadir como segunda (o tercera) tarea del día
+// Nombre corto de cada tarea para las franjas de un solo día (varias tareas el mismo día)
+const CORTO = { FA: "Fáb.", MU: "Mutua", VI: "Ida", VV: "Vuelta", MO: "Mont.", DM: "Desm.", RE: "Reun.", FO: "Form." };
 const COD_EXTRA = ["MO", "DM", "VI", "VV", "FA", "RE", "FO", "MU"];
 // Códigos retirados: la previsión se ve como montaje; licencia y libre no se muestran
 const normCod = c => c === "PV" ? "MO" : c === "LB" || c === "LIC" ? null : c;
@@ -106,8 +108,8 @@ const EN_TALLER = o => o.activo !== false && ["Taller", "Externos"].includes(o.g
 function barra(i, span, cols, txt, w, extra = "", attrs = "", izq = false, rs = []) {
   // Varias tareas el mismo día: una franja por tarea, cada una con su color y su propio texto
   if (txt.multi) {
-    const ancho = span * w - 10;
-    const seg = txt.multi.map(m => { const t = m.full.length * 4.9 <= ancho ? m.full : m.abr.length * 4.9 <= ancho ? m.abr : ""; return `<div style="background:${m.col};color:${OSCURO.has(m.col) ? "#131E29" : "#fff"}">${esc0(t)}</div>`; }).join("");
+    const ancho = span * w - 6;
+    const seg = txt.multi.map(m => { const t = m.full.length * 4.6 <= ancho ? m.full : m.abr; return `<div style="background:${m.col};color:${OSCURO.has(m.col) ? "#131E29" : "#fff"}">${esc0(t)}</div>`; }).join("");
     return `<div class="pc pcs" style="grid-column:${i + 2}/span ${span}"><div class="pl larga multi n${txt.multi.length} ${extra}" ${attrs}>${seg}</div></div>`;
   }
   // Varias tareas el mismo día (cols.vert): franjas horizontales, una por tarea, en todos los días de la barra
@@ -324,7 +326,7 @@ export async function vPlan(ctx, modo, ini, opt = {}) {
           // Varias tareas: una franja de color por tarea y las abreviaturas juntas (F+MUT)
           const cs = [col], abx = ab;
           // Varias tareas: cada franja con su texto (proyecto si lo tiene; si no, el nombre de la tarea)
-          const multi = x.extra.length ? [x, ...x.extra].map(y => { const [lab, c2, a2] = COD[y.cod] || ["?", "#ccc", "?"]; return { col: c2, full: y.p ? y.p.nombre : lab, abr: y.p ? (y.p.codigo || a2 || lab) : (a2 || lab) }; }) : null;
+          const multi = x.extra.length ? [x, ...x.extra].map(y => { const [lab, c2, a2] = COD[y.cod] || ["?", "#ccc", "?"]; return { col: c2, full: y.p ? y.p.nombre : lab, abr: CORTO[y.cod] || a2 || lab }; }) : null;
           return barra(i, span, cs, { multi, abr: abx, full: esc(conProy ? x.p.nombre : conNota ? x.nota : abx), hora: conProy && ["MO", "DM"].includes(x.cod) ? (hora || "--:--") : "" }, COLW, pid && !(x.p && x.p.id === pid) ? "otro" : "", "", !!(conProy || conNota), Array.from({ length: span }, (_, k) => k).filter(k => esFestivo(dias[i + k], D.fest)));
         }).join("");
         const hits = marca && puedeFila(o) ? dias.map((d, i) => `<div class="hit" data-o="${o.id}" data-d="${d}" style="grid-column:${i + 2}"></div>`).join("") : "";
