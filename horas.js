@@ -101,7 +101,7 @@ export async function vHoras(ctx, dia) {
   const H = new Map(he.data.map(r => [r.operario_id, +r.horas]));
   const ult = prev.data && prev.data.length ? prev.data[0].fecha : null;
   const deUlt = ult ? prev.data.filter(r => r.fecha === ult) : [];
-  const filas = (E.get(dia) || []).map(f => ({ ...f, dond: f.aus ? f.aus : f.pid && P.get(f.pid) ? `${f.fase ? f.fase + " · " : ""}${P.get(f.pid).nombre}` : "Fábrica" }))
+  const filas = (E.get(dia) || []).map(f => ({ ...f, dond: f.aus ? f.aus : f.pid && P.get(f.pid) ? `${f.fase ? f.fase + " · " : ""}${P.get(f.pid).nombre}` : f.o.grupo === "OT" ? "Oficina técnica" : "Fábrica" }))
     .sort((a, b) => (a.espera === b.espera ? 0 : a.espera ? -1 : 1) || (a.o.grupo === b.o.grupo ? 0 : a.o.grupo === "Taller" ? -1 : 1) || a.o.nombre.localeCompare(b.o.nombre, "es"));
   // guardado = lo validado en la base de datos (también 0 h) · borr = lo que se está tocando con − / + antes de validar
   const guardado = new Map(H), borr = new Map();
@@ -112,10 +112,10 @@ export async function vHoras(ctx, dia) {
   const autor = (S.perfilReal && S.perfilReal.nombre) || (S.perfil && S.perfil.nombre) || S.user.email.split("@")[0];
   const fila = f => { const id = f.o.id, v = valor(id), ok = okFila(id), cambiando = borr.has(id);
     if (!f.espera && v === null) return `<div class="crow hx-f" data-fila="${id}" style="opacity:.55">
-      <div style="flex:1;min-width:0"><b>${esc(f.o.nombre)}</b><div class="code">${f.o.grupo === "Externos" ? "Externo · " : f.o.grupo === "OT" ? "Oficina técnica · " : ""}${esc(f.dond)}</div></div>
+      <div style="flex:1;min-width:0"><b>${esc(f.o.nombre)}</b><div class="code">${f.o.grupo === "Externos" ? "Externo · " : ""}${esc(f.dond)}</div></div>
       <span class="code">${f.aus ? "No cuenta" : "Libre"}</span><button class="btn ghost sm" data-add="${id}">Añadir</button></div>`;
     return `<div class="crow hx-f${ok ? " hx-ok" : ""}" data-fila="${id}">
-      <div style="flex:1;min-width:0"><b>${esc(f.o.nombre)}</b><div class="code">${f.o.grupo === "Externos" ? "Externo · " : f.o.grupo === "OT" ? "Oficina técnica · " : ""}${esc(f.dond)}${ok ? ` · <span class="hx-st">validado</span>` : f.espera ? ` · <span class="hx-pe">${cambiando ? "sin validar" : "pendiente"}</span>` : ""}</div></div>
+      <div style="flex:1;min-width:0"><b>${esc(f.o.nombre)}</b><div class="code">${f.o.grupo === "Externos" ? "Externo · " : ""}${esc(f.dond)}${ok ? ` · <span class="hx-st">validado</span>` : f.espera ? ` · <span class="hx-pe">${cambiando ? "sin validar" : "pendiente"}</span>` : ""}</div></div>
       <button class="btn ghost hx-b" data-m="${id}" aria-label="Quitar media hora">−</button>
       <b class="hx-v">${v === null ? "—" : nf(v)}</b>
       <button class="btn lime hx-b" data-p="${id}" aria-label="Sumar media hora">+</button>
@@ -141,7 +141,7 @@ export async function vHoras(ctx, dia) {
       <div class="hx-pills">${pildoraFecha("hdia", "Ir a fecha", dia)}${dia === hoy ? "" : `<a class="chip" href="#/plan/horas">Hoy</a>`}<a class="chip hx-pill-v" href="#/plan/horas/resumen">${IC.tot}Totales y descarga</a></div>
       <div class="ayuda" style="margin:10px 0 0">${IC.reloj} <b>Solo se apuntan las horas extra</b> (lo que se trabaja por encima de la jornada normal), no la jornada completa. Ajusta con − / + y pulsa <b>✓</b> para validar a cada persona, también si ha hecho 0 h. <b>En verde, validadas</b>; sin fondo, pendientes.</div>
       <div class="row" style="gap:8px;margin:10px 0">
-        <button class="btn ghost" id="hresto" style="flex:1">Validar a 0 h los pendientes de fábrica</button>
+        <button class="btn ghost" id="hresto" style="flex:1">Validar a 0 h los pendientes que no están en montaje</button>
       </div>
       <div class="card" style="padding:0">
         ${filas.map(fila).join("") || `<div class="empty">No hay personas de taller ni externos activas.</div>`}
@@ -159,7 +159,7 @@ export async function vHoras(ctx, dia) {
     $app.querySelectorAll("[data-val]").forEach(b => b.onclick = async () => { b.disabled = true; if (await guarda([+b.dataset.val])) pinta(); else b.disabled = false; });
     $app.querySelector("#hresto").onclick = async ev => {
       const ids = filas.filter(f => f.espera && !okFila(f.o.id) && !borr.has(f.o.id) && !f.pid).map(f => f.o.id);
-      if (!ids.length) return toast("No quedan pendientes de fábrica");
+      if (!ids.length) return toast("No quedan pendientes fuera de montaje");
       ev.currentTarget.disabled = true; if (await guarda(ids)) { toast(`${ids.length} validados a 0 h. Los que están en montaje siguen pendientes.`); pinta(); }
     };
   };
