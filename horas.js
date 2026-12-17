@@ -170,7 +170,7 @@ export async function vDireccion(ctx, mes) {
   const porProy = agrupa(delMes, r => r.proyecto_id || 0);
   const personas = new Set(delMes.map(r => r.operario_id)).size;
   $app.innerHTML = `
-  <div class="pnav"><div class="seg2"><a href="#/panel">Producción</a><a class="on" href="#/panel/direccion/${mes}">Dirección</a><a href="#/panel/reunion">Reunión</a><a href="#/panel/acuerdos">Acuerdos</a></div><span class="code">Solo dirección · solo lectura</span></div>
+  <div class="pnav"><div class="seg2"><a href="#/panel">Producción</a><a class="on" href="#/panel/direccion/${mes}">Dirección</a><a href="#/panel/reunion">Pulso de fábrica</a><a href="#/panel/acuerdos">Acuerdos</a></div><span class="code">Solo dirección · solo lectura</span></div>
   <div class="kgrid">
     <div class="card k kt"><b>${nf(tMes)} h</b><span>Horas extra · ${esc(nomMes)}</span></div>
     <div class="card k kt"><b>${var_ === null ? "—" : (var_ > 0 ? "+" : "") + var_ + " %"}</b><span>vs. mes anterior (${nf(tAnt)} h)</span></div>
