@@ -1,4 +1,4 @@
-// Reunión diaria de fábrica (15 min, de oficina técnica a la carga del camión; sin montaje ni horas).
+// Pulso de fábrica, antes «reunión diaria» (15 min, de oficina técnica a la carga del camión; sin montaje ni horas).
 // Orden del día: asistencia · fijos en fábrica frente a montaje · ayer · hoy y próximos 7 días (con incidencias) · acuerdos.
 // Los KPIs salen solos de lo que ya se escanea y se planifica; la reunión solo añade asistencia, acuerdos y notas.
 // Requiere ejecutar sql/040_reunion.sql una vez. Sin esas tablas la pantalla funciona en solo lectura.
@@ -7,11 +7,11 @@ const { ordenProyectos, semaforo, enMarcha } = await import("./estados.js" + V);
 const L = await import("./reunion-lib.js" + V);
 
 const MIN = 15; // duración objetivo
-const ESTADOS = [["presente", "Presente"], ["tarde", "Tarde"], ["ausente", "Ausente"], ["justificado", "Justificado"]];
+const ESTADOS = [["presente", "Presente"], ["tarde", "Tarde"], ["ausente", "Ausente"]];
 const FALLBACK = ["Alfonso Segura", "Juan Pedro Belmonte", "Oscar Lobato", "Rafa Villar", "Rubén Escrich", "Said Harbi"];
 // Estilos propios de la pestaña (se inyectan una vez)
 const CSS = `.rn{--c-v:#93D500;--c-a:#F2C200;--c-o:#F58A2E;--c-r:#C8102E;--c-g:#8E9C9C;--c-n:var(--ink)}
-.rn .as-presente{--c:var(--c-v);--on:#fff}.rn .as-tarde{--c:var(--c-o);--on:#fff}.rn .as-ausente{--c:var(--c-r);--on:#fff}.rn .as-justificado{--c:var(--c-g);--on:#fff}
+.rn .as-presente{--c:var(--c-v);--on:#fff}.rn .as-tarde{--c:var(--c-o);--on:#fff}.rn .as-ausente{--c:var(--c-r);--on:#fff}
 .rn .chip.as{background:color-mix(in srgb,var(--c) 5%,transparent);border-color:color-mix(in srgb,var(--c) 22%,transparent);color:var(--muted2)}
 .rn .chip.as.on{background:var(--c);border-color:var(--c);color:var(--on);font-weight:600;text-shadow:0 1px 1px rgba(0,0,0,.28)}
 .rn .kt.tn-v{--c:var(--c-v)}.rn .kt.tn-a{--c:var(--c-a)}.rn .kt.tn-o{--c:var(--c-o)}.rn .kt.tn-r{--c:var(--c-r)}.rn .kt.tn-g{--c:var(--c-g)}.rn .kt.tn-n{--c:var(--c-n)}
@@ -42,14 +42,14 @@ export async function vReunion(ctx, fechaParam) {
   const { $app, S, sb, esc, toast, can, stats, fd, dias } = ctx;
   if (!document.getElementById("rn-css")) { const st = document.createElement("style"); st.id = "rn-css"; st.textContent = CSS; document.head.appendChild(st); }
   if (!fechaParam) fechaParam = location.hash.replace(/^#\/?/, "").split("/")[2] || "";
-  if (!L.puedeReunion(S)) { $app.innerHTML = `<div class="empty">La reunión diaria es para oficina técnica, encargado, team leader y logística.</div>`; return; }
+  if (!L.puedeReunion(S)) { $app.innerHTML = `<div class="empty">El pulso de fábrica es para oficina técnica, encargado, team leader y logística.</div>`; return; }
   const hoy = L.isoLocal();
   const fecha = /^\d{4}-\d{2}-\d{2}$/.test(fechaParam || "") ? fechaParam : hoy;
   if (fechaParam === "historial") return (await import("./reunion-historial.js" + V)).vHistorial(ctx);
   const esSuper = !!(S.perfilReal && S.perfilReal.rol === "superadmin" && !S.verComo);
   const edita = fecha === hoy || esSuper;
   const autor = (S.perfilReal && S.perfilReal.nombre) || (S.perfil && S.perfil.nombre) || S.user.email.split("@")[0];
-  $app.innerHTML = `<div class="loading">Preparando la reunión…</div>`;
+  $app.innerHTML = `<div class="loading">Preparando el pulso de fábrica…</div>`;
   if (window.__rnRef) { clearInterval(window.__rnRef); window.__rnRef = null; }
   try { if (ctx.recargar) await ctx.recargar(); } catch { } // el PC de la sala está siempre abierto: datos frescos al entrar
   window.__rnRef = setInterval(() => { // cada 5 min, sin molestar si se está escribiendo
@@ -178,13 +178,13 @@ export async function vReunion(ctx, fechaParam) {
   };
   const bloqueNotas = () => `<div class="card"><h2>Notas del día</h2><textarea id="rn_n" rows="2" placeholder="Algo que no sea una acción (contexto, decisiones…)" ${edita && !sinTablas ? "" : "disabled"}>${esc(E.dia.notas || "")}</textarea></div>`;
   const bloqueTendencia = () => {
-    if (!E.kpi.length) return `<div class="card"><h2>Últimos días</h2><p class="hint">Aparecerá cuando se cierre la primera reunión: cada cierre guarda la foto del día.</p></div>`;
+    if (!E.kpi.length) return `<div class="card"><h2>Últimos días</h2><p class="hint">Aparecerá cuando se cierre el primer pulso: cada cierre guarda la foto del día.</p></div>`;
         return `<div class="card"><h2>Últimos días</h2><div style="overflow-x:auto"><table class="f"><tr><th>Día</th><th>Fabricados</th><th>Cargados</th><th>Cargas ok</th><th>No llegan</th><th>Fijos en montaje</th><th>Acuerdos vencidos</th></tr>
       ${E.kpi.map(k => { const d = k.datos || {}; return `<tr><td>${fd(k.fecha)}</td><td>${d.fab_ayer ?? "—"}</td><td>${d.carg_ayer ?? "—"}</td><td>${d.cargas_prev_ayer ? `${d.cargas_ok_ayer}/${d.cargas_prev_ayer}` : "—"}</td><td>${d.rojos ?? "—"}</td><td>${d.fijos_montaje ?? "—"}${d.exceso_montaje ? ` <span class="pill bad">+${d.exceso_montaje}</span>` : ""}</td><td>${d.acuerdos_vencidos ?? "—"}</td></tr>`; }).join("")}</table></div></div>`;
   };
   const cabecera = () => {
     const d = E.dia, emp = !!d.hora_inicio, cer = !!d.cerrada;
-    return `<div class="card rn-cab"><div><h1 class="h1" style="margin:0;font-size:22px">Reunión diaria<span class="cur">_</span></h1><div class="code">${esc(larga.charAt(0).toUpperCase() + larga.slice(1))} · solo fábrica, de oficina técnica a la carga del camión</div></div>
+    return `<div class="card rn-cab"><div><h1 class="h1" style="margin:0;font-size:22px">Pulso de fábrica<span class="cur">_</span></h1><div class="code">${esc(larga.charAt(0).toUpperCase() + larga.slice(1))} · 15 min · solo fábrica, de oficina técnica a la carga del camión</div></div>
       <div class="rn-ch" style="align-items:center"><label class="code">Dirige <select id="rn_mod" ${edita && !sinTablas ? "" : "disabled"}><option value="">—</option>${E.asistentes.map(a => `<option ${E.dia.modera === a.nombre ? "selected" : ""}>${esc(a.nombre)}</option>`).join("")}</select></label><button class="btn ghost sm" id="rn_act">Actualizar</button><a class="btn ghost sm" href="#/panel/reunion/historial">Historial</a>${cer ? `<span class="pill ${d.duracion_min > MIN ? "bad" : "ok"}">Cerrada · ${d.duracion_min} min</span>${esSuper ? `<button class="btn ghost sm" id="rn_dur">Corregir duración</button>` : ""}` : emp ? `<b id="rn_tm" class="rn-tm">0:00</b><button class="btn" id="rn_fin">Cerrar reunión</button>` : `<button class="btn lime" id="rn_ini" ${edita && !sinTablas ? "" : "disabled"}>Empezar</button>`}
       ${fecha !== hoy ? `<a class="btn ghost sm" href="#/panel/reunion">Ir a hoy</a>` : ""}</div></div>
       ${sinTablas ? `<div class="card avisos" style="border-color:var(--amber)">⚠ Falta crear las tablas de la reunión: ejecuta <b>sql/040_reunion.sql</b> una vez en Supabase. Mientras, se ven los KPIs pero no se puede guardar nada.</div>` : ""}
@@ -238,7 +238,7 @@ export async function vReunion(ctx, fechaParam) {
       E.acuerdos = [...E.acuerdos, data]; pinta();
     };
     const mo = $app.querySelector("#rn_mod"); if (mo) mo.onchange = async () => { await guardaDia({ modera: mo.value || null }); };
-    const du = $app.querySelector("#rn_dur"); if (du) du.onclick = async () => { const v = prompt("Duración real de la reunión, en minutos:", E.dia.duracion_min || ""); const m = Math.round(+v); if (!v || !(m > 0 && m < 600)) return; if (await guardaDia({ duracion_min: m })) pinta(); };
+    const du = $app.querySelector("#rn_dur"); if (du) du.onclick = async () => { const v = prompt("Duración real del pulso, en minutos:", E.dia.duracion_min || ""); const m = Math.round(+v); if (!v || !(m > 0 && m < 600)) return; if (await guardaDia({ duracion_min: m })) pinta(); };
     const ac = $app.querySelector("#rn_act"); if (ac) ac.onclick = () => vReunion(ctx, fechaParam);
     const n = $app.querySelector("#rn_n"); if (n) n.onblur = async () => { if (n.value !== (E.dia.notas || "")) await guardaDia({ notas: n.value }); };
     const ini = $app.querySelector("#rn_ini"); if (ini) ini.onclick = async () => { if (await guardaDia({ hora_inicio: new Date().toISOString(), cerrada: false })) pinta(); };
@@ -247,7 +247,7 @@ export async function vReunion(ctx, fechaParam) {
       const foto = L.fotoKpi({ fabAyer: nElem(fabAyer), cargAyer: nElem(cargAyer), cargasPrev: cargasPrev.length, cargasOk: cargasPrev.filter(c => c.ok).length, rojos: rojos.length, ambar7: ambar7.length, inc: incs.length, reparto: repHoy, acuerdos: E.acuerdos, hoy });
       const r = await sb.from("kpi_diario").upsert({ fecha, datos: foto, autor, actualizado: t1.toISOString() });
       if (r.error) return toast("No se pudo guardar la foto de KPIs: " + r.error.message);
-      if (await guardaDia({ hora_fin: t1.toISOString(), duracion_min: min, cerrada: true })) { toast(min > MIN ? `Reunión cerrada: ${min} min (objetivo ${MIN})` : `Reunión cerrada: ${min} min`); pinta(); }
+      if (await guardaDia({ hora_fin: t1.toISOString(), duracion_min: min, cerrada: true })) { toast(min > MIN ? `Pulso cerrado: ${min} min (objetivo ${MIN})` : `Pulso cerrado: ${min} min`); pinta(); }
     };
   };
   pinta();
