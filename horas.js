@@ -24,6 +24,16 @@ export const esDireccion = S => !!(S.perfilReal && S.perfilReal.rol === "superad
 // Desde el arranque del registro. Laborable (lun-vie, no festivo): todos menos ausentes.
 // Fin de semana o festivo: solo quien tenga jornada o asignación ese día.
 const ARRANQUE = "2026-12-01";
+// Personas cuyas horas revisa el usuario: según «horas_revisores» (SuperAdmin, todas las que tienen revisor).
+// Said (jefe de taller) no hace parte de horas extra.
+async function misPersonas(ctx) {
+  const { S, sb } = ctx;
+  if (!S.horasRevTodas) { const { data } = await sb.from("horas_revisores").select("*"); S.horasRevTodas = data || []; }
+  const yo = S.perfil && S.perfil.operario_id, sup = S.perfilReal && S.perfilReal.rol === "superadmin" && !S.verComo;
+  const reglas = S.horasRevTodas.filter(r => sup || r.revisor_id === yo);
+  return S.operarios.filter(o => o.activo !== false && !/jefe de taller/i.test(o.puesto || "") && !/^said\b/i.test(o.nombre || "")
+    && reglas.some(r => r.operario_id === o.id || (r.grupo && r.grupo === o.grupo)));
+}
 async function esperados(ctx, desde, hasta) {
   const { S, sb } = ctx;
   const [jo, as, fe] = await Promise.all([
@@ -33,7 +43,7 @@ async function esperados(ctx, desde, hasta) {
   ]);
   const fest = new Set((fe.data || []).map(f => f.fecha));
   // Said (jefe de taller) no hace parte de horas extra
-  const gente = S.operarios.filter(o => o.activo !== false && (o.grupo === "Taller" || o.grupo === "Externos") && !/jefe de taller/i.test(o.puesto || "") && !/^said\b/i.test(o.nombre || ""));
+  const gente = await misPersonas(ctx);
   const dias = []; for (let d = desde; d <= hasta; d = suma(d, 1)) dias.push(d);
   const R = new Map();
   dias.forEach(d => {
@@ -102,10 +112,10 @@ export async function vHoras(ctx, dia) {
   const autor = (S.perfilReal && S.perfilReal.nombre) || (S.perfil && S.perfil.nombre) || S.user.email.split("@")[0];
   const fila = f => { const id = f.o.id, v = valor(id), ok = okFila(id), cambiando = borr.has(id);
     if (!f.espera && v === null) return `<div class="crow hx-f" data-fila="${id}" style="opacity:.55">
-      <div style="flex:1;min-width:0"><b>${esc(f.o.nombre)}</b><div class="code">${f.o.grupo === "Externos" ? "Externo · " : ""}${esc(f.dond)}</div></div>
+      <div style="flex:1;min-width:0"><b>${esc(f.o.nombre)}</b><div class="code">${f.o.grupo === "Externos" ? "Externo · " : f.o.grupo === "OT" ? "Oficina técnica · " : ""}${esc(f.dond)}</div></div>
       <span class="code">${f.aus ? "No cuenta" : "Libre"}</span><button class="btn ghost sm" data-add="${id}">Añadir</button></div>`;
     return `<div class="crow hx-f${ok ? " hx-ok" : ""}" data-fila="${id}">
-      <div style="flex:1;min-width:0"><b>${esc(f.o.nombre)}</b><div class="code">${f.o.grupo === "Externos" ? "Externo · " : ""}${esc(f.dond)}${ok ? ` · <span class="hx-st">validado</span>` : f.espera ? ` · <span class="hx-pe">${cambiando ? "sin validar" : "pendiente"}</span>` : ""}</div></div>
+      <div style="flex:1;min-width:0"><b>${esc(f.o.nombre)}</b><div class="code">${f.o.grupo === "Externos" ? "Externo · " : f.o.grupo === "OT" ? "Oficina técnica · " : ""}${esc(f.dond)}${ok ? ` · <span class="hx-st">validado</span>` : f.espera ? ` · <span class="hx-pe">${cambiando ? "sin validar" : "pendiente"}</span>` : ""}</div></div>
       <button class="btn ghost hx-b" data-m="${id}" aria-label="Quitar media hora">−</button>
       <b class="hx-v">${v === null ? "—" : nf(v)}</b>
       <button class="btn lime hx-b" data-p="${id}" aria-label="Sumar media hora">+</button>
@@ -174,7 +184,7 @@ async function vResumen(ctx) {
     const out = []; for (let i = 0; ; i += 1000) { const { data, error } = await sb.from("horas_extra").select("operario_id,fecha,horas,proyecto_id").gte("fecha", f.desde).lte("fecha", f.hasta).order("fecha").range(i, i + 999); if (error) { toast(error.message); break; } out.push(...data); if (data.length < 1000) break; }
     D = out; tabla();
   };
-  const filtrados = () => D.filter(r => (!f.per || r.operario_id === +f.per) && (!f.proy || String(r.proyecto_id || 0) === f.proy));
+  const filtrados = () => D.filter(r => mios.has(r.operario_id) && (!f.per || r.operario_id === +f.per) && (!f.proy || String(r.proyecto_id || 0) === f.proy));
   const agrupa = (rs, k) => { const M = new Map(); rs.forEach(r => { const g = M.get(k(r)) || { h: 0, dias: 0 }; g.h += +r.horas; if (+r.horas > 0) g.dias++; M.set(k(r), g); }); return [...M.entries()].sort((a, b) => b[1].h - a[1].h); };
   const datos = () => {
     const rs = filtrados(), tot = rs.reduce((a, r) => a + +r.horas, 0);
@@ -221,7 +231,7 @@ async function vResumen(ctx) {
       <script>document.querySelectorAll("table").forEach(t=>{const r=t.rows[t.rows.length-1];if(r.cells[0].textContent==="TOTAL")r.className="tot"});setTimeout(()=>print(),300)<\/script></body></html>`);
     w.document.close();
   };
-  const gente = S.operarios.filter(o => o.grupo === "Taller" || o.grupo === "Externos").sort((a, b) => a.nombre.localeCompare(b.nombre, "es"));
+  const gente = (await misPersonas(ctx)).sort((a, b) => a.nombre.localeCompare(b.nombre, "es")), mios = new Set(gente.map(o => o.id));
   const proys = S.proyectos.filter(p => !p.archivado).sort((a, b) => (a.nombre || "").localeCompare(b.nombre || "", "es"));
   $app.innerHTML = `<div class="pnav"><div class="seg2"><a href="#/plan/proyectos">Proyectos</a><a href="#/plan/personal">Recursos</a><a class="on" href="#/plan/horas">Horas</a>${can("stats") ? `<a href="#/plan/stats">Estadísticas</a>` : ""}</div><a class="btn ghost sm" href="#/plan/horas">‹ Parte diario</a></div>
     <div class="card hr-fil">

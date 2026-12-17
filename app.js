@@ -59,7 +59,7 @@ const CAP = {
   historial: ["ot", "encargado", "team_leader"],
   pedidos: ["front", "administracion", "encargado", "team_leader"], recibir: ["logistica", "encargado", "team_leader"],
 };
-const can = k => { const p = miPerfil(); if (!p) return false; if (p === "superadmin") return true; const v = CAP[k]; return v === "*" ? p !== "lectura" : v === "-op" ? p !== "operario" : (v || []).includes(p); };
+const can = k => { const p = miPerfil(); if (!p) return false; if (p === "superadmin") return true; if (k === "horasExtra") return !!(S.horasRev && S.horasRev.length); const v = CAP[k]; return v === "*" ? p !== "lectura" : v === "-op" ? p !== "operario" : (v || []).includes(p); };
 // Compatibilidad: puede("admin") incluye al superadmin (rol técnico)
 const puede = (...roles) => !!(S.perfil && S.perfil.aprobado && (roles.includes(S.perfil.rol) || (S.perfil.rol === "superadmin" && roles.includes("admin"))));
 // Pestañas y páginas según el perfil
@@ -684,6 +684,8 @@ async function arrancar(session) {
   pintaUsuario();
   if (!perfil || !perfil.aprobado) return vPendiente();
   registraConexion();
+  // Horas extra: personas que revisa este usuario (Óscar y Said, fábrica; Rubén, Alfonso y Marco)
+  try { const { data } = await sb.from("horas_revisores").select("*").eq("revisor_id", perfil.operario_id || -1); S.horasRev = data || []; } catch { S.horasRev = []; }
   try { await cargar(); } catch (e) { $app.innerHTML = `<div class="empty">Error cargando datos: ${esc(e.message)}</div>`; return; }
   route();
 }
