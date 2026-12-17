@@ -93,3 +93,14 @@ export const pnav = (S, on, mes = "") => {
 // Quién ve la pestaña: SuperAdmin, OT, encargado, team leader y logística (perfil aprobado)
 export const ROLES_REUNION = ["ot", "encargado", "team_leader", "logistica"];
 export const puedeReunion = S => { const p = S && S.perfil; if (!p || !p.aprobado) return false; const pf = p.perfil || (p.rol === "superadmin" ? "superadmin" : null); return p.rol === "superadmin" || pf === "superadmin" || ROLES_REUNION.includes(pf); };
+
+// Personas implicadas en un acuerdo: desplegable con la plantilla (orden alfabético por nombre de pila) u «Otro (externo)» con texto libre; se pueden añadir varias
+export const nombresOrg = S => [...new Set((S.operarios || []).filter(o => o.activo !== false).map(o => (o.nombre || "").trim()).filter(Boolean))].sort((a, b) => a.localeCompare(b, "es", { sensitivity: "base" }));
+const impFila = (esc, nombres, val = "") => { const ext = !!val && !nombres.includes(val); return `<div class="imp-f" style="display:flex;gap:6px;align-items:center"><select class="imp-s" aria-label="Persona implicada"><option value="">Implicado (opcional)</option>${nombres.map(n => `<option ${n === val ? "selected" : ""}>${esc(n)}</option>`).join("")}<option value="__ext" ${ext ? "selected" : ""}>Otro (externo)…</option></select><input class="imp-x" placeholder="Nombre y empresa del externo" maxlength="80" value="${ext ? esc(val) : ""}" style="${ext ? "" : "display:none"}"></div>`; };
+export const impHTML = (esc, nombres) => `<div class="imp" style="grid-column:1/-1;display:flex;flex-wrap:wrap;gap:6px;align-items:center"><div class="imp-l" style="display:flex;flex-wrap:wrap;gap:6px">${impFila(esc, nombres)}</div><button type="button" class="link imp-a">+ Añadir otro implicado</button></div>`;
+export const impBind = (root, esc, nombres) => root.querySelectorAll(".imp").forEach(w => {
+  const bind = f => { const s = f.querySelector(".imp-s"), x = f.querySelector(".imp-x"); s.onchange = () => { x.style.display = s.value === "__ext" ? "" : "none"; if (s.value === "__ext") x.focus(); }; };
+  w.querySelectorAll(".imp-f").forEach(bind);
+  w.querySelector(".imp-a").onclick = () => { const l = w.querySelector(".imp-l"); l.insertAdjacentHTML("beforeend", impFila(esc, nombres)); bind(l.lastElementChild); };
+});
+export const impLee = root => [...new Set([...root.querySelectorAll(".imp-f")].map(f => { const s = f.querySelector(".imp-s").value; return s === "__ext" ? f.querySelector(".imp-x").value.trim() : s; }).filter(Boolean))];
