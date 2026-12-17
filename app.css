@@ -1976,6 +1976,7 @@ body.tv .gantt .gd.mes,body.tv .gantt .gr>.bg.mes,[data-theme=dark] .gantt .gd.m
 
 /* Horas extra: píldoras de fecha, totales entre fechas y descarga */
 .hx-pill{position:relative;cursor:pointer;font-weight:500}
+.chip .ico,.avisos .ico,.ayuda .ico{flex:none;vertical-align:-3px}
 .hx-pill input{position:absolute;left:0;bottom:0;width:1px;height:1px;opacity:0;pointer-events:none;border:0;padding:0}
 .hx-pill:hover{border-color:var(--ink)}
 .hx-pill-v{background:var(--lime);border-color:var(--lime);color:#131E29;font-weight:600;cursor:pointer;text-decoration:none}

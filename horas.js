@@ -6,8 +6,16 @@ const suma = (s, n) => { const d = pd(s); d.setDate(d.getDate() + n); return iso
 const AUS = { VA: "Vacaciones", BA: "Baja", LIC: "Permiso", ND: "No disponible" };
 const nf = n => (Math.round(n * 10) / 10).toLocaleString("es-ES", { maximumFractionDigits: 1 });
 const MESES = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"];
+// Iconos de línea (mismo trazo que la cabecera)
+const svg = d => `<svg class="ico" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+const IC = {
+  cal: svg(`<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>`),
+  tot: svg(`<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>`),
+  bajar: svg(`<path d="M12 4v11M7 10l5 5 5-5M5 20h14"/>`),
+  reloj: svg(`<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>`),
+};
 // Píldora de fecha: botón visible que abre el calendario del navegador
-const pildoraFecha = (id, txt, val) => `<label class="chip hx-pill" for="${id}">📅 ${txt}<input type="date" id="${id}" value="${val}" tabindex="-1"></label>`;
+const pildoraFecha = (id, txt, val) => `<label class="chip hx-pill" for="${id}">${IC.cal}${txt}<input type="date" id="${id}" value="${val}" tabindex="-1"></label>`;
 const abreFecha = (el, cb) => { if (!el) return; const lab = el.closest("label"); lab.onclick = ev => { ev.preventDefault(); try { el.showPicker(); } catch { el.focus(); el.click(); } }; el.onchange = () => { if (/^\d{4}-\d{2}-\d{2}$/.test(el.value)) cb(el.value); }; };
 const fcorta = d => pd(d).toLocaleDateString("es-ES", { day: "2-digit", month: "2-digit", year: "numeric" });
 export const esDireccion = S => !!(S.perfilReal && S.perfilReal.rol === "superadmin" && !S.verComo);
@@ -57,7 +65,7 @@ export async function avisoHoras(ctx, el) {
   try {
     const p = await pendientesHoras(ctx); if (!p.length || !document.body.contains(el)) return;
     const n = p.reduce((a, x) => a + x.pen.length, 0);
-    el.innerHTML = `<a class="card avisos" href="#/plan/horas/${p[0].d}" style="display:block;border-color:var(--amber)">⏱ <b>Horas extra pendientes de validar:</b> ${n} parte${n === 1 ? "" : "s"} en ${p.length} día${p.length === 1 ? "" : "s"} (${p.map(x => pd(x.d).toLocaleDateString("es-ES", { weekday: "short", day: "numeric" })).join(", ")}). Pulsa para completarlos.</a>`;
+    el.innerHTML = `<a class="card avisos" href="#/plan/horas/${p[0].d}" style="display:block;border-color:var(--amber)">${IC.reloj} <b>Horas extra pendientes de validar:</b> ${n} parte${n === 1 ? "" : "s"} en ${p.length} día${p.length === 1 ? "" : "s"} (${p.map(x => pd(x.d).toLocaleDateString("es-ES", { weekday: "short", day: "numeric" })).join(", ")}). Pulsa para completarlos.</a>`;
   } catch { }
 }
 
@@ -114,14 +122,14 @@ export async function vHoras(ctx, dia) {
     $app.innerHTML = `
     <div class="pnav"><div class="seg2"><a href="#/plan/proyectos">Proyectos</a><a href="#/plan/personal">Recursos</a><a class="on" href="#/plan/horas/${dia}">Horas</a>${can("stats") ? `<a href="#/plan/stats">Estadísticas</a>` : ""}</div></div>
     <div style="max-width:640px;margin:0 auto">
-      ${otros.length ? `<div class="card avisos" style="border-color:var(--amber)">⏱ <b>Días con partes sin validar:</b> ${otros.map(x => `<a href="#/plan/horas/${x.d}">${pd(x.d).toLocaleDateString("es-ES", { weekday: "short", day: "numeric" })} (${x.pen.length})</a>`).join(" · ")}</div>` : ""}
+      ${otros.length ? `<div class="card avisos" style="border-color:var(--amber)">${IC.reloj} <b>Días con partes sin validar:</b> ${otros.map(x => `<a href="#/plan/horas/${x.d}">${pd(x.d).toLocaleDateString("es-ES", { weekday: "short", day: "numeric" })} (${x.pen.length})</a>`).join(" · ")}</div>` : ""}
       <div class="card" style="display:flex;justify-content:space-between;align-items:center;gap:8px">
         <a class="btn ghost" href="#/plan/horas/${suma(dia, -1)}" aria-label="Día anterior" style="min-width:44px">‹</a>
         <div style="text-align:center"><b style="font-size:17px">${esc(larga)}</b><div class="code">${dia === hoy ? "Hoy · " : ""}horas extra del día</div></div>
         <a class="btn ghost" href="#/plan/horas/${suma(dia, 1)}" aria-label="Día siguiente" style="min-width:44px">›</a>
       </div>
-      <div class="hx-pills">${pildoraFecha("hdia", "Ir a fecha", dia)}${dia === hoy ? "" : `<a class="chip" href="#/plan/horas">Hoy</a>`}<a class="chip hx-pill-v" href="#/plan/horas/resumen">📊 Totales y descarga</a></div>
-      <div class="ayuda" style="margin:10px 0 0">⏱ <b>Solo se apuntan las horas extra</b> (lo que se trabaja por encima de la jornada normal), no la jornada completa. Ajusta con − / + y pulsa <b>✓</b> para validar a cada persona, también si ha hecho 0 h. <b>En verde, validadas</b>; sin fondo, pendientes.</div>
+      <div class="hx-pills">${pildoraFecha("hdia", "Ir a fecha", dia)}${dia === hoy ? "" : `<a class="chip" href="#/plan/horas">Hoy</a>`}<a class="chip hx-pill-v" href="#/plan/horas/resumen">${IC.tot}Totales y descarga</a></div>
+      <div class="ayuda" style="margin:10px 0 0">${IC.reloj} <b>Solo se apuntan las horas extra</b> (lo que se trabaja por encima de la jornada normal), no la jornada completa. Ajusta con − / + y pulsa <b>✓</b> para validar a cada persona, también si ha hecho 0 h. <b>En verde, validadas</b>; sin fondo, pendientes.</div>
       <div class="row" style="gap:8px;margin:10px 0">
         <button class="btn ghost" id="hresto" style="flex:1">Validar a 0 h los pendientes de fábrica</button>
       </div>
@@ -218,7 +226,7 @@ async function vResumen(ctx) {
   $app.innerHTML = `<div class="pnav"><div class="seg2"><a href="#/plan/proyectos">Proyectos</a><a href="#/plan/personal">Recursos</a><a class="on" href="#/plan/horas">Horas</a>${can("stats") ? `<a href="#/plan/stats">Estadísticas</a>` : ""}</div><a class="btn ghost sm" href="#/plan/horas">‹ Parte diario</a></div>
     <div class="card hr-fil">
       <div class="hr-fech"><span class="code">Fechas</span>${pildoraFecha("hr_d", `Desde <b>${fcorta(f.desde)}</b>`, f.desde)}<span class="code">→</span>${pildoraFecha("hr_h", `Hasta <b>${fcorta(f.hasta)}</b>`, f.hasta)}
-        <span class="hr-desc"><button class="chip hx-pill-v" id="hr_xl">⬇ Descargar Excel</button><button class="chip hx-pill-v" id="hr_pdf">⬇ Descargar PDF</button></span></div>
+        <span class="hr-desc"><button class="chip hx-pill-v" id="hr_xl">${IC.bajar}Descargar Excel</button><button class="chip hx-pill-v" id="hr_pdf">${IC.bajar}Descargar PDF</button></span></div>
       <div class="hr-pre">${PRESETS.map(([k, t]) => `<button class="chip sm" data-pre="${k}">${t}</button>`).join("")}</div>
       <label>Persona<select id="hr_p"><option value="">Todas</option>${gente.map(o => `<option value="${o.id}" ${String(o.id) === f.per ? "selected" : ""}>${esc(o.nombre)}</option>`).join("")}</select></label>
       <label>Proyecto<select id="hr_y"><option value="">Todos</option><option value="0" ${f.proy === "0" ? "selected" : ""}>Fábrica (sin proyecto)</option>${proys.map(p => `<option value="${p.id}" ${String(p.id) === f.proy ? "selected" : ""}>${esc(p.codigo || "")} · ${esc(p.nombre)}</option>`).join("")}</select></label></div>
