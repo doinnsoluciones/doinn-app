@@ -104,6 +104,12 @@ const diaTip = d => { const x = pd(d); return `${["domingo", "lunes", "martes", 
 const EN_TALLER = o => o.activo !== false && ["Taller", "Externos"].includes(o.grupo) && !/JEFE|TEAM LEADER|EXPEDIC/i.test(o.puesto || "");
 // Barra continua que ocupa varios días (mismo estilo en Proyectos y en Personal)
 function barra(i, span, cols, txt, w, extra = "", attrs = "", izq = false, rs = []) {
+  // Varias tareas el mismo día: una franja por tarea, cada una con su color y su propio texto
+  if (txt.multi) {
+    const ancho = span * w - 10;
+    const seg = txt.multi.map(m => { const t = m.full.length * 4.9 <= ancho ? m.full : m.abr.length * 4.9 <= ancho ? m.abr : ""; return `<div style="background:${m.col};color:${OSCURO.has(m.col) ? "#131E29" : "#fff"}">${esc0(t)}</div>`; }).join("");
+    return `<div class="pc pcs" style="grid-column:${i + 2}/span ${span}"><div class="pl larga multi n${txt.multi.length} ${extra}" ${attrs}>${seg}</div></div>`;
+  }
   // Varias tareas el mismo día (cols.vert): franjas horizontales, una por tarea, en todos los días de la barra
   const bg0 = cols.vert ? `linear-gradient(180deg,${cols.map((c, k) => `${c} ${(100 * k / cols.length).toFixed(1)}% ${(100 * (k + 1) / cols.length).toFixed(1)}%`).join(",")})` : cols.length > 1 ? `linear-gradient(90deg,${cols[0]} 50%,${cols[1]} 50%)` : cols[0];
   // Rayado diagonal en los días de la barra que caen en festivo o fin de semana (una sola línea clara sobre el color del código)
@@ -316,9 +322,10 @@ export async function vPlan(ctx, modo, ini, opt = {}) {
           // Sin proyecto vinculado, el montaje/desmontaje muestra el texto del Excel en lugar de "M"/"DS"
           const conNota = !conProy && (["MO", "DM"].includes(x.cod) || viajeLargo) && x.nota;
           // Varias tareas: una franja de color por tarea y las abreviaturas juntas (F+MUT)
-          const cs = [col, ...x.extra.map(e => (COD[e.cod] || [, "#ccc"])[1])]; if (cs.length > 1) cs.vert = true;
-          const abx = [ab, ...x.extra.map(e => (COD[e.cod] || [, , "?"])[2])].filter(Boolean).join("+");
-          return barra(i, span, cs, { abr: abx, full: esc(conProy ? x.p.nombre : conNota ? x.nota : abx), hora: conProy && ["MO", "DM"].includes(x.cod) ? (hora || "--:--") : "" }, COLW, pid && !(x.p && x.p.id === pid) ? "otro" : "", "", !!(conProy || conNota), Array.from({ length: span }, (_, k) => k).filter(k => esFestivo(dias[i + k], D.fest)));
+          const cs = [col], abx = ab;
+          // Varias tareas: cada franja con su texto (proyecto si lo tiene; si no, el nombre de la tarea)
+          const multi = x.extra.length ? [x, ...x.extra].map(y => { const [lab, c2, a2] = COD[y.cod] || ["?", "#ccc", "?"]; return { col: c2, full: y.p ? y.p.nombre : lab, abr: y.p ? (y.p.codigo || a2 || lab) : (a2 || lab) }; }) : null;
+          return barra(i, span, cs, { multi, abr: abx, full: esc(conProy ? x.p.nombre : conNota ? x.nota : abx), hora: conProy && ["MO", "DM"].includes(x.cod) ? (hora || "--:--") : "" }, COLW, pid && !(x.p && x.p.id === pid) ? "otro" : "", "", !!(conProy || conNota), Array.from({ length: span }, (_, k) => k).filter(k => esFestivo(dias[i + k], D.fest)));
         }).join("");
         const hits = marca && puedeFila(o) ? dias.map((d, i) => `<div class="hit" data-o="${o.id}" data-d="${d}" style="grid-column:${i + 2}"></div>`).join("") : "";
         return `<div class="gr" data-row="${o.id}" data-tip="o${o.id}"><div class="gn"><b>${esc(o.nombre)}</b><span>${esc(o.subgrupo === "Montaje" ? "Montaje" : o.puesto || "")}</span></div>${fondo(dias, D.fest, fab)}${cel}${hits}</div>`;

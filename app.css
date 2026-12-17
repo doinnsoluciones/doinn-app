@@ -496,6 +496,11 @@ table.stats th:not(:first-child),table.stats td:not(:first-child){text-align:cen
 .pl.larga{max-width:none;padding:0 4px;text-overflow:ellipsis;display:block;line-height:22px;text-align:center}
 .pl.larga.izq{text-align:left;padding:0 6px;font-size:8.5px;letter-spacing:0}
 .pl.larga.dos{line-height:22px}
+.pl.larga.multi{display:flex;flex-direction:column;height:30px;padding:0;border-radius:7px;line-height:1;box-shadow:inset 0 0 0 1px rgba(19,30,41,.18)}
+.pl.larga.multi>div{flex:1;display:flex;align-items:center;justify-content:center;padding:0 4px;font-size:8.5px;font-weight:600;letter-spacing:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-height:0}
+.pl.larga.multi>div+div{border-top:1px solid rgba(255,255,255,.7)}
+.pl.larga.multi.n3,.pl.larga.multi.n4{height:34px}.pl.larga.multi.n3>div,.pl.larga.multi.n4>div{font-size:7.5px}
+body.tv .pl.larga.multi{height:40px}body.tv .pl.larga.multi>div{font-size:11px}
 .gantt.z3 .pl.larga{line-height:20px}
 body.tv .pl.larga{max-width:none;line-height:32px;font-size:12px}
 .pl.larga.l2{display:flex;flex-direction:column;justify-content:center;align-items:center;height:28px;border-radius:8px;line-height:1.1;padding:0 3px}
