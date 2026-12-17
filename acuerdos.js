@@ -25,7 +25,7 @@ export async function vAcuerdos(ctx) {
     const pill = a => { const e = est(a); return `<span class="pill ${e === "vencido" ? "bad" : e === "hoy" ? "warn" : e.startsWith("hecho") ? "ok" : ""}">${esc(e)}</span>`; };
     $app.innerHTML = `${L.pnav(S, "acuerdos")}
       <div class="kgrid"><div class="card k kt"><b>${abiertos.length}</b><span>Acuerdos abiertos</span></div><div class="card k kt ${venc.length ? "badc" : "okc"}"><b>${venc.length}</b><span>Vencidos</span></div></div>
-      <div class="card"><div class="pj-top"><h2>Acuerdos de la reunión diaria</h2><div class="rn-ch" style="display:flex;gap:6px;flex-wrap:wrap">
+      <div class="card"><div class="pj-top"><h2>Acuerdos del pulso de fábrica</h2><div class="rn-ch" style="display:flex;gap:6px;flex-wrap:wrap">
         ${[["abiertos", "Abiertos"], ["cerrados", "Cerrados"], ["todos", "Todos"]].map(([k, t]) => `<button class="chip sm ${filtro === k ? "on" : ""}" data-f="${k}">${t}</button>`).join("")}
         <select id="ac_r" aria-label="Responsable"><option value="">Todos los responsables</option>${resps.map(x => `<option ${x === resp ? "selected" : ""}>${esc(x)}</option>`).join("")}</select></div></div>
       ${l.length ? `<div style="overflow-x:auto"><table class="f"><tr><th>Acuerdo</th><th>Responsable</th><th>Implicados</th><th>Proyecto</th><th>Creado</th><th>Límite</th><th>Estado</th>${gestiona ? "<th></th>" : ""}</tr>
@@ -35,7 +35,7 @@ export async function vAcuerdos(ctx) {
         <input id="ac_re" list="ac_rl" placeholder="Responsable"><datalist id="ac_rl">${nombres.map(n => `<option value="${esc(n)}">`).join("")}</datalist>
         ${L.impHTML(esc, nombresOrg)}
         <input id="ac_d" type="date" aria-label="Fecha límite"><select id="ac_p"><option value="">Proyecto (opcional)</option>${act.map(p => `<option value="${p.id}">${esc(p.codigo || "")} · ${esc(p.nombre)}</option>`).join("")}</select>
-        <button class="btn" type="submit">Añadir acuerdo</button></form>` : `<p class="hint">Vista de consulta. Los acuerdos los gestionan quienes asisten a la reunión.</p>`}</div>`;
+        <button class="btn" type="submit">Añadir acuerdo</button></form>` : `<p class="hint">Vista de consulta. Los acuerdos los gestionan quienes asisten al pulso.</p>`}</div>`;
     $app.querySelectorAll("[data-f]").forEach(b => b.onclick = () => { filtro = b.dataset.f; pinta(); });
     const sr = $app.querySelector("#ac_r"); if (sr) sr.onchange = () => { resp = sr.value; pinta(); };
     $app.querySelectorAll("[data-a]").forEach(b => b.onclick = async () => {
