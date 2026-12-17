@@ -13,13 +13,15 @@ const TIPOS_AUS = ["Vacaciones", "Baja", "Curso", "Otros"];
 const COD = {
   MO: ["Montaje", "#F2C230", "M"], DM: ["Desmontaje", "#E8833A", "DS"], PV: ["Previsión", "#F2C230", "M"], FA: ["Fábrica", "#CFE6A8", "F"],
   RE: ["Reunión / visita", "#1DCAD3", "R"], FO: ["Formación", "#3B4955", "FORM"], VA: ["Vacaciones", "#8E9C9C", "VAC"], LIC: ["Licencia / permiso", "#AEB9B9", "L"],
-  BA: ["Baja", "#E62643", ""], ND: ["No disponible", "#5B6770", "N. D."], LB: ["Libre", "#D5DCDC", "LB"],
+  BA: ["Baja", "#E62643", ""], MU: ["Mutua", "#C2508F", "MUT"], ND: ["No disponible", "#5B6770", "N. D."], LB: ["Libre", "#D5DCDC", "LB"],
   // Viajes: dos violetas parecidos entre sí y distintos del resto
   VI: ["Viaje ida", "#6D3FD1", "V. I."], VV: ["Viaje vuelta", "#9B7BE6", "V. V."],
 };
 const CON_PROY = ["MO", "DM", "VI", "VV", "PV", "RE"];
 // Leyenda y marcado: producción y resto (ausencias y formación)
-const COD_PROD = ["MO", "DM", "VI", "VV", "FA", "RE"], COD_OTROS = ["FO", "VA", "BA", "ND"];
+const COD_PROD = ["MO", "DM", "VI", "VV", "FA", "RE"], COD_OTROS = ["FO", "VA", "BA", "MU", "ND"];
+// Tareas que se pueden añadir como segunda (o tercera) tarea del día
+const COD_EXTRA = ["MO", "DM", "VI", "VV", "FA", "RE", "FO", "MU"];
 // Códigos retirados: la previsión se ve como montaje; licencia y libre no se muestran
 const normCod = c => c === "PV" ? "MO" : c === "LB" || c === "LIC" ? null : c;
 // Subcontratas: primero CDF, luego DIMAS, después el resto
@@ -58,6 +60,8 @@ async function cargaPlan(sb) {
     sb.from("festivos").select("*"),
     todas(sb, "jornadas"),
   ]);
+  // Tareas adicionales del día (si la tabla aún no existe, sin ellas)
+  const ex = await todas(sb, "jornadas_extra").catch(() => ({ error: 1, data: [] }));
   for (const r of [a, au, f]) if (r.error) throw r.error;
   const jor = j.error ? [] : j.data;
   // Ausencias privadas («Solo mi responsable»): en jornadas figuran como ND; si tengo permiso, veo el motivo real.
@@ -69,7 +73,7 @@ async function cargaPlan(sb) {
       jor.forEach(x => { const c = x.codigo === "ND" && M.get(x.operario_id + "|" + x.fecha); if (c) { x.codigo = c; x.privada = true; } });
     }
   } catch { }
-  return { asig: a.data, aus: au.data, fest: f.data, jor };
+  return { asig: a.data, aus: au.data, fest: f.data, jor, extra: ex.error ? [] : ex.data };
 }
 
 function fasesProyecto(p) {
@@ -100,11 +104,12 @@ const diaTip = d => { const x = pd(d); return `${["domingo", "lunes", "martes", 
 const EN_TALLER = o => o.activo !== false && ["Taller", "Externos"].includes(o.grupo) && !/JEFE|TEAM LEADER|EXPEDIC/i.test(o.puesto || "");
 // Barra continua que ocupa varios días (mismo estilo en Proyectos y en Personal)
 function barra(i, span, cols, txt, w, extra = "", attrs = "", izq = false, rs = []) {
-  const bg0 = cols.length > 1 ? `linear-gradient(90deg,${cols[0]} 50%,${cols[1]} 50%)` : cols[0];
+  // Varias tareas el mismo día (cols.vert): franjas horizontales, una por tarea, en todos los días de la barra
+  const bg0 = cols.vert ? `linear-gradient(180deg,${cols.map((c, k) => `${c} ${(100 * k / cols.length).toFixed(1)}% ${(100 * (k + 1) / cols.length).toFixed(1)}%`).join(",")})` : cols.length > 1 ? `linear-gradient(90deg,${cols[0]} 50%,${cols[1]} 50%)` : cols[0];
   // Rayado diagonal en los días de la barra que caen en festivo o fin de semana (una sola línea clara sobre el color del código)
   const bg = rs.length ? rs.map(k => `repeating-linear-gradient(135deg,rgba(255,255,255,.5) 0 3px,transparent 3px 6px) ${k * w - 3}px 0/${w}px 100% no-repeat`).join(",") + "," + bg0 : bg0;
   const chip = rs.length ? ` class="tx" style="background:${cols[0]}"` : "";
-  const fg = OSCURO.has(cols[0]) && (cols.length === 1 || OSCURO.has(cols[1])) ? "#131E29" : "#fff";
+  const fg = cols.every(c => OSCURO.has(c)) ? "#131E29" : "#fff";
   const ancho = span * w - 6, cw = cols.length > 1 ? 4.8 : 5.4;
   // Con proyecto: siempre su nombre (recortado con "…" si no cabe), nunca la abreviatura
   const t = izq ? txt.full : txt.abr;
@@ -140,7 +145,15 @@ function motorDias(S, D) {
     }
     return null;
   };
-  return (o, d) => { const x = motor(o, d); if (!x) return null; const c = normCod(x.cod); return c ? { ...x, cod: c } : null; };
+  // Tareas adicionales del día: se suman a la principal; si no hay principal, la primera pasa a serlo
+  const X = new Map(); (D.extra || []).forEach(e => { const k = e.operario_id + "|" + e.fecha; if (!X.has(k)) X.set(k, []); X.get(k).push(e); });
+  const exDe = (o, d) => (X.get(o.id + "|" + d) || []).filter(e => normCod(e.codigo)).sort((a, b) => a.id - b.id)
+    .map(e => ({ cod: normCod(e.codigo), p: P.get(e.proyecto_id), nota: e.nota, quien: e.autor, cuando: e.actualizado, id: e.id }));
+  return (o, d) => {
+    const x = motor(o, d), ex = exDe(o, d), c = x && normCod(x.cod);
+    if (!c) { if (!ex.length) return null; const [f, ...r] = ex; return { ...f, src: "Marcado a mano", extra: r, ppal: f.id }; }
+    return { ...x, cod: c, extra: ex };
+  };
 }
 
 // ---------- Planificación ----------
@@ -148,7 +161,7 @@ function motorDias(S, D) {
 const ZOOM = [[14, 64], [28, 44], [42, 30], [84, 17]];
 // Qué códigos puede marcar cada rol (el resto, solo SuperAdmin)
 const COD_TRABAJO = [...COD_PROD, "FO"];
-const COD_AUSENCIA = ["VA", "BA"];
+const COD_AUSENCIA = ["VA", "BA", "MU"];
 // Ausencias que pueden ser privadas. Por defecto: Baja → solo su responsable; el resto → todos
 const AUS_PRIV = ["VA", "BA", "LIC"], PRIV_DEF = { BA: true };
 const GRUPOS_PER = [["Vehículos", o => o.grupo === "Vehículos"], ["Fronts", o => o.grupo === "Fronts"], ["Oficina técnica", o => o.grupo === "OT"], ["Taller y montaje", o => o.grupo === "Taller"], ["Externos", o => o.grupo === "Externos"], ["Subcontratas", o => o.grupo === "Subcontratas"]];
@@ -195,7 +208,7 @@ export async function vPlan(ctx, modo, ini, opt = {}) {
   // Permisos de marcado en Personal
   // Permisos de marcado: superadmin todo · Front/encargado/TL producción en taller, externos y subcontratas · cada Front su propia fila completa · cada uno sus vacaciones y bajas
   const yo = S.perfil && S.perfil.operario_id, gestor = ctx.can("marcarProd"), propio = ctx.can("escaner");
-  const PROD_G = ["Vehículos", "Taller", "Externos", "Subcontratas"], COD_P = [...COD_PROD, "FO", "ND"];
+  const PROD_G = ["Vehículos", "Taller", "Externos", "Subcontratas"], COD_P = [...COD_PROD, "FO", "MU", "ND"];
   const codigosFila = o => superA ? [...COD_PROD, ...COD_OTROS] : [...(gestor && PROD_G.includes(o.grupo) ? COD_P : []), ...(propio && yo && o.id === yo ? (o.grupo === "Fronts" ? [...(gestor && PROD_G.includes(o.grupo) ? [] : COD_P), ...COD_AUSENCIA] : COD_AUSENCIA) : [])];
   const puedeFila = o => codigosFila(o).length > 0;
   const misCodigos = ids => { const ls = ids.map(id => codigosFila(S.operarios.find(o => o.id === id) || {})); return [...COD_PROD, ...COD_OTROS].filter(c => ls.every(l => l.includes(c))); };
@@ -268,7 +281,7 @@ export async function vPlan(ctx, modo, ini, opt = {}) {
     </div>`;
     const lg = cs => cs.map(k => `<span><i style="background:${COD[k][1]}"></i>${COD[k][0]}</span>`).join("");
     leyenda = `<div class="ley1"><span class="code"><b>Producción:</b></span>${lg(COD_PROD)}</div><div class="ley2"><span class="code"><b>Ausencias y formación:</b></span>${lg(COD_OTROS)}</div><div class="ley2"><span class="code"><b>Calendario:</b></span><span><i style="background:color-mix(in srgb,var(--bg) 70%,var(--card));border:1px solid var(--line)"></i>Fin de semana</span><span><i style="background:color-mix(in srgb,#F2C200 30%,var(--card));border:1px solid var(--line)"></i>Festivo</span><span><i style="background:repeating-linear-gradient(135deg,rgba(255,255,255,.55) 0 3px,rgba(19,30,41,.3) 3px 6px)"></i>Marcado en festivo o fin de semana</span></div>`;
-    if (marca) ayuda = `<div class="ayuda">✎ Pulsa un día (o arrastra sobre varios días y personas) y elige qué marcar. ${superA ? "Puedes marcar a cualquier persona." : gestor ? "Puedes marcar producción al personal de taller, externos, subcontratas y vehículos, y tus vacaciones y bajas en tu fila." : "Puedes marcar tus vacaciones, licencias y bajas en tu fila."}</div>`;
+    if (marca) ayuda = `<div class="ayuda">✎ Pulsa un día (o arrastra sobre varios días y personas) y elige qué marcar. ${superA ? "Puedes marcar a cualquier persona." : gestor ? "Puedes marcar producción al personal de taller, externos, subcontratas y vehículos, y tus vacaciones y bajas en tu fila." : "Puedes marcar tus vacaciones, bajas y visitas a la mutua en tu fila."} Para poner dos tareas el mismo día (fábrica + mutua, dos proyectos, fábrica + viaje…), activa «Añadir a lo que ya tiene».</div>`;
     else if (!tv && taller && !yo) ayuda = `<div class="ayuda">Tu usuario aún no está vinculado a tu ficha de operario. Pide al administrador que lo vincule para poder marcar tus vacaciones y permisos.</div>`;
     // En la pantalla de taller solo Taller y montaje y Externos (sin subcontratas), todos visibles
     // Fila "En taller": cuántos están en fábrica cada día laborable (sin marcar nada o marcados en Fábrica)
@@ -284,14 +297,15 @@ export async function vPlan(ctx, modo, ini, opt = {}) {
         const info = dias.map(d => dia(o, d));
         // Todos menos subcontratas: un día laborable sin nada marcado = en fábrica / oficina / disponible (fondo verde)
         const fab = ["Taller", "Externos", "Fronts", "OT", "Vehículos"].includes(o.grupo) ? dias.map((d, i) => !info[i] && !esFestivo(d, D.fest)) : null;
-        TIP["o" + o.id] = info.map((x, i) => { if (!x) return fab && fab[i] ? `${o.nombre}\n${diaTip(dias[i])}\n${o.grupo === "Vehículos" ? "Disponible" : ["Fronts", "OT"].includes(o.grupo) ? "En oficina" : "En fábrica"}` : ""; const [lab] = COD[x.cod] || ["?"]; const h = x.p ? (x.cod === "MO" ? x.p.hora_montaje : x.cod === "DM" ? x.p.hora_desmontaje : "") : ""; return [o.nombre, diaTip(dias[i]), lab + (x.p ? " · " + x.p.nombre : "") + (h ? " · inicio " + h : ""), x.nota && (!x.p || x.nota !== x.p.nombre) ? x.nota : "", x.src, x.quien || x.cuando ? `${x.quien || "—"} · ${cuando(x.cuando)}` : ""].filter(Boolean).join("\n"); });
+        TIP["o" + o.id] = info.map((x, i) => { if (!x) return fab && fab[i] ? `${o.nombre}\n${diaTip(dias[i])}\n${o.grupo === "Vehículos" ? "Disponible" : ["Fronts", "OT"].includes(o.grupo) ? "En oficina" : "En fábrica"}` : ""; const [lab] = COD[x.cod] || ["?"]; const h = x.p ? (x.cod === "MO" ? x.p.hora_montaje : x.cod === "DM" ? x.p.hora_desmontaje : "") : ""; return [o.nombre, diaTip(dias[i]), lab + (x.p ? " · " + x.p.nombre : "") + (h ? " · inicio " + h : ""), x.nota && (!x.p || x.nota !== x.p.nombre) ? x.nota : "", ...x.extra.map(e => "+ " + (COD[e.cod] || ["?"])[0] + (e.p ? " · " + e.p.nombre : "") + (e.nota && (!e.p || e.nota !== e.p.nombre) ? " · " + e.nota : "")), x.src, x.quien || x.cuando ? `${x.quien || "—"} · ${cuando(x.cuando)}` : ""].filter(Boolean).join("\n"); });
         let n = 0;
         const cel = info.map((x, i) => {
           if (!x) return "";
           if (["MO", "DM"].includes(x.cod)) n++;
           const [lab, col, ab] = COD[x.cod] || ["?", "#ccc", "?"];
           // Días seguidos con el mismo código (y el mismo proyecto) → una barra
-          const mismo = y => y && y.cod === x.cod && (y.p && y.p.id) === (x.p && x.p.id);
+          const firma = y => y.cod + "|" + (y.p ? y.p.id : "") + "|" + y.extra.map(e => e.cod + (e.p ? e.p.id : "")).join(",");
+          const mismo = y => y && firma(y) === firma(x);
           if (mismo(info[i - 1])) return "";
           let span = 1; while (mismo(info[i + span])) span++;
           // Viajes: el nombre del proyecto solo si la barra es larga; si no, "VI"/"VV"
@@ -301,7 +315,10 @@ export async function vPlan(ctx, modo, ini, opt = {}) {
           const tit = [lab + (x.p ? " · " + x.p.nombre : "") + (hora ? " · inicio " + hora : ""), x.src, x.nota, x.quien || x.cuando ? `${x.quien || "—"} · ${cuando(x.cuando)}` : ""].filter(Boolean).join("\n");
           // Sin proyecto vinculado, el montaje/desmontaje muestra el texto del Excel en lugar de "M"/"DS"
           const conNota = !conProy && (["MO", "DM"].includes(x.cod) || viajeLargo) && x.nota;
-          return barra(i, span, [col], { abr: ab, full: esc(conProy ? x.p.nombre : conNota ? x.nota : ab), hora: conProy && ["MO", "DM"].includes(x.cod) ? (hora || "--:--") : "" }, COLW, pid && !(x.p && x.p.id === pid) ? "otro" : "", "", !!(conProy || conNota), Array.from({ length: span }, (_, k) => k).filter(k => esFestivo(dias[i + k], D.fest)));
+          // Varias tareas: una franja de color por tarea y las abreviaturas juntas (F+MUT)
+          const cs = [col, ...x.extra.map(e => (COD[e.cod] || [, "#ccc"])[1])]; if (cs.length > 1) cs.vert = true;
+          const abx = [ab, ...x.extra.map(e => (COD[e.cod] || [, , "?"])[2])].filter(Boolean).join("+");
+          return barra(i, span, cs, { abr: abx, full: esc(conProy ? x.p.nombre : conNota ? x.nota : abx), hora: conProy && ["MO", "DM"].includes(x.cod) ? (hora || "--:--") : "" }, COLW, pid && !(x.p && x.p.id === pid) ? "otro" : "", "", !!(conProy || conNota), Array.from({ length: span }, (_, k) => k).filter(k => esFestivo(dias[i + k], D.fest)));
         }).join("");
         const hits = marca && puedeFila(o) ? dias.map((d, i) => `<div class="hit" data-o="${o.id}" data-d="${d}" style="grid-column:${i + 2}"></div>`).join("") : "";
         return `<div class="gr" data-row="${o.id}" data-tip="o${o.id}"><div class="gn"><b>${esc(o.nombre)}</b><span>${esc(o.subgrupo === "Montaje" ? "Montaje" : o.puesto || "")}</span></div>${fondo(dias, D.fest, fab)}${cel}${hits}</div>`;
@@ -415,10 +432,20 @@ function activaMarcado(ctx, D, codigos, fin) {
     const fdc = s => s.split("-").reverse().slice(0, 2).join("/");
     const proys = S.proyectos.filter(p => p.estado !== "Cerrado" && !p.archivado && !caido(p)).sort(ordenProyectos);
     const lblP = p => `${p.codigo} · ${p.nombre}`;
+    // Un solo día de una persona: lo que ya tiene, para poder quitar una sola tarea
+    const mot = motorDias(S, D);
+    const hoyTareas = (() => {
+      if (ops.length !== 1 || ds[0] !== ds[ds.length - 1]) return [];
+      const o = S.operarios.find(x => x.id === ops[0]), x = o && mot(o, ds[0]); if (!x) return [];
+      const main = { cod: x.cod, p: x.p, del: x.ppal ? "x" + x.ppal : /^Marcado a mano/.test(x.src || "") ? "j" : "" };
+      return [main, ...x.extra.map(e => ({ cod: e.cod, p: e.p, del: "x" + e.id }))];
+    })();
     const m = document.createElement("div"); m.className = "mmenu";
     m.innerHTML = `<div class="mm-h"><b>${esc(nom)}</b><span>${ds.length === 1 || ds[0] === ds[ds.length - 1] ? fdc(ds[0]) : `${fdc(ds[0])} → ${fdc(ds[ds.length - 1])}`}</span></div>
       ${ops.length === 1 ? `<div class="mm-r"><label>Hasta <input type="date" id="mmh" value="${ds[ds.length - 1]}" min="${ds[0]}"></label></div>` : ""}
       ${cods.some(c => CON_PROY.includes(c)) ? `<div class="mm-r"><input id="mmp" list="mmpl" autocomplete="off" placeholder="Proyecto (opcional): escribe para buscar" value="${esc((() => { const u = proys.find(p => String(p.id) === String(S.ultProy || "")); return u ? lblP(u) : ""; })())}"><datalist id="mmpl">${proys.map(p => `<option value="${esc(lblP(p))}"></option>`).join("")}</datalist></div>` : ""}
+      ${hoyTareas.length > 1 ? `<div class="mm-t"><span class="code">Este día:</span>${hoyTareas.map(t => `<span class="mm-tk" style="--c:${COD[t.cod][1]}">${esc(COD[t.cod][0])}${t.p ? " · " + esc(corto(t.p.nombre, 16)) : ""}${t.del ? `<button data-del="${t.del}" title="Quitar solo esta tarea">✕</button>` : ""}</span>`).join("")}</div>` : ""}
+      ${cods.some(c => COD_EXTRA.includes(c)) ? `<div class="mm-r"><label class="mm-ad"><input type="checkbox" id="mmad" ${S.planAnadir ? "checked" : ""}> Añadir a lo que ya tiene ese día (no sustituir)</label></div>` : ""}
       <div class="mm-g">${cods.map(c => `<button data-c="${c}" style="--c:${COD[c][1]}" >${COD[c][0]}</button>`).join("")}</div>
       <div class="mm-f"><button class="link" id="mmq">Quitar marca</button><button class="link" id="mmx">Cancelar</button></div>`;
     document.body.appendChild(m);
@@ -438,17 +465,26 @@ function activaMarcado(ctx, D, codigos, fin) {
     m.querySelector("#mmx").onclick = cierra;
     m.querySelector("#mmq").onclick = async () => {
       const t = objetivo(); const porOp = {}; t.forEach(f => (porOp[f.o] = porOp[f.o] || []).push(f.d));
-      let error; for (const [o, d] of Object.entries(porOp)) { const r = await sb.from("jornadas").delete().eq("operario_id", +o).in("fecha", d); if (r.error) error = r.error; }
+      let error; for (const [o, d] of Object.entries(porOp)) { const r = await sb.from("jornadas").delete().eq("operario_id", +o).in("fecha", d); if (r.error) error = r.error; await borraExtra(+o, d); }
       if (!error) { await limpiaPriv(t); const e2 = await recortaAus(t); if (e2) error = e2; }
       // Días que siguen pintados porque vienen de una asignación (Equipo) o del montaje de su propio proyecto (Fronts):
       // se tapan con «Libre», que se ve como casilla vacía. Las ausencias no se tocan.
       const fuera = new Set(t.map(f => f.o + "|" + f.d));
-      const motor = motorDias(S, { ...D, jor: D.jor.filter(j => !fuera.has(j.operario_id + "|" + j.fecha)) });
+      const motor = motorDias(S, { ...D, extra: [], jor: D.jor.filter(j => !fuera.has(j.operario_id + "|" + j.fecha)) });
       const tapar = error ? [] : t.filter(f => { const o = S.operarios.find(x => x.id === f.o), x = o && motor(o, f.d); return x && /^(Asignación|Montaje de su proyecto)/.test(x.src || ""); });
       if (tapar.length) { const r = await sb.from("jornadas").upsert(tapar.map(f => ({ operario_id: f.o, fecha: f.d, codigo: "LB", proyecto_id: null, autor, actualizado: new Date().toISOString() }))); if (r.error) error = r.error; }
       const aus = t.some(f => D.aus.some(a => a.operario_id === f.o && enR(f.d, a.desde, a.hasta)));
       cierra(); toast(error ? (/row-level|policy/i.test(error.message) ? "No tienes permiso para quitar alguno de esos días." : "No se pudo quitar: " + error.message) : "Marca quitada"); fin();
     };
+    // Tareas adicionales: borrar las de unos días (al sustituir o quitar la marca)
+    const borraExtra = async (o, d) => { if (!(D.extra || []).some(e => e.operario_id === o && d.includes(e.fecha))) return null; const r = await sb.from("jornadas_extra").delete().eq("operario_id", o).in("fecha", d); return r.error; };
+    // Quitar una sola tarea del día
+    m.querySelectorAll("[data-del]").forEach(b => b.onclick = async ev => {
+      ev.stopPropagation();
+      const k = b.dataset.del, o = ops[0], d = ds[0];
+      const r = k === "j" ? await sb.from("jornadas").delete().eq("operario_id", o).eq("fecha", d) : await sb.from("jornadas_extra").delete().eq("id", +k.slice(1));
+      cierra(); toast(r.error ? "No se pudo quitar: " + r.error.message : "Tarea quitada"); fin();
+    });
     // Quita también esos días de las ausencias registradas en Equipo (vacaciones, baja…): recorta, parte o borra el periodo
     const recortaAus = async t => {
       let err;
@@ -488,6 +524,28 @@ function activaMarcado(ctx, D, codigos, fin) {
       const pid = pe && CON_PROY.includes(c) ? pe.id : null;
       if (sp) S.ultProy = pe ? pe.id : "";
       const t = objetivo();
+      const ad = m.querySelector("#mmad"); if (ad) S.planAnadir = ad.checked;
+      if (ad && ad.checked) {
+        if (!COD_EXTRA.includes(c)) return toast(`${COD[c][0]} ocupa el día entero: márcalo sin «Añadir».`);
+        const ahora = new Date().toISOString(), ins = [], ppal = [];
+        for (const f of t) {
+          const o = S.operarios.find(x => x.id === f.o), x = o && mot(o, f.d);
+          if (!x) {
+            // Día vacío: en taller y externos significa «en fábrica», así que se guarda Fábrica + la nueva tarea
+            if (["Taller", "Externos"].includes(o && o.grupo) && c !== "FA") { ppal.push({ operario_id: f.o, fecha: f.d, codigo: "FA", proyecto_id: null, autor, actualizado: ahora }); ins.push({ operario_id: f.o, fecha: f.d, codigo: c, proyecto_id: pid, autor, actualizado: ahora }); }
+            else ppal.push({ operario_id: f.o, fecha: f.d, codigo: c, proyecto_id: pid, autor, actualizado: ahora });
+            continue;
+          }
+          const ya = [x, ...x.extra].some(y => y.cod === c && ((y.p && y.p.id) || null) === pid);
+          if (!ya) ins.push({ operario_id: f.o, fecha: f.d, codigo: c, proyecto_id: pid, autor, actualizado: ahora });
+        }
+        let error = null;
+        if (ppal.length) error = (await sb.from("jornadas").upsert(ppal)).error;
+        if (!error && ins.length) error = (await sb.from("jornadas_extra").insert(ins)).error;
+        cierra();
+        toast(error ? (/row-level|policy/i.test(error.message) ? "No tienes permiso para añadir tareas a alguno de esos días." : /jornadas_extra/.test(error.message) ? "Falta activar las tareas múltiples en la base de datos." : "No se pudo guardar: " + error.message) : `${COD[c][0]} añadida: ${t.length} día${t.length > 1 ? "s" : ""}`);
+        return fin();
+      }
       let priv = false;
       if (AUS_PRIV.includes(c)) { const v = await preguntaVis(c); if (!v) return cierra(); priv = v === "resp"; }
       const ahora = new Date().toISOString();
@@ -501,6 +559,8 @@ function activaMarcado(ctx, D, codigos, fin) {
         error = (await sb.from("jornadas").upsert(t.map(f => ({ operario_id: f.o, fecha: f.d, codigo: c, proyecto_id: pid, autor, actualizado: ahora })))).error;
         if (!error) await limpiaPriv(t);
       }
+      // Sustituir: el día se queda solo con esta tarea
+      if (!error) { const porOp = {}; t.forEach(f => (porOp[f.o] = porOp[f.o] || []).push(f.d)); for (const [o, d] of Object.entries(porOp)) { const e2 = await borraExtra(+o, d); if (e2) error = e2; } }
       cierra();
       toast(error ? (/row-level|policy/i.test(error.message) ? "No tienes permiso para cambiar alguno de esos días." : "No se pudo guardar: " + error.message) : `${COD[c][0]}${priv ? " 🔒" : ""}: ${t.length} día${t.length > 1 ? "s" : ""}`);
       fin();
@@ -511,7 +571,7 @@ function activaMarcado(ctx, D, codigos, fin) {
 // Lo marcado en Recursos con un proyecto, agrupado en tramos seguidos por persona y tipo
 function tramosRecursos(D, pid) {
   const tramos = [];
-  D.jor.filter(j => j.proyecto_id === pid && normCod(j.codigo)).sort((a, b) => a.operario_id - b.operario_id || normCod(a.codigo).localeCompare(normCod(b.codigo)) || a.fecha.localeCompare(b.fecha)).forEach(j => {
+  [...D.jor, ...(D.extra || [])].filter(j => j.proyecto_id === pid && normCod(j.codigo)).sort((a, b) => a.operario_id - b.operario_id || normCod(a.codigo).localeCompare(normCod(b.codigo)) || a.fecha.localeCompare(b.fecha)).forEach(j => {
     const c = normCod(j.codigo), t = tramos[tramos.length - 1];
     if (t && t.o === j.operario_id && t.c === c && suma(t.b, 1) === j.fecha) { t.b = j.fecha; t.d.push(j.fecha); }
     else tramos.push({ o: j.operario_id, c, a: j.fecha, b: j.fecha, d: [j.fecha], por: j.autor });

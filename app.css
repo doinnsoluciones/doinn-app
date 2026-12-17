@@ -366,6 +366,10 @@ body.tv .bar2,body.tv .cx{height:30px;font-size:13px}
 .mm-g button.pv{border:2px dashed var(--c);border-left-width:6px;background:var(--card)}
 .mm-g button:active{transform:scale(.97)}
 .mm-f{display:flex;justify-content:space-between;margin-top:8px}
+.mm-t{display:flex;flex-wrap:wrap;gap:4px;align-items:center;margin-bottom:8px;font-size:12px}
+.mm-tk{display:inline-flex;align-items:center;gap:4px;padding:2px 6px;border-radius:8px;border-left:4px solid var(--c);background:color-mix(in srgb,var(--c) 14%,var(--card))}
+.mm-tk button{border:0;background:none;color:var(--muted2);cursor:pointer;font-size:12px;padding:0 2px}
+.mm-r label.mm-ad{font-size:12.5px;color:var(--ink)}.mm-r label.mm-ad input{flex:0 0 auto;width:16px;height:16px}
 .cx.ult{border-top-right-radius:6px;border-bottom-right-radius:6px;margin-right:1px}
 .gr>.gn,.gh>.gn{z-index:5}
 
