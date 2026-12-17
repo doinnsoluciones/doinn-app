@@ -84,6 +84,7 @@ export async function vReunion(ctx, fechaParam) {
 
   // ---------- cálculo (todo sale de lo ya registrado) ----------
   const act = S.proyectos.filter(p => p.estado !== "Cerrado" && !p.archivado && enMarcha(p)).sort(ordenProyectos);
+  const nombresOrg = L.nombresOrg(S);
   const P = new Map(S.proyectos.map(p => [p.id, p]));
   const filas = r => (r && !r.error && r.data) || [];
   const nElem = l => l.length, uds = l => l.reduce((a, x) => a + (+x.cantidad || 1), 0);
@@ -149,11 +150,12 @@ export async function vReunion(ctx, fechaParam) {
     const cerr = E.acuerdos.filter(a => a.estado !== "abierto" && a.cerrado_en && a.cerrado_en >= L.suma(hoy, -7));
     const lim = L.diaSiguiente(fecha, fest);
     return `<div class="card"><h2>6 · Acuerdos ${minutosTxt(3)} <a class="code" href="#/panel/acuerdos">ver todos →</a> <small class="code">${ab.length} abiertos${ab.some(x => x.e === "vencido") ? ` · <b style="color:var(--red)">${ab.filter(x => x.e === "vencido").length} vencidos</b>` : ""}</small></h2>
-      ${ab.length ? ab.map(({ a, e }) => { const p = P.get(a.proyecto_id); return `<div class="lrow rn-ac"><div><b>${esc(a.texto)}</b><div class="code">${esc(a.responsable || "Sin responsable")}${p ? " · " + esc(p.nombre) : ""} · creado ${fd(a.creado)}</div></div>
+      ${ab.length ? ab.map(({ a, e }) => { const p = P.get(a.proyecto_id); return `<div class="lrow rn-ac"><div><b>${esc(a.texto)}</b><div class="code">${esc(a.responsable || "Sin responsable")}${(a.implicados || []).length ? " · Implicados: " + esc(a.implicados.join(", ")) : ""}${p ? " · " + esc(p.nombre) : ""} · creado ${fd(a.creado)}</div></div>
         <div class="r"><span class="pill ${e === "vencido" ? "bad" : e === "hoy" ? "warn" : ""}">${a.fecha_limite ? (e === "vencido" ? "Vencido " : "") + fd(a.fecha_limite) : "Sin fecha"}</span>
         ${edita ? `<div class="rn-ch"><button class="btn lime sm" data-ac="${a.id}" data-e="hecho">Hecho</button><button class="btn ghost sm" data-ac="${a.id}" data-e="descartado">Descartar</button></div>` : ""}</div></div>`; }).join("") : `<div class="code">Sin acuerdos abiertos.</div>`}
       ${edita && !sinTablas ? `<form class="rn-form" id="rn_f"><input id="rn_t" placeholder="Qué se acuerda (una acción concreta)" required maxlength="200">
         <input id="rn_r" list="rn_rl" placeholder="Responsable"><datalist id="rn_rl">${E.asistentes.map(s => `<option value="${esc(s.nombre)}">`).join("")}</datalist>
+        ${L.impHTML(esc, nombresOrg)}
         <input id="rn_d" type="date" value="${lim}" aria-label="Fecha límite">
         <select id="rn_p"><option value="">Proyecto (opcional)</option>${act.map(p => `<option value="${p.id}">${esc(p.codigo || "")} · ${esc(p.nombre)}</option>`).join("")}</select>
         <button class="btn" type="submit">Añadir acuerdo</button></form>` : ""}
@@ -226,10 +228,11 @@ export async function vReunion(ctx, fechaParam) {
       E.acuerdos = E.acuerdos.map(a => a.id === id ? { ...a, ...cambios } : a); pinta();
     });
     const f = $app.querySelector("#rn_f");
+    if (f) L.impBind(f, esc, nombresOrg);
     if (f) f.onsubmit = async ev => {
       ev.preventDefault();
       const texto = f.querySelector("#rn_t").value.trim(); if (!texto) return;
-      const fila = { texto, responsable: f.querySelector("#rn_r").value.trim() || null, fecha_limite: f.querySelector("#rn_d").value || null, proyecto_id: +f.querySelector("#rn_p").value || null, creado: fecha, autor };
+      const fila = { texto, responsable: f.querySelector("#rn_r").value.trim() || null, fecha_limite: f.querySelector("#rn_d").value || null, proyecto_id: +f.querySelector("#rn_p").value || null, implicados: L.impLee(f), creado: fecha, autor };
       const { data, error } = await sb.from("acuerdos").insert(fila).select().single();
       if (error) return toast("No se pudo guardar el acuerdo: " + error.message);
       E.acuerdos = [...E.acuerdos, data]; pinta();
