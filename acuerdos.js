@@ -13,7 +13,7 @@ export async function vAcuerdos(ctx) {
   if (falta(r.error)) { $app.innerHTML = `${L.pnav(S, "acuerdos")}<div class="card">Faltan las tablas de la reunión.</div>`; return; }
   if (r.error) { $app.innerHTML = `<div class="empty">${esc(r.error.message)}</div>`; return; }
   let A = r.data || [], filtro = "abiertos", resp = "";
-  const nombres = (ase.data || []).map(a => a.nombre);
+  const nombres = (ase.data || []).map(a => a.nombre), nombresOrg = L.nombresOrg(S);
   const act = S.proyectos.filter(p => p.estado !== "Cerrado" && !p.archivado);
   const orden = { vencido: 0, hoy: 1, abierto: 2 };
   const pinta = () => {
@@ -28,11 +28,12 @@ export async function vAcuerdos(ctx) {
       <div class="card"><div class="pj-top"><h2>Acuerdos de la reunión diaria</h2><div class="rn-ch" style="display:flex;gap:6px;flex-wrap:wrap">
         ${[["abiertos", "Abiertos"], ["cerrados", "Cerrados"], ["todos", "Todos"]].map(([k, t]) => `<button class="chip sm ${filtro === k ? "on" : ""}" data-f="${k}">${t}</button>`).join("")}
         <select id="ac_r" aria-label="Responsable"><option value="">Todos los responsables</option>${resps.map(x => `<option ${x === resp ? "selected" : ""}>${esc(x)}</option>`).join("")}</select></div></div>
-      ${l.length ? `<div style="overflow-x:auto"><table class="f"><tr><th>Acuerdo</th><th>Responsable</th><th>Proyecto</th><th>Creado</th><th>Límite</th><th>Estado</th>${gestiona ? "<th></th>" : ""}</tr>
-      ${l.map(a => { const p = P.get(a.proyecto_id); return `<tr><td><b>${esc(a.texto)}</b>${a.cerrado_en ? `<div class="code">cerrado ${fd(a.cerrado_en)}</div>` : ""}</td><td>${esc(a.responsable || "—")}</td><td>${p ? `<a href="#/p/${p.id}">${esc(p.nombre)}</a>` : "—"}</td><td>${a.creado ? fd(a.creado) : "—"}</td><td>${a.fecha_limite ? fd(a.fecha_limite) : "—"}</td><td>${pill(a)}</td>
+      ${l.length ? `<div style="overflow-x:auto"><table class="f"><tr><th>Acuerdo</th><th>Responsable</th><th>Implicados</th><th>Proyecto</th><th>Creado</th><th>Límite</th><th>Estado</th>${gestiona ? "<th></th>" : ""}</tr>
+      ${l.map(a => { const p = P.get(a.proyecto_id); return `<tr><td><b>${esc(a.texto)}</b>${a.cerrado_en ? `<div class="code">cerrado ${fd(a.cerrado_en)}</div>` : ""}</td><td>${esc(a.responsable || "—")}</td><td>${esc((a.implicados || []).join(", ") || "—")}</td><td>${p ? `<a href="#/p/${p.id}">${esc(p.nombre)}</a>` : "—"}</td><td>${a.creado ? fd(a.creado) : "—"}</td><td>${a.fecha_limite ? fd(a.fecha_limite) : "—"}</td><td>${pill(a)}</td>
         ${gestiona ? `<td style="white-space:nowrap">${a.estado === "abierto" ? `<button class="btn lime sm" data-a="${a.id}" data-e="hecho">Hecho</button> <button class="btn ghost sm" data-a="${a.id}" data-e="descartado">Descartar</button>` : `<button class="btn ghost sm" data-a="${a.id}" data-e="abierto">Reabrir</button>`}${esSuper ? ` <button class="btn ghost sm" data-x="${a.id}" aria-label="Eliminar">Eliminar</button>` : ""}</td>` : ""}</tr>`; }).join("")}</table></div>` : `<p class="hint">No hay acuerdos con este filtro.</p>`}
       ${gestiona ? `<form class="rn-form" id="ac_f" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px;margin-top:12px"><input id="ac_t" placeholder="Nuevo acuerdo (una acción concreta)" required maxlength="200" style="grid-column:1/-1">
         <input id="ac_re" list="ac_rl" placeholder="Responsable"><datalist id="ac_rl">${nombres.map(n => `<option value="${esc(n)}">`).join("")}</datalist>
+        ${L.impHTML(esc, nombresOrg)}
         <input id="ac_d" type="date" aria-label="Fecha límite"><select id="ac_p"><option value="">Proyecto (opcional)</option>${act.map(p => `<option value="${p.id}">${esc(p.codigo || "")} · ${esc(p.nombre)}</option>`).join("")}</select>
         <button class="btn" type="submit">Añadir acuerdo</button></form>` : `<p class="hint">Vista de consulta. Los acuerdos los gestionan quienes asisten a la reunión.</p>`}</div>`;
     $app.querySelectorAll("[data-f]").forEach(b => b.onclick = () => { filtro = b.dataset.f; pinta(); });
@@ -50,10 +51,11 @@ export async function vAcuerdos(ctx) {
       A = A.filter(a => a.id !== id); pinta();
     });
     const f = $app.querySelector("#ac_f");
+    if (f) L.impBind(f, esc, nombresOrg);
     if (f) f.onsubmit = async ev => {
       ev.preventDefault();
       const texto = f.querySelector("#ac_t").value.trim(); if (!texto) return;
-      const fila = { texto, responsable: f.querySelector("#ac_re").value.trim() || null, fecha_limite: f.querySelector("#ac_d").value || null, proyecto_id: +f.querySelector("#ac_p").value || null, creado: hoy, autor };
+      const fila = { texto, responsable: f.querySelector("#ac_re").value.trim() || null, fecha_limite: f.querySelector("#ac_d").value || null, proyecto_id: +f.querySelector("#ac_p").value || null, implicados: L.impLee(f), creado: hoy, autor };
       const { data, error } = await sb.from("acuerdos").insert(fila).select().single();
       if (error) return toast("No se pudo guardar el acuerdo: " + error.message);
       A = [data, ...A]; pinta();
