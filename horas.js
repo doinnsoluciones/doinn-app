@@ -6,6 +6,10 @@ const suma = (s, n) => { const d = pd(s); d.setDate(d.getDate() + n); return iso
 const AUS = { VA: "Vacaciones", BA: "Baja", LIC: "Permiso", ND: "No disponible" };
 const nf = n => (Math.round(n * 10) / 10).toLocaleString("es-ES", { maximumFractionDigits: 1 });
 const MESES = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"];
+// Píldora de fecha: botón visible que abre el calendario del navegador
+const pildoraFecha = (id, txt, val) => `<label class="chip hx-pill" for="${id}">📅 ${txt}<input type="date" id="${id}" value="${val}" tabindex="-1"></label>`;
+const abreFecha = (el, cb) => { if (!el) return; const lab = el.closest("label"); lab.onclick = ev => { ev.preventDefault(); try { el.showPicker(); } catch { el.focus(); el.click(); } }; el.onchange = () => { if (/^\d{4}-\d{2}-\d{2}$/.test(el.value)) cb(el.value); }; };
+const fcorta = d => pd(d).toLocaleDateString("es-ES", { day: "2-digit", month: "2-digit", year: "numeric" });
 export const esDireccion = S => !!(S.perfilReal && S.perfilReal.rol === "superadmin" && !S.verComo);
 
 // ---------- Personas que deberían tener parte cada día ----------
@@ -113,10 +117,10 @@ export async function vHoras(ctx, dia) {
       ${otros.length ? `<div class="card avisos" style="border-color:var(--amber)">⏱ <b>Días con partes sin validar:</b> ${otros.map(x => `<a href="#/plan/horas/${x.d}">${pd(x.d).toLocaleDateString("es-ES", { weekday: "short", day: "numeric" })} (${x.pen.length})</a>`).join(" · ")}</div>` : ""}
       <div class="card" style="display:flex;justify-content:space-between;align-items:center;gap:8px">
         <a class="btn ghost" href="#/plan/horas/${suma(dia, -1)}" aria-label="Día anterior" style="min-width:44px">‹</a>
-        <div style="text-align:center"><label class="hx-dia" title="Elegir día"><b style="font-size:17px">${esc(larga)}</b> <span aria-hidden="true">📅</span><input type="date" id="hdia" value="${dia}" aria-label="Ir a un día"></label><div class="code">${dia === hoy ? "Hoy · " : `<a href="#/plan/horas">Ir a hoy</a> · `}horas extra del día</div></div>
+        <div style="text-align:center"><b style="font-size:17px">${esc(larga)}</b><div class="code">${dia === hoy ? "Hoy · " : ""}horas extra del día</div></div>
         <a class="btn ghost" href="#/plan/horas/${suma(dia, 1)}" aria-label="Día siguiente" style="min-width:44px">›</a>
       </div>
-      <div style="text-align:right;margin-top:8px"><a class="btn ghost sm" href="#/plan/horas/resumen">📊 Totales entre fechas y descarga</a></div>
+      <div class="hx-pills">${pildoraFecha("hdia", "Ir a fecha", dia)}${dia === hoy ? "" : `<a class="chip" href="#/plan/horas">Hoy</a>`}<a class="chip hx-pill-v" href="#/plan/horas/resumen">📊 Totales y descarga</a></div>
       <div class="ayuda" style="margin:10px 0 0">⏱ <b>Solo se apuntan las horas extra</b> (lo que se trabaja por encima de la jornada normal), no la jornada completa. Ajusta con − / + y pulsa <b>✓</b> para validar a cada persona, también si ha hecho 0 h. <b>En verde, validadas</b>; sin fondo, pendientes.</div>
       <div class="row" style="gap:8px;margin:10px 0">
         <button class="btn ghost" id="hresto" style="flex:1">Validar a 0 h los pendientes de fábrica</button>
@@ -130,7 +134,7 @@ export async function vHoras(ctx, dia) {
       </div>
     </div>`;
     const cambia = (id, d) => { const v = valor(id) ?? 0; borr.set(id, Math.max(0, Math.min(16, Math.round((v + d) * 2) / 2))); if (guardado.has(id) && borr.get(id) === guardado.get(id)) borr.delete(id); pinta(); };
-    const hd = $app.querySelector("#hdia"); if (hd) hd.onchange = () => { if (/^\d{4}-\d{2}-\d{2}$/.test(hd.value)) location.hash = `#/plan/horas/${hd.value}`; };
+    abreFecha($app.querySelector("#hdia"), v => { location.hash = `#/plan/horas/${v}`; });
     $app.querySelectorAll("[data-p]").forEach(b => b.onclick = () => cambia(+b.dataset.p, 0.5));
     $app.querySelectorAll("[data-m]").forEach(b => b.onclick = () => cambia(+b.dataset.m, -0.5));
     $app.querySelectorAll("[data-add]").forEach(b => b.onclick = () => { borr.set(+b.dataset.add, 0); pinta(); });
@@ -176,14 +180,13 @@ async function vResumen(ctx) {
     const { tot, per, pro, det, personas } = datos();
     const el = $app.querySelector("#hr_res");
     el.innerHTML = `<div class="kgrid"><div class="card k kt"><b>${nf(tot)} h</b><span>Horas extra</span></div><div class="card k kt"><b>${personas}</b><span>Personas con horas extra</span></div><div class="card k kt"><b>${personas ? nf(tot / personas) : "—"} h</b><span>Media por persona</span></div></div>
-      <div class="card"><div class="pj-top"><h2>${esc(titulo())}</h2><div style="display:flex;gap:6px;flex-wrap:wrap"><button class="btn sm" id="hr_xl">⬇ Excel</button><button class="btn sm ghost" id="hr_pdf">⬇ PDF</button></div></div>
+      <div class="card"><div class="pj-top"><h2>${esc(titulo())}</h2></div>
       <div class="seg2" style="margin:6px 0 10px">${[["persona", "Por persona"], ["proyecto", "Por proyecto"], ["detalle", "Detalle por día"]].map(([k, t]) => `<a href="javascript:void 0" data-ver="${k}" class="${f.ver === k ? "on" : ""}">${t}</a>`).join("")}</div>
       ${f.ver === "persona" ? (per.length ? `<table class="f"><tr><th>Persona</th><th style="text-align:right">Días con extra</th><th style="text-align:right">Horas</th></tr>${per.map(([n, g, h, d]) => `<tr><td>${esc(n)}${g === "Externos" ? ` <span class="code">externo</span>` : ""}</td><td style="text-align:right">${d}</td><td style="text-align:right"><b>${nf(h)} h</b></td></tr>`).join("")}<tr><td><b>Total</b></td><td></td><td style="text-align:right"><b>${nf(tot)} h</b></td></tr></table>` : `<div class="empty">Sin horas extra en estas fechas.</div>`)
       : f.ver === "proyecto" ? (pro.length ? `<table class="f"><tr><th>Proyecto</th><th style="text-align:right">Partes con extra</th><th style="text-align:right">Horas</th></tr>${pro.map(([n, h, d]) => `<tr><td>${esc(n)}</td><td style="text-align:right">${d}</td><td style="text-align:right"><b>${nf(h)} h</b></td></tr>`).join("")}<tr><td><b>Total</b></td><td></td><td style="text-align:right"><b>${nf(tot)} h</b></td></tr></table>` : `<div class="empty">Sin horas extra en estas fechas.</div>`)
       : (det.length ? `<div style="overflow-x:auto"><table class="f"><tr><th>Fecha</th><th>Persona</th><th style="text-align:right">Horas</th><th>Proyecto</th></tr>${det.map(([d, n, h, p]) => `<tr><td><a href="#/plan/horas/${d}">${pd(d).toLocaleDateString("es-ES", { weekday: "short", day: "numeric", month: "short" })}</a></td><td>${esc(n)}</td><td style="text-align:right">${nf(h)} h</td><td>${esc(p)}</td></tr>`).join("")}</table></div>` : `<div class="empty">Sin horas extra en estas fechas.</div>`)}
       <p class="hint">Solo cuentan las horas extra apuntadas (los días validados a 0 h no suman).</p></div>`;
     el.querySelectorAll("[data-ver]").forEach(a => a.onclick = () => { f.ver = a.dataset.ver; tabla(); });
-    el.querySelector("#hr_xl").onclick = excel; el.querySelector("#hr_pdf").onclick = pdf;
   };
   const nombre = () => `horas-extra_${f.desde}_${f.hasta}`;
   const excel = async () => {
@@ -213,17 +216,20 @@ async function vResumen(ctx) {
   const gente = S.operarios.filter(o => o.grupo === "Taller" || o.grupo === "Externos").sort((a, b) => a.nombre.localeCompare(b.nombre, "es"));
   const proys = S.proyectos.filter(p => !p.archivado).sort((a, b) => (a.nombre || "").localeCompare(b.nombre || "", "es"));
   $app.innerHTML = `<div class="pnav"><div class="seg2"><a href="#/plan/proyectos">Proyectos</a><a href="#/plan/personal">Recursos</a><a class="on" href="#/plan/horas">Horas</a>${can("stats") ? `<a href="#/plan/stats">Estadísticas</a>` : ""}</div><a class="btn ghost sm" href="#/plan/horas">‹ Parte diario</a></div>
-    <div class="card hr-fil"><label>Desde<input type="date" id="hr_d" value="${f.desde}"></label><label>Hasta<input type="date" id="hr_h" value="${f.hasta}"></label>
+    <div class="card hr-fil">
+      <div class="hr-fech"><span class="code">Fechas</span>${pildoraFecha("hr_d", `Desde <b>${fcorta(f.desde)}</b>`, f.desde)}<span class="code">→</span>${pildoraFecha("hr_h", `Hasta <b>${fcorta(f.hasta)}</b>`, f.hasta)}
+        <span class="hr-desc"><button class="chip hx-pill-v" id="hr_xl">⬇ Descargar Excel</button><button class="chip hx-pill-v" id="hr_pdf">⬇ Descargar PDF</button></span></div>
+      <div class="hr-pre">${PRESETS.map(([k, t]) => `<button class="chip sm" data-pre="${k}">${t}</button>`).join("")}</div>
       <label>Persona<select id="hr_p"><option value="">Todas</option>${gente.map(o => `<option value="${o.id}" ${String(o.id) === f.per ? "selected" : ""}>${esc(o.nombre)}</option>`).join("")}</select></label>
-      <label>Proyecto<select id="hr_y"><option value="">Todos</option><option value="0" ${f.proy === "0" ? "selected" : ""}>Fábrica (sin proyecto)</option>${proys.map(p => `<option value="${p.id}" ${String(p.id) === f.proy ? "selected" : ""}>${esc(p.codigo || "")} · ${esc(p.nombre)}</option>`).join("")}</select></label>
-      <div class="hr-pre">${PRESETS.map(([k, t]) => `<button class="chip sm" data-pre="${k}">${t}</button>`).join("")}</div></div>
+      <label>Proyecto<select id="hr_y"><option value="">Todos</option><option value="0" ${f.proy === "0" ? "selected" : ""}>Fábrica (sin proyecto)</option>${proys.map(p => `<option value="${p.id}" ${String(p.id) === f.proy ? "selected" : ""}>${esc(p.codigo || "")} · ${esc(p.nombre)}</option>`).join("")}</select></label></div>
     <div id="hr_res"></div>`;
   const q = id => $app.querySelector(id);
-  const fechas = () => { const d = q("#hr_d").value, h = q("#hr_h").value; if (!d || !h) return; if (d > h) return toast("La fecha «desde» es posterior a «hasta»"); f.desde = d; f.hasta = h; carga(); };
-  q("#hr_d").onchange = fechas; q("#hr_h").onchange = fechas;
+  const fechas = (d, h) => { if (!d || !h) return; if (d > h) return toast("La fecha «desde» es posterior a «hasta»"); f.desde = d; f.hasta = h; vResumen(ctx); };
+  abreFecha(q("#hr_d"), v => fechas(v, f.hasta)); abreFecha(q("#hr_h"), v => fechas(f.desde, v));
+  q("#hr_xl").onclick = excel; q("#hr_pdf").onclick = pdf;
   q("#hr_p").onchange = () => { f.per = q("#hr_p").value; tabla(); };
   q("#hr_y").onchange = () => { f.proy = q("#hr_y").value; tabla(); };
-  $app.querySelectorAll("[data-pre]").forEach(b => b.onclick = () => { const [d, h] = PRESETS.find(x => x[0] === b.dataset.pre)[2](); q("#hr_d").value = d; q("#hr_h").value = h; fechas(); });
+  $app.querySelectorAll("[data-pre]").forEach(b => { const [d, h] = PRESETS.find(x => x[0] === b.dataset.pre)[2](); if (d === f.desde && h === f.hasta) b.classList.add("on"); b.onclick = () => fechas(d, h); });
   carga();
 }
 
