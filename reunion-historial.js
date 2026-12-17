@@ -7,7 +7,7 @@ const falta = e => !!e && /does not exist|schema cache|42P01|PGRST20[45]|Could n
 
 export async function vHistorial(ctx) {
   const { $app, S, sb, esc, toast } = ctx;
-  if (!L.puedeReunion(S)) { $app.innerHTML = `<div class="empty">El historial es para quienes asisten a la reunión diaria.</div>`; return; }
+  if (!L.puedeReunion(S)) { $app.innerHTML = `<div class="empty">El historial es para quienes asisten al pulso de fábrica.</div>`; return; }
   const esSuper = !!(S.perfilReal && S.perfilReal.rol === "superadmin" && !S.verComo);
   $app.innerHTML = `<div class="loading">Cargando el historial…</div>`;
   const desde = L.suma(L.isoLocal(), -180);
@@ -25,16 +25,16 @@ export async function vHistorial(ctx) {
     <td title="${esc(p.join(", "))}">${p.length || "—"}</td><td>${esc((d.notas || "").slice(0, 140))}</td>
     <td style="white-space:nowrap"><a class="btn ghost sm" href="#/panel/reunion/${d.fecha}">${esSuper ? "Abrir / editar" : "Ver"}</a>${esSuper ? ` <button class="btn ghost sm" data-del="${d.fecha}">Eliminar</button>` : ""}</td></tr>`; };
   $app.innerHTML = `${L.pnav(S, "reunion")}
-    <div class="card"><div class="pj-top"><h2>Historial de reuniones <small class="code">últimos 6 meses</small></h2><a class="btn sm" href="#/panel/reunion">← Reunión de hoy</a></div>
+    <div class="card"><div class="pj-top"><h2>Historial del pulso de fábrica <small class="code">últimos 6 meses</small></h2><a class="btn sm" href="#/panel/reunion">← Pulso de hoy</a></div>
     ${D.length ? `<div style="overflow-x:auto"><table class="f"><tr><th>Día</th><th>Dirige</th><th>Duración</th><th>Asistentes</th><th>Notas</th><th></th></tr>${D.map(fila).join("")}</table></div>` : `<p class="hint">Aún no hay reuniones guardadas. Aparecerán aquí al pulsar «Empezar» en la pestaña Reunión.</p>`}
     <p class="hint">«Asistentes» cuenta los presentes y los que llegaron tarde (pasa el ratón para ver los nombres).${esSuper ? " Como SuperAdmin puedes abrir cualquier día para corregirlo o eliminarlo." : " Para corregir un día, habla con dirección."}</p></div>`;
   $app.querySelectorAll("[data-del]").forEach(b => b.onclick = async () => {
     const f = b.dataset.del;
-    if (!confirm(`¿Eliminar la reunión del ${f}?\n\nSe borran su asistencia, sus notas y su foto de KPIs. Los acuerdos NO se borran. No se puede deshacer.`)) return;
+    if (!confirm(`¿Eliminar el pulso del ${f}?\n\nSe borran su asistencia, sus notas y su foto de KPIs. Los acuerdos NO se borran. No se puede deshacer.`)) return;
     for (const t of ["reunion_asistencia", "kpi_diario", "reunion_dia"]) {
       const { error } = await sb.from(t).delete().eq("fecha", f);
       if (error) return toast("No se pudo eliminar: " + error.message);
     }
-    toast("Reunión eliminada"); vHistorial(ctx);
+    toast("Pulso eliminado"); vHistorial(ctx);
   });
 }
