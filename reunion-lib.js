@@ -50,6 +50,7 @@ export function repartoPersonal({ operarios = [], jornadas = [], asignaciones = 
 export function estadoAcuerdo(a, hoy) {
   if (a.estado === "hecho") return a.cerrado_en && a.fecha_limite && a.cerrado_en > a.fecha_limite ? "hecho tarde" : "hecho";
   if (a.estado === "descartado") return "descartado";
+  if (a.estado === "reserva") return "en cartera";
   if (!a.fecha_limite) return "abierto";
   return a.fecha_limite < hoy ? "vencido" : a.fecha_limite === hoy ? "hoy" : "abierto";
 }
@@ -82,6 +83,34 @@ export function fotoKpi({ fabAyer = 0, cargAyer = 0, cargasPrev = 0, cargasOk = 
     acuerdos_abiertos: acuerdos.filter(a => a.estado === "abierto").length, acuerdos_vencidos: acuerdos.filter(a => estadoAcuerdo(a, hoy) === "vencido").length,
   };
 }
+
+// Cartera de acciones: acuerdos en reserva (estado «reserva») que se activan en un pulso cuando se crea conveniente
+export const carteraHTML = (items, { esc, fd, P, edita, lim, nombres = [], abierta = false }) => `<details class="rn-cart" ${abierta ? "open" : ""}><summary><b>Cartera de acciones</b> <small class="code">${items.length} en reserva · se activan cuando convenga</small></summary>
+  ${items.length ? items.map(a => { const p = P.get(a.proyecto_id); return `<div class="lrow rn-ac" data-cart="${a.id}"><div style="flex:1"><b>${esc(a.texto)}</b><div class="code">${esc(a.responsable || "Sin responsable")}${(a.implicados || []).length ? " · Implicados: " + esc(a.implicados.join(", ")) : ""}${p ? " · " + esc(p.nombre) : ""} · en cartera desde ${fd(a.cartera_desde || a.creado)}</div>
+    ${edita ? `<div class="cart-act" hidden><input class="ca-r" list="ca_rl" placeholder="Responsable" value="${esc(a.responsable || "")}"><input class="ca-d" type="date" value="${lim || ""}" aria-label="Fecha límite"><button class="btn lime sm" data-cok="${a.id}">Activar ahora</button><button class="link" type="button" data-cno>Cancelar</button></div>` : ""}</div>
+    ${edita ? `<div class="r rn-ch"><button class="btn sm" data-cact="${a.id}">Activar</button><button class="btn ghost sm" data-cdes="${a.id}">Descartar</button></div>` : ""}</div>`; }).join("") : `<div class="code" style="padding:8px 0">No hay acciones en reserva. Al crear un acuerdo, marca «Guardar en la cartera» para dejarlo aquí sin activarlo.</div>`}
+  ${edita ? `<datalist id="ca_rl">${nombres.map(n => `<option value="${esc(n)}">`).join("")}</datalist>` : ""}</details>`;
+export function carteraBind(root, { sb, hoy, toast, onCambio }) {
+  root.querySelectorAll("[data-cact]").forEach(b => b.onclick = () => { const f = root.querySelector(`[data-cart="${b.dataset.cact}"] .cart-act`); if (f) { f.hidden = !f.hidden; if (!f.hidden) f.querySelector(".ca-r").focus(); } });
+  root.querySelectorAll("[data-cno]").forEach(b => b.onclick = () => { b.closest(".cart-act").hidden = true; });
+  root.querySelectorAll("[data-cok]").forEach(b => b.onclick = async () => {
+    const f = b.closest(".cart-act"), id = +b.dataset.cok;
+    const c = { estado: "abierto", responsable: f.querySelector(".ca-r").value.trim() || null, fecha_limite: f.querySelector(".ca-d").value || null, creado: hoy, cerrado_en: null, actualizado: new Date().toISOString() };
+    const { error } = await sb.from("acuerdos").update(c).eq("id", id);
+    if (error) return toast("No se pudo activar: " + error.message);
+    toast("Acción activada: ya es un acuerdo abierto"); onCambio(id, c);
+  });
+  root.querySelectorAll("[data-cdes]").forEach(b => b.onclick = async () => {
+    if (!confirm("¿Descartar esta acción de la cartera?")) return;
+    const id = +b.dataset.cdes, c = { estado: "descartado", cerrado_en: hoy, actualizado: new Date().toISOString() };
+    const { error } = await sb.from("acuerdos").update(c).eq("id", id);
+    if (error) return toast("No se pudo descartar: " + error.message);
+    onCambio(id, c);
+  });
+}
+// Casilla del formulario de acuerdos: guardarlo en la cartera en lugar de activarlo
+export const carteraCheck = () => `<label class="code" style="grid-column:1/-1;display:flex;align-items:center;gap:6px"><input type="checkbox" class="ac-cart" style="width:16px;height:16px"> Guardar en la cartera de acciones (sin activar: se activará en un pulso cuando convenga)</label>`;
+export const filaCartera = (fila, root, hoy) => { const c = root.querySelector(".ac-cart"); return c && c.checked ? { ...fila, estado: "reserva", fecha_limite: null, cartera_desde: hoy } : fila; };
 
 // Barra de pestañas del Panel (la misma en todas las pantallas)
 export const pnav = (S, on, mes = "") => {

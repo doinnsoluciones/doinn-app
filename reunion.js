@@ -71,7 +71,7 @@ export async function vReunion(ctx, fechaParam) {
     sb.from("reunion_asistentes").select("*").eq("activo", true).order("orden"),
     sb.from("reunion_dia").select("*").eq("fecha", fecha).maybeSingle(),
     sb.from("reunion_asistencia").select("*").eq("fecha", fecha),
-    sb.from("acuerdos").select("*").or(`estado.eq.abierto,cerrado_en.gte.${desde30}`).order("fecha_limite", { ascending: true, nullsFirst: false }),
+    sb.from("acuerdos").select("*").or(`estado.eq.abierto,estado.eq.reserva,cerrado_en.gte.${desde30}`).order("fecha_limite", { ascending: true, nullsFirst: false }),
     sb.from("kpi_diario").select("*").lt("fecha", fecha).order("fecha", { ascending: false }).limit(7),
   ]);
   const sinTablas = [ase, dia, asi, acu, kpi].some(r => falta(r.error));
@@ -147,7 +147,7 @@ export async function vReunion(ctx, fechaParam) {
   };
   const bloqueAcuerdos = () => {
     const ab = abiertos().map(a => ({ a, e: L.estadoAcuerdo(a, hoy) })).sort((x, y) => ({ vencido: 0, hoy: 1, abierto: 2 }[x.e] - { vencido: 0, hoy: 1, abierto: 2 }[y.e]));
-    const cerr = E.acuerdos.filter(a => a.estado !== "abierto" && a.cerrado_en && a.cerrado_en >= L.suma(hoy, -7));
+    const cerr = E.acuerdos.filter(a => !["abierto", "reserva"].includes(a.estado) && a.cerrado_en && a.cerrado_en >= L.suma(hoy, -7));
     const lim = L.diaSiguiente(fecha, fest);
     return `<div class="card"><h2>6 · Acuerdos ${minutosTxt(3)} <a class="code" href="#/panel/acuerdos">ver todos →</a> <small class="code">${ab.length} abiertos${ab.some(x => x.e === "vencido") ? ` · <b style="color:var(--red)">${ab.filter(x => x.e === "vencido").length} vencidos</b>` : ""}</small></h2>
       ${ab.length ? ab.map(({ a, e }) => { const p = P.get(a.proyecto_id); return `<div class="lrow rn-ac"><div><b>${esc(a.texto)}</b><div class="code">${esc(a.responsable || "Sin responsable")}${(a.implicados || []).length ? " · Implicados: " + esc(a.implicados.join(", ")) : ""}${p ? " · " + esc(p.nombre) : ""} · creado ${fd(a.creado)}</div></div>
@@ -158,7 +158,9 @@ export async function vReunion(ctx, fechaParam) {
         ${L.impHTML(esc, nombresOrg)}
         <input id="rn_d" type="date" value="${lim}" aria-label="Fecha límite">
         <select id="rn_p"><option value="">Proyecto (opcional)</option>${act.map(p => `<option value="${p.id}">${esc(p.codigo || "")} · ${esc(p.nombre)}</option>`).join("")}</select>
+        ${L.carteraCheck()}
         <button class="btn" type="submit">Añadir acuerdo</button></form>` : ""}
+      ${L.carteraHTML(E.acuerdos.filter(a => a.estado === "reserva"), { esc, fd, P, edita: edita && !sinTablas, lim, nombres: E.asistentes.map(s => s.nombre), abierta: S.rnCartOpen })}
       ${cerr.length ? `<details class="rn-cerr"><summary>Cerrados esta semana (${cerr.length})</summary>${cerr.map(a => `<div class="code">${a.estado === "hecho" ? "✓" : "✗"} ${esc(a.texto)} · ${esc(a.responsable || "")} · ${L.estadoAcuerdo(a, hoy)}</div>`).join("")}</details>` : ""}</div>`;
   };
   const bloqueFabrica = () => `<div class="card" id="rn_fab"><h2>4 · Situación de fábrica ${minutosTxt(3)} <small class="code">elementos pendientes en cada fase</small></h2><div class="loading">Calculando…</div></div>`;
@@ -227,12 +229,15 @@ export async function vReunion(ctx, fechaParam) {
       if (error) return toast("No se pudo guardar: " + error.message);
       E.acuerdos = E.acuerdos.map(a => a.id === id ? { ...a, ...cambios } : a); pinta();
     });
+    const ct = $app.querySelector(".rn-cart");
+    if (ct) { ct.ontoggle = () => { S.rnCartOpen = ct.open; }; L.carteraBind(ct, { sb, hoy: fecha, toast, onCambio: (id, c) => { E.acuerdos = E.acuerdos.map(a => a.id === id ? { ...a, ...c } : a); pinta(); } }); }
     const f = $app.querySelector("#rn_f");
     if (f) L.impBind(f, esc, nombresOrg);
     if (f) f.onsubmit = async ev => {
       ev.preventDefault();
       const texto = f.querySelector("#rn_t").value.trim(); if (!texto) return;
-      const fila = { texto, responsable: f.querySelector("#rn_r").value.trim() || null, fecha_limite: f.querySelector("#rn_d").value || null, proyecto_id: +f.querySelector("#rn_p").value || null, implicados: L.impLee(f), creado: fecha, autor };
+      const fila = L.filaCartera({ texto, responsable: f.querySelector("#rn_r").value.trim() || null, fecha_limite: f.querySelector("#rn_d").value || null, proyecto_id: +f.querySelector("#rn_p").value || null, implicados: L.impLee(f), creado: fecha, autor }, f, fecha);
+      if (fila.estado === "reserva") S.rnCartOpen = true;
       const { data, error } = await sb.from("acuerdos").insert(fila).select().single();
       if (error) return toast("No se pudo guardar el acuerdo: " + error.message);
       E.acuerdos = [...E.acuerdos, data]; pinta();
