@@ -3,7 +3,7 @@
 const iso = d => d.toLocaleDateString("sv-SE");
 const pd = s => new Date(s + "T00:00:00");
 const suma = (s, n) => { const d = pd(s); d.setDate(d.getDate() + n); return iso(d); };
-const AUS = { VA: "Vacaciones", BA: "Baja", LIC: "Permiso", ND: "No disponible" };
+const AUS = { VA: "Vacaciones", BA: "Baja", LIC: "Permiso", SJ: "Ausencia sin justificar", ND: "No disponible" };
 const nf = n => (Math.round(n * 10) / 10).toLocaleString("es-ES", { maximumFractionDigits: 1 });
 const MESES = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"];
 // Iconos de línea (mismo trazo que la cabecera)

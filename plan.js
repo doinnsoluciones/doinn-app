@@ -16,10 +16,11 @@ const COD = {
   BA: ["Baja", "#E62643", ""], MU: ["Mutua", "#C2508F", "MUT"], ND: ["No disponible", "#5B6770", "N. D."], LB: ["Libre", "#D5DCDC", "LB"],
   // Viajes: dos violetas parecidos entre sí y distintos del resto
   VI: ["Viaje ida", "#6D3FD1", "V. I."], VV: ["Viaje vuelta", "#9B7BE6", "V. V."],
+  SJ: ["Ausencia sin justificar", "#8E1B2E", "A. S. J."],
 };
 const CON_PROY = ["MO", "DM", "VI", "VV", "PV", "RE"];
 // Leyenda y marcado: producción y resto (ausencias y formación)
-const COD_PROD = ["MO", "DM", "VI", "VV", "FA", "RE"], COD_OTROS = ["FO", "VA", "BA", "MU", "ND"];
+const COD_PROD = ["MO", "DM", "VI", "VV", "FA", "RE"], COD_OTROS = ["FO", "VA", "BA", "MU", "SJ", "ND"];
 // Tareas que se pueden añadir como segunda (o tercera) tarea del día
 // Nombre corto de cada tarea para las franjas de un solo día (varias tareas el mismo día)
 const CORTO = { FA: "Fáb.", MU: "Mutua", VI: "Ida", VV: "Vuelta", MO: "Mont.", DM: "Desm.", RE: "Reun.", FO: "Form." };
@@ -170,8 +171,8 @@ const ZOOM = [[14, 64], [28, 44], [42, 30], [84, 17]];
 // Qué códigos puede marcar cada rol (el resto, solo SuperAdmin)
 const COD_TRABAJO = [...COD_PROD, "FO"];
 const COD_AUSENCIA = ["VA", "BA", "MU"];
-// Ausencias que pueden ser privadas. Por defecto: Baja → solo su responsable; el resto → todos
-const AUS_PRIV = ["VA", "BA", "LIC"], PRIV_DEF = { BA: true };
+// Ausencias que pueden ser privadas. Por defecto: Baja y Ausencia sin justificar → solo su responsable; el resto → todos
+const AUS_PRIV = ["VA", "BA", "LIC", "SJ"], PRIV_DEF = { BA: true, SJ: true };
 const GRUPOS_PER = [["Vehículos", o => o.grupo === "Vehículos"], ["Fronts", o => o.grupo === "Fronts"], ["Oficina técnica", o => o.grupo === "OT"], ["Taller y montaje", o => o.grupo === "Taller"], ["Externos", o => o.grupo === "Externos"], ["Subcontratas", o => o.grupo === "Subcontratas"]];
 
 export async function vPlan(ctx, modo, ini, opt = {}) {
@@ -216,7 +217,7 @@ export async function vPlan(ctx, modo, ini, opt = {}) {
   // Permisos de marcado en Personal
   // Permisos de marcado: superadmin todo · Front/encargado/TL producción en taller, externos y subcontratas · cada Front su propia fila completa · cada uno sus vacaciones y bajas
   const yo = S.perfil && S.perfil.operario_id, gestor = ctx.can("marcarProd"), propio = ctx.can("escaner");
-  const PROD_G = ["Vehículos", "Taller", "Externos", "Subcontratas"], COD_P = [...COD_PROD, "FO", "MU", "ND"];
+  const PROD_G = ["Vehículos", "Taller", "Externos", "Subcontratas"], COD_P = [...COD_PROD, "FO", "MU", "SJ", "ND"];
   const codigosFila = o => superA ? [...COD_PROD, ...COD_OTROS] : [...(gestor && PROD_G.includes(o.grupo) ? COD_P : []), ...(propio && yo && o.id === yo ? (o.grupo === "Fronts" ? [...(gestor && PROD_G.includes(o.grupo) ? [] : COD_P), ...COD_AUSENCIA] : COD_AUSENCIA) : [])];
   const puedeFila = o => codigosFila(o).length > 0;
   const misCodigos = ids => { const ls = ids.map(id => codigosFila(S.operarios.find(o => o.id === id) || {})); return [...COD_PROD, ...COD_OTROS].filter(c => ls.every(l => l.includes(c))); };

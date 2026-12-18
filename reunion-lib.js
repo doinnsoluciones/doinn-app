@@ -10,7 +10,7 @@ export const diaAnterior = (s, festivos = new Set()) => { let d = suma(s, -1); f
 export const diaSiguiente = (s, festivos = new Set()) => { let d = suma(s, 1); for (let i = 0; i < 15 && !esLaborable(d, festivos); i++) d = suma(d, 1); return d; };
 
 // Códigos de jornada (los mismos que la Planificación)
-export const AUSENCIA = new Set(["VA", "BA", "LIC", "ND", "LB"]);
+export const AUSENCIA = new Set(["VA", "BA", "LIC", "SJ", "ND", "LB"]);
 export const MONTAJE = new Set(["MO", "DM", "VI", "VV", "PV"]);
 export const FASES_MONTAJE = new Set(["Montaje", "Desmontaje"]);
 
@@ -87,8 +87,8 @@ export function fotoKpi({ fabAyer = 0, cargAyer = 0, cargasPrev = 0, cargasOk = 
 // Cartera de acciones: acuerdos en reserva (estado «reserva») que se activan en un pulso cuando se crea conveniente
 export const carteraHTML = (items, { esc, fd, P, edita, lim, nombres = [], abierta = false }) => `<details class="rn-cart" ${abierta ? "open" : ""}><summary><b>Cartera de acciones</b> <small class="code">${items.length} en reserva · se activan cuando convenga</small></summary>
   ${items.length ? items.map(a => { const p = P.get(a.proyecto_id); return `<div class="lrow rn-ac" data-cart="${a.id}"><div style="flex:1"><b>${esc(a.texto)}</b><div class="code">${esc(a.responsable || "Sin responsable")}${(a.implicados || []).length ? " · Implicados: " + esc(a.implicados.join(", ")) : ""}${p ? " · " + esc(p.nombre) : ""} · en cartera desde ${fd(a.cartera_desde || a.creado)}</div>
-    ${edita ? `<div class="cart-act" hidden><input class="ca-r" list="ca_rl" placeholder="Responsable" value="${esc(a.responsable || "")}"><input class="ca-d" type="date" value="${lim || ""}" aria-label="Fecha límite"><button class="btn lime sm" data-cok="${a.id}">Activar ahora</button><button class="link" type="button" data-cno>Cancelar</button></div>` : ""}</div>
-    ${edita ? `<div class="r rn-ch"><button class="btn sm" data-cact="${a.id}">Activar</button><button class="btn ghost sm" data-cdes="${a.id}">Descartar</button></div>` : ""}</div>`; }).join("") : `<div class="code" style="padding:8px 0">No hay acciones en reserva. Al crear un acuerdo, marca «Guardar en la cartera» para dejarlo aquí sin activarlo.</div>`}
+    ${edita ? `<div class="cart-act" hidden><input class="ca-r" list="ca_rl" placeholder="Responsable" value="${esc(a.responsable || "")}"><label class="code ac-fo">Fecha objetivo <input class="ca-d" type="date" value="${lim || ""}"></label><button class="btn lime sm" data-cok="${a.id}">Activar ahora</button><button class="link" type="button" data-cno>Cancelar</button></div>` : ""}</div>
+    ${edita ? `<div class="r rn-ch"><button class="btn ghost sm" data-ed="${a.id}">Editar</button><button class="btn sm" data-cact="${a.id}">Activar</button><button class="btn ghost sm" data-cdes="${a.id}">Descartar</button></div>` : ""}</div>`; }).join("") : `<div class="code" style="padding:8px 0">No hay acciones en reserva. Al crear un acuerdo, marca «Guardar en la cartera» para dejarlo aquí sin activarlo.</div>`}
   ${edita ? `<datalist id="ca_rl">${nombres.map(n => `<option value="${esc(n)}">`).join("")}</datalist>` : ""}</details>`;
 export function carteraBind(root, { sb, hoy, toast, onCambio }) {
   root.querySelectorAll("[data-cact]").forEach(b => b.onclick = () => { const f = root.querySelector(`[data-cart="${b.dataset.cact}"] .cart-act`); if (f) { f.hidden = !f.hidden; if (!f.hidden) f.querySelector(".ca-r").focus(); } });
@@ -126,10 +126,49 @@ export const puedeReunion = S => { const p = S && S.perfil; if (!p || !p.aprobad
 // Personas implicadas en un acuerdo: desplegable con la plantilla (orden alfabético por nombre de pila) u «Otro (externo)» con texto libre; se pueden añadir varias
 export const nombresOrg = S => [...new Set((S.operarios || []).filter(o => o.activo !== false).map(o => (o.nombre || "").trim()).filter(Boolean))].sort((a, b) => a.localeCompare(b, "es", { sensitivity: "base" }));
 const impFila = (esc, nombres, val = "") => { const ext = !!val && !nombres.includes(val); return `<div class="imp-f" style="display:flex;gap:6px;align-items:center"><select class="imp-s" aria-label="Persona implicada"><option value="">Implicado (opcional)</option>${nombres.map(n => `<option ${n === val ? "selected" : ""}>${esc(n)}</option>`).join("")}<option value="__ext" ${ext ? "selected" : ""}>Otro (externo)…</option></select><input class="imp-x" placeholder="Nombre y empresa del externo" maxlength="80" value="${ext ? esc(val) : ""}" style="${ext ? "" : "display:none"}"></div>`; };
-export const impHTML = (esc, nombres) => `<div class="imp" style="grid-column:1/-1;display:flex;flex-wrap:wrap;gap:6px;align-items:center"><div class="imp-l" style="display:flex;flex-wrap:wrap;gap:6px">${impFila(esc, nombres)}</div><button type="button" class="link imp-a">+ Añadir otro implicado</button></div>`;
+export const impHTML = (esc, nombres, vals = []) => `<div class="imp" style="grid-column:1/-1;display:flex;flex-wrap:wrap;gap:6px;align-items:center"><div class="imp-l" style="display:flex;flex-wrap:wrap;gap:6px">${(vals.length ? vals : [""]).map(v => impFila(esc, nombres, v)).join("")}</div><button type="button" class="link imp-a">+ Añadir otro implicado</button></div>`;
 export const impBind = (root, esc, nombres) => root.querySelectorAll(".imp").forEach(w => {
   const bind = f => { const s = f.querySelector(".imp-s"), x = f.querySelector(".imp-x"); s.onchange = () => { x.style.display = s.value === "__ext" ? "" : "none"; if (s.value === "__ext") x.focus(); }; };
   w.querySelectorAll(".imp-f").forEach(bind);
   w.querySelector(".imp-a").onclick = () => { const l = w.querySelector(".imp-l"); l.insertAdjacentHTML("beforeend", impFila(esc, nombres)); bind(l.lastElementChild); };
 });
 export const impLee = root => [...new Set([...root.querySelectorAll(".imp-f")].map(f => { const s = f.querySelector(".imp-s").value; return s === "__ext" ? f.querySelector(".imp-x").value.trim() : s; }).filter(Boolean))];
+
+// ---------- Semanas ISO (lunes a domingo) ----------
+export const semanaISO = s => { const d = pd(s); const dn = d.getUTCDay() || 7; d.setUTCDate(d.getUTCDate() + 4 - dn); const y = d.getUTCFullYear(), y0 = new Date(Date.UTC(y, 0, 1, 12)); return { w: Math.ceil(((d - y0) / 864e5 + 1) / 7), y }; };
+export const lunesDe = s => { const d = pd(s); return suma(s, -((d.getUTCDay() + 6) % 7)); };
+export const MSG_SEMANA = s => { const { w, y } = semanaISO(s); return `Ahora estamos en la semana ${w} del año ${y}`; };
+
+// ---------- Editar un acuerdo (pulso y pestaña Acuerdos) ----------
+// Inicio = cuando se crea la acción o se lanza al equipo desde la cartera (campo «creado»). Objetivo = fecha en que debe estar hecho.
+export const fechasTxt = (a, fd) => a.estado === "reserva" ? `en cartera desde ${fd(a.cartera_desde || a.creado)}` : `inicio ${a.creado ? fd(a.creado) : "—"}`;
+export function editaAcuerdo(a, { sb, esc, fd, nombres = [], nombresOrg = [], proyectos = [], toast, onOk }) {
+  const box = document.createElement("div");
+  const res = a.estado === "reserva";
+  box.innerHTML = `<div class="modal" id="ac_ed"><form class="card mbox frm rn-form ac-ed" style="max-width:560px;display:grid;grid-template-columns:1fr 1fr;gap:10px">
+    <h2 style="grid-column:1/-1;margin:0">Editar acuerdo</h2>
+    <label class="code" style="grid-column:1/-1">Acuerdo<textarea id="ae_t" rows="2" maxlength="200" required>${esc(a.texto || "")}</textarea></label>
+    <label class="code">Responsable<input id="ae_r" list="ae_rl" value="${esc(a.responsable || "")}"></label><datalist id="ae_rl">${[...new Set([...nombres, ...nombresOrg])].map(n => `<option value="${esc(n)}">`).join("")}</datalist>
+    <label class="code">Proyecto<select id="ae_p"><option value="">Sin proyecto</option>${proyectos.map(p => `<option value="${p.id}" ${p.id === a.proyecto_id ? "selected" : ""}>${esc(p.codigo || "")} · ${esc(p.nombre)}</option>`).join("")}</select></label>
+    <div class="code" style="grid-column:1/-1">Implicados</div>${impHTML(esc, nombresOrg, a.implicados || [])}
+    <div class="code"><b>${res ? "En cartera desde" : "Fecha de inicio"}</b><div style="height:40px;display:flex;align-items:center">${fd(res ? (a.cartera_desde || a.creado) : a.creado) || "—"}</div><small>${res ? "Empieza a contar al activarlo" : "Cuando se creó o se lanzó al equipo"}</small></div>
+    ${res ? `<div class="code"><b>Fecha objetivo</b><div style="height:40px;display:flex;align-items:center">Se pone al activarlo</div></div>` : `<label class="code"><b>Fecha objetivo</b><input id="ae_d" type="date" value="${a.fecha_limite || ""}"><small>Cuándo tiene que estar hecho</small></label>`}
+    <div style="grid-column:1/-1;display:flex;gap:8px;justify-content:flex-end;margin-top:4px"><button type="button" class="btn ghost" id="ae_x">Cancelar</button><button class="btn" type="submit">Guardar cambios</button></div></form></div>`;
+  document.body.appendChild(box);
+  const f = box.querySelector("form"), cierra = () => box.remove();
+  impBind(f, esc, nombresOrg);
+  box.querySelector("#ae_x").onclick = cierra;
+  box.querySelector(".modal").onclick = e => { if (e.target.id === "ac_ed") cierra(); };
+  f.querySelector("#ae_t").focus();
+  f.onsubmit = async ev => {
+    ev.preventDefault();
+    const texto = f.querySelector("#ae_t").value.trim(); if (!texto) return toast("Escribe el acuerdo.");
+    const d = f.querySelector("#ae_d");
+    const c = { texto, responsable: f.querySelector("#ae_r").value.trim() || null, proyecto_id: +f.querySelector("#ae_p").value || null, implicados: impLee(f), actualizado: new Date().toISOString() };
+    if (d) { if (d.value && a.creado && d.value < a.creado) return toast("La fecha objetivo no puede ser anterior a la de inicio."); c.fecha_limite = d.value || null; }
+    const { error } = await sb.from("acuerdos").update(c).eq("id", a.id);
+    if (error) return toast("No se pudo guardar: " + error.message);
+    cierra(); toast("Acuerdo actualizado"); onOk && onOk(a.id, c);
+  };
+}
+export const bindEditar = (root, lista, opts) => root.querySelectorAll("[data-ed]").forEach(b => b.onclick = ev => { ev.preventDefault(); const a = lista().find(x => x.id === +b.dataset.ed); if (a) editaAcuerdo(a, opts); });

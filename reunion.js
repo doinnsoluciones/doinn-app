@@ -1,9 +1,9 @@
 // Pulso de fábrica, antes «reunión diaria» (15 min, de oficina técnica a la carga del camión; sin montaje ni horas).
-// Orden del día: asistencia · fijos en fábrica frente a montaje · ayer · hoy y próximos 7 días (con incidencias) · acuerdos.
+// Orden del día: asistencia · fijos en fábrica frente a montaje · ayer · situación de fábrica · riesgos e incidencias · cargas de las 4 próximas semanas · acuerdos.
 // Los KPIs salen solos de lo que ya se escanea y se planifica; la reunión solo añade asistencia, acuerdos y notas.
 // Requiere ejecutar sql/040_reunion.sql una vez. Sin esas tablas la pantalla funciona en solo lectura.
 const V = new URL(import.meta.url).search;
-const { ordenProyectos, semaforo, enMarcha } = await import("./estados.js" + V);
+const { ordenProyectos, semaforo, enMarcha, caido: caidoR, confirmado: confirmadoR } = await import("./estados.js" + V);
 const L = await import("./reunion-lib.js" + V);
 
 const MIN = 15; // duración objetivo
@@ -35,7 +35,15 @@ const CSS = `.rn{--c-v:#93D500;--c-a:#F2C200;--c-o:#F58A2E;--c-r:#C8102E;--c-g:#
 .rn textarea{height:auto;width:100%;padding:8px 10px;box-sizing:border-box}
 .rn-form #rn_t{grid-column:1/-1}
 .rn-ac .r{display:flex;flex-direction:column;align-items:flex-end;gap:6px}
-.rn-cerr{margin-top:10px}`;
+.rn-cerr{margin-top:10px}
+.rn-semhoy{font-size:15px;font-weight:600;margin:2px 0 10px}
+.rn-sem{background:color-mix(in srgb,#93D500 var(--a),transparent);border:1px solid color-mix(in srgb,#93D500 calc(var(--a) + 14%),transparent);border-radius:12px;padding:8px 12px;margin:8px 0}
+.rn-sem-h{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:4px}.rn-sem-h b{font-size:15px}
+.rn-semt{background:transparent;table-layout:fixed;width:100%}.rn-semt th:nth-child(1){width:110px}.rn-semt th:nth-child(3){width:15%}.rn-semt th:nth-child(4){width:26%}.rn-semt th:nth-child(5){width:170px}.rn-semt td{overflow-wrap:anywhere}.rn-semt .pill{white-space:normal;line-height:1.25}.rn-semt td,.rn-semt th{background:transparent}
+.rn-semt tr.rn-pas{opacity:.5}
+.ac-fo{display:flex;flex-direction:column;gap:2px}.ac-fo input{width:100%;box-sizing:border-box}
+.ac-ed textarea,.ac-ed input,.ac-ed select{width:100%;box-sizing:border-box;margin-top:3px}.ac-ed label{display:flex;flex-direction:column}
+@media(max-width:640px){.rn-semt th:nth-child(3),.rn-semt td:nth-child(3),.rn-semt th:nth-child(5),.rn-semt td:nth-child(5){display:none}.rn-semt th:nth-child(1){width:72px}.rn-semt th:nth-child(4){width:34%}.ac-ed{grid-template-columns:1fr!important}}`;
 const falta = e => !!e && /does not exist|schema cache|42P01|PGRST20[45]|Could not find/i.test((e.message || "") + (e.code || ""));
 
 export async function vReunion(ctx, fechaParam) {
@@ -93,7 +101,6 @@ export async function vReunion(ctx, fechaParam) {
   const semaf = act.map(p => ({ p, st: stats(p.id), s: semaforo(p, stats(p.id)) }));
   const rojos = semaf.filter(x => x.s.n === "rojo");
   const ambar7 = semaf.filter(x => x.s.n === "ambar" && x.s.d !== null && x.s.d >= 0 && x.s.d <= 7);
-  const prox = act.filter(p => { const d = p.fecha_carga ? Math.round((new Date(p.fecha_carga + "T12:00:00Z") - new Date(fecha + "T12:00:00Z")) / 864e5) : null; return d !== null && d >= 0 && d <= 7; });
   const incs = S.incs || [];
   const calcReparto = f => L.repartoPersonal({ operarios: S.operarios, jornadas: filas(jor), asignaciones: filas(asg), fecha: f, proyectos: S.proyectos });
   let repHoy = calcReparto(fecha), repSig = calcReparto(sig);
@@ -104,6 +111,7 @@ export async function vReunion(ctx, fechaParam) {
   const minutosTxt = m => `<span class="pill rn-min">${m}'</span>`;
   const larga = new Date(fecha + "T12:00:00Z").toLocaleDateString("es-ES", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" });
   const abiertos = () => E.acuerdos.filter(a => a.estado === "abierto");
+  const semHoy = L.semanaISO(fecha);
   const pCls = n => n === "rojo" ? "bad" : n === "ambar" ? "warn" : "ok";
 
   const bloqueAsistencia = () => {
@@ -125,12 +133,32 @@ export async function vReunion(ctx, fechaParam) {
   const bloqueHoy = () => {
     const prob = [...rojos, ...ambar7.filter(x => !rojos.includes(x))];
     const porResp = {}; prob.forEach(x => { const r = x.s.resp || "Sin asignar"; porResp[r] = (porResp[r] || 0) + 1; });
-    return `<div class="card"><h2>5 · Hoy y próximos 7 días ${minutosTxt(4)}</h2>
-      <div class="kgrid">${tile(rojos.length, "Proyectos que no llegan", rojos.length ? "tn-r" : "tn-v")}${tile(ambar7.length, "En atención (carga ≤ 7 días)", ambar7.length ? "tn-o" : "tn-v")}${tile(prox.length, "Cargas en 7 días", "tn-g")}${tile(incs.length, "Incidencias de producción", incs.length ? "tn-n" : "tn-v")}</div>
+    return `<div class="card"><h2>5 · Riesgos e incidencias ${minutosTxt(3)} <small class="code">proyectos que no llegan y cargas en atención de aquí a 7 días</small></h2>
+      <div class="kgrid">${tile(rojos.length, "Proyectos que no llegan", rojos.length ? "tn-r" : "tn-v")}${tile(ambar7.length, "En atención (carga ≤ 7 días)", ambar7.length ? "tn-o" : "tn-v")}${tile(incs.length, "Incidencias de producción", incs.length ? "tn-n" : "tn-v")}</div>
       ${prob.length ? `<div class="code">Quién tiene que mover ficha: ${Object.entries(porResp).map(([r, n]) => `<b>${esc(r)}</b> ${n}`).join(" · ")}</div>
-      <table class="f"><tr><th>Proyecto</th><th>Carga</th><th>Motivo</th><th>Resuelve</th></tr>${prob.map(x => `<tr><td>${proyLink(x.p)}</td><td>${fd(x.p.fecha_carga)}</td><td><span class="pill ${pCls(x.s.n)}">${esc(x.s.txt)}</span></td><td>${esc(x.s.resp || "—")}</td></tr>`).join("")}</table>` : `<div class="code">Ningún proyecto en riesgo.</div>`}
-      ${prox.length ? `<div class="code" style="margin-top:12px">Cargas de los próximos 7 días</div>${prox.map(p => { const st = stats(p.id), d = dias(p.fecha_carga); return `<div class="lrow"><div>${proyLink(p)}<div class="code">${esc(p.front_nombre || "")}</div></div><div class="r"><b>${d === 0 ? "Hoy" : fd(p.fecha_carga)}</b><div class="code">${st.n ? `Fab. ${st.fabHechos}/${st.n} · Carga ${st.carN}/${st.nC}` : "Sin despiece"}</div></div></div>`; }).join("")}` : ""}
+      <div style="overflow-x:auto"><table class="f"><tr><th>Proyecto</th><th>Carga</th><th>Motivo</th><th>Resuelve</th></tr>${prob.map(x => `<tr><td>${proyLink(x.p)}</td><td>${fd(x.p.fecha_carga)}</td><td><span class="pill ${pCls(x.s.n)}">${esc(x.s.txt)}</span></td><td>${esc(x.s.resp || "—")}</td></tr>`).join("")}</table></div>` : `<div class="code">Ningún proyecto en riesgo.</div>`}
       ${incs.length ? `<div class="code" style="margin-top:12px">Incidencias abiertas de producción</div>${incs.slice(0, 6).map(i => { const p = P.get(i.proyecto_id); return `<div class="lrow"><div><b>${esc(i.tipo || "Incidencia")}</b> <span class="code">${esc(i.para || "")}</span><div class="code">${esc((i.texto || "").slice(0, 110))}</div></div><div class="r code">${p ? esc(p.nombre) : ""}<br>${i.fecha ? new Date(i.fecha).toLocaleDateString("es-ES", { day: "2-digit", month: "2-digit" }) : ""}</div></div>`; }).join("")}${incs.length > 6 ? `<div class="code">… y ${incs.length - 6} más</div>` : ""}` : ""}</div>`;
+  };
+  // Cargas de las 4 próximas semanas ISO (lunes a domingo), empezando por la semana en curso. Cada vehículo cuenta en su propia fecha.
+  const bloqueCargas = () => {
+    const l0 = L.lunesDe(fecha), fin4 = L.suma(l0, 27);
+    const ents = [];
+    act.filter(p => p.hay_carga !== false && !caidoR(p)).forEach(p => {
+      const vs = (Array.isArray(p.vehiculos) ? p.vehiculos : []).filter(x => x && (x.fase || "Carga") === "Carga");
+      const fechas = [...new Set(vs.map(x => x.fecha).filter(Boolean))];
+      const lista = fechas.length ? fechas : p.fecha_carga ? [p.fecha_carga] : [];
+      lista.forEach(f => { if (f >= l0 && f <= fin4) ents.push({ p, f, vs: vs.filter(x => (x.fecha || p.fecha_carga) === f) }); });
+    });
+    ents.sort((a, b) => a.f.localeCompare(b.f) || ordenProyectos(a.p, b.p));
+    const ALFA = [10, 20, 32, 46];
+    const dcorto = f => { const t = new Date(f + "T12:00:00Z").toLocaleDateString("es-ES", { weekday: "short", day: "numeric", month: "2-digit", timeZone: "UTC" }); return t.charAt(0).toUpperCase() + t.slice(1); };
+    const veh = (p, vs) => { const t = [...vs].sort((a, b) => (a.hora || "").localeCompare(b.hora || "")).map(x => [x.hora || p.hora_carga, x.proveedor || x.tipo].filter(Boolean).join(" · ")).filter(Boolean); return t.length ? t.join(" | ") : [p.hora_carga, p.transporte_ida].filter(Boolean).join(" · ") || `<span class="pill warn">sin hora ni transportista</span>`; };
+    const semanas = [0, 1, 2, 3].map(i => { const ini = L.suma(l0, 7 * i), fin = L.suma(ini, 6); return { i, ini, fin, sw: L.semanaISO(ini), l: ents.filter(e => e.f >= ini && e.f <= fin) }; });
+    return `<div class="card"><h2>6 · Próximas cargas · 4 semanas ${minutosTxt(2)} <small class="code">${ents.length} cargas · de ${fd(l0)} a ${fd(fin4)}</small></h2>
+      <div class="rn-semhoy">${esc(L.MSG_SEMANA(fecha))}</div>
+      ${semanas.map(w => `<div class="rn-sem" style="--a:${ALFA[w.i]}%"><div class="rn-sem-h"><b>Semana ${w.sw.w}${w.sw.y !== semHoy.y ? ` · ${w.sw.y}` : ""}</b><span class="code">${fd(w.ini)} – ${fd(w.fin)}${w.i === 0 ? " · semana en curso" : ""}</span><span class="pill">${w.l.length} carga${w.l.length === 1 ? "" : "s"}</span></div>
+        ${w.l.length ? `<table class="f rn-semt"><tr><th>Día</th><th>Proyecto</th><th>Front</th><th>Vehículos</th><th>Avance</th></tr>${w.l.map(e => { const st = stats(e.p.id), pasada = e.f < fecha; return `<tr class="${pasada ? "rn-pas" : ""}"><td><b>${e.f === fecha ? "Hoy" : esc(dcorto(e.f))}</b></td><td>${proyLink(e.p)}${!confirmadoR(e.p) ? ` <span class="pill warn">PENDIENTE</span>` : ""}</td><td>${esc(e.p.front_nombre || "—")}</td><td>${veh(e.p, e.vs)}</td><td class="code">${st.n ? `Fab. ${st.fabHechos}/${st.n} · Carga ${st.carN}/${st.nC}` : "Sin despiece"}</td></tr>`; }).join("")}</table>` : `<div class="code" style="padding:6px 2px">Sin cargas previstas.</div>`}</div>`).join("")}
+      <p class="hint">Semanas completas de lunes a domingo. Un proyecto con varios vehículos en días distintos sale en cada día. Las cargas ya pasadas de la semana en curso aparecen atenuadas.</p></div>`;
   };
   const tablaMontajes = (rep, etq) => rep.montajes.length ? `<div class="code" style="margin-top:10px">${etq}</div><table class="f"><tr><th>Montaje</th><th>Fijos Doinn</th><th>Norma</th><th>Subcontrata</th><th>Grande</th></tr>
       ${rep.montajes.map(m => `<tr><td>${m.p ? proyLink(m.p) : `<b>Sin proyecto asignado</b><div class="code">Falta marcar el proyecto en Planificación: no se puede comprobar la norma</div>`}</td>
@@ -149,21 +177,21 @@ export async function vReunion(ctx, fechaParam) {
     const ab = abiertos().map(a => ({ a, e: L.estadoAcuerdo(a, hoy) })).sort((x, y) => ({ vencido: 0, hoy: 1, abierto: 2 }[x.e] - { vencido: 0, hoy: 1, abierto: 2 }[y.e]));
     const cerr = E.acuerdos.filter(a => !["abierto", "reserva"].includes(a.estado) && a.cerrado_en && a.cerrado_en >= L.suma(hoy, -7));
     const lim = L.diaSiguiente(fecha, fest);
-    return `<div class="card"><h2>6 · Acuerdos ${minutosTxt(3)} <a class="code" href="#/panel/acuerdos">ver todos →</a> <small class="code">${ab.length} abiertos${ab.some(x => x.e === "vencido") ? ` · <b style="color:var(--red)">${ab.filter(x => x.e === "vencido").length} vencidos</b>` : ""}</small></h2>
-      ${ab.length ? ab.map(({ a, e }) => { const p = P.get(a.proyecto_id); return `<div class="lrow rn-ac"><div><b>${esc(a.texto)}</b><div class="code">${esc(a.responsable || "Sin responsable")}${(a.implicados || []).length ? " · Implicados: " + esc(a.implicados.join(", ")) : ""}${p ? " · " + esc(p.nombre) : ""} · creado ${fd(a.creado)}</div></div>
-        <div class="r"><span class="pill ${e === "vencido" ? "bad" : e === "hoy" ? "warn" : ""}">${a.fecha_limite ? (e === "vencido" ? "Vencido " : "") + fd(a.fecha_limite) : "Sin fecha"}</span>
-        ${edita ? `<div class="rn-ch"><button class="btn lime sm" data-ac="${a.id}" data-e="hecho">Hecho</button><button class="btn ghost sm" data-ac="${a.id}" data-e="descartado">Descartar</button></div>` : ""}</div></div>`; }).join("") : `<div class="code">Sin acuerdos abiertos.</div>`}
+    return `<div class="card"><h2>7 · Acuerdos ${minutosTxt(3)} <a class="code" href="#/panel/acuerdos">ver todos →</a> <small class="code">${ab.length} abiertos${ab.some(x => x.e === "vencido") ? ` · <b style="color:var(--red)">${ab.filter(x => x.e === "vencido").length} vencidos</b>` : ""}</small></h2>
+      ${ab.length ? ab.map(({ a, e }) => { const p = P.get(a.proyecto_id); return `<div class="lrow rn-ac"><div><b>${esc(a.texto)}</b><div class="code">${esc(a.responsable || "Sin responsable")}${(a.implicados || []).length ? " · Implicados: " + esc(a.implicados.join(", ")) : ""}${p ? " · " + esc(p.nombre) : ""} · ${L.fechasTxt(a, fd)}</div></div>
+        <div class="r"><span class="pill ${e === "vencido" ? "bad" : e === "hoy" ? "warn" : ""}">${a.fecha_limite ? (e === "vencido" ? "Vencido · objetivo " : "Objetivo ") + fd(a.fecha_limite) : "Sin fecha objetivo"}</span>
+        ${edita ? `<div class="rn-ch"><button class="btn ghost sm" data-ed="${a.id}">Editar</button><button class="btn lime sm" data-ac="${a.id}" data-e="hecho">Hecho</button><button class="btn ghost sm" data-ac="${a.id}" data-e="descartado">Descartar</button></div>` : ""}</div></div>`; }).join("") : `<div class="code">Sin acuerdos abiertos.</div>`}
       ${edita && !sinTablas ? `<form class="rn-form" id="rn_f"><input id="rn_t" placeholder="Qué se acuerda (una acción concreta)" required maxlength="200">
         <input id="rn_r" list="rn_rl" placeholder="Responsable"><datalist id="rn_rl">${E.asistentes.map(s => `<option value="${esc(s.nombre)}">`).join("")}</datalist>
         ${L.impHTML(esc, nombresOrg)}
-        <input id="rn_d" type="date" value="${lim}" aria-label="Fecha límite">
+        <label class="code ac-fo">Fecha objetivo <input id="rn_d" type="date" value="${lim}"></label>
         <select id="rn_p"><option value="">Proyecto (opcional)</option>${act.map(p => `<option value="${p.id}">${esc(p.codigo || "")} · ${esc(p.nombre)}</option>`).join("")}</select>
         ${L.carteraCheck()}
         <button class="btn" type="submit">Añadir acuerdo</button></form>` : ""}
       ${L.carteraHTML(E.acuerdos.filter(a => a.estado === "reserva"), { esc, fd, P, edita: edita && !sinTablas, lim, nombres: E.asistentes.map(s => s.nombre), abierta: S.rnCartOpen })}
       ${cerr.length ? `<details class="rn-cerr"><summary>Cerrados esta semana (${cerr.length})</summary>${cerr.map(a => `<div class="code">${a.estado === "hecho" ? "✓" : "✗"} ${esc(a.texto)} · ${esc(a.responsable || "")} · ${L.estadoAcuerdo(a, hoy)}</div>`).join("")}</details>` : ""}</div>`;
   };
-  const bloqueFabrica = () => `<div class="card" id="rn_fab"><h2>4 · Situación de fábrica ${minutosTxt(3)} <small class="code">elementos pendientes en cada fase</small></h2><div class="loading">Calculando…</div></div>`;
+  const bloqueFabrica = () => `<div class="card" id="rn_fab"><h2>4 · Situación de fábrica ${minutosTxt(2)} <small class="code">elementos pendientes en cada fase</small></h2><div class="loading">Calculando…</div></div>`;
   const pintaFabrica = async () => {
     const el = $app.querySelector("#rn_fab"); if (!el) return;
     const ids = new Set(act.map(p => p.id)), els = S.elementos.filter(e => ids.has(e.proyecto_id));
@@ -172,7 +200,7 @@ export async function vReunion(ctx, fechaParam) {
     const filasF = FA.map(([k, t]) => { const p = els.filter(e => tiene(e.fases, k) && !tiene(e.fases_hechas, k)); const c = p.filter(e => tiene(e.fases_curso, k)).length; return { t, n: p.length, c }; });
     const car = els.filter(e => e.estado_carga !== "Cargado"); filasF.push({ t: "Pendientes de cargar", n: car.length, c: 0 });
     const mx = Math.max(...filasF.map(f => f.n), 1);
-    el.innerHTML = `<h2>4 · Situación de fábrica ${minutosTxt(3)} <small class="code">elementos pendientes en cada fase</small></h2>
+    el.innerHTML = `<h2>4 · Situación de fábrica ${minutosTxt(2)} <small class="code">elementos pendientes en cada fase</small></h2>
       ${filasF.map(f => `<div class="rn-fb"><div class="rn-fn"><b>${esc(f.t)}</b>${f.c ? `<span class="code">${f.c} en curso</span>` : ""}</div>
         <div class="rn-fbar"><div class="rn-fseg"><i style="width:${(100 * f.c / mx).toFixed(1)}%;background:var(--ink)"></i><i style="width:${(100 * (f.n - f.c) / mx).toFixed(1)}%;background:color-mix(in srgb,var(--ink) 30%,transparent)"></i></div></div>
         <b class="rn-fnum">${f.n}</b></div>`).join("")}
@@ -186,7 +214,7 @@ export async function vReunion(ctx, fechaParam) {
   };
   const cabecera = () => {
     const d = E.dia, emp = !!d.hora_inicio, cer = !!d.cerrada;
-    return `<div class="card rn-cab"><div><h1 class="h1" style="margin:0;font-size:22px">Pulso de fábrica<span class="cur">_</span></h1><div class="code">${esc(larga.charAt(0).toUpperCase() + larga.slice(1))} · 15 min · solo fábrica, de oficina técnica a la carga del camión</div></div>
+    return `<div class="card rn-cab"><div><h1 class="h1" style="margin:0;font-size:22px">Pulso de fábrica<span class="cur">_</span></h1><div class="code">${esc(larga.charAt(0).toUpperCase() + larga.slice(1))} · semana ${semHoy.w} · 15 min · solo fábrica, de oficina técnica a la carga del camión</div></div>
       <div class="rn-ch" style="align-items:center"><label class="code">Dirige <select id="rn_mod" ${edita && !sinTablas ? "" : "disabled"}><option value="">—</option>${E.asistentes.map(a => `<option ${E.dia.modera === a.nombre ? "selected" : ""}>${esc(a.nombre)}</option>`).join("")}</select></label><button class="btn ghost sm" id="rn_act">Actualizar</button><a class="btn ghost sm" href="#/panel/reunion/historial">Historial</a>${cer ? `<span class="pill ${d.duracion_min > MIN ? "bad" : "ok"}">Cerrada · ${d.duracion_min} min</span>${esSuper ? `<button class="btn ghost sm" id="rn_dur">Corregir duración</button>` : ""}` : emp ? `<b id="rn_tm" class="rn-tm">0:00</b><button class="btn" id="rn_fin">Cerrar reunión</button>` : `<button class="btn lime" id="rn_ini" ${edita && !sinTablas ? "" : "disabled"}>Empezar</button>`}
       ${fecha !== hoy ? `<a class="btn ghost sm" href="#/panel/reunion">Ir a hoy</a>` : ""}</div></div>
       ${sinTablas ? `<div class="card avisos" style="border-color:var(--amber)">⚠ Falta crear las tablas de la reunión: ejecuta <b>sql/040_reunion.sql</b> una vez en Supabase. Mientras, se ven los KPIs pero no se puede guardar nada.</div>` : ""}
@@ -198,7 +226,7 @@ export async function vReunion(ctx, fechaParam) {
   const pinta = () => {
     if (timer) clearInterval(timer);
     $app.innerHTML = `${L.pnav(S, "reunion")}
-      <div class="rn">${cabecera()}${bloqueAsistencia()}${bloquePersonal()}${bloqueAyer()}${bloqueFabrica()}${bloqueHoy()}${bloqueAcuerdos()}${bloqueNotas()}${bloqueTendencia()}</div>`;
+      <div class="rn">${cabecera()}${bloqueAsistencia()}${bloquePersonal()}${bloqueAyer()}${bloqueFabrica()}${bloqueHoy()}${bloqueCargas()}${bloqueAcuerdos()}${bloqueNotas()}${bloqueTendencia()}</div>`;
     cablea(); pintaFabrica();
     const tm = $app.querySelector("#rn_tm");
     if (tm && E.dia.hora_inicio) { const t0 = new Date(E.dia.hora_inicio).getTime(), tic = () => { if (!document.body.contains(tm)) return clearInterval(timer); const s = Math.max(0, Math.floor((Date.now() - t0) / 1000)); tm.textContent = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`; tm.classList.toggle("rn-late", s > MIN * 60); }; tic(); timer = setInterval(tic, 1000); }
@@ -229,6 +257,7 @@ export async function vReunion(ctx, fechaParam) {
       if (error) return toast("No se pudo guardar: " + error.message);
       E.acuerdos = E.acuerdos.map(a => a.id === id ? { ...a, ...cambios } : a); pinta();
     });
+    L.bindEditar($app, () => E.acuerdos, { sb, esc, fd, nombres: E.asistentes.map(s => s.nombre), nombresOrg, proyectos: act, toast, onOk: (id, c) => { E.acuerdos = E.acuerdos.map(a => a.id === id ? { ...a, ...c } : a); pinta(); } });
     const ct = $app.querySelector(".rn-cart");
     if (ct) { ct.ontoggle = () => { S.rnCartOpen = ct.open; }; L.carteraBind(ct, { sb, hoy: fecha, toast, onCambio: (id, c) => { E.acuerdos = E.acuerdos.map(a => a.id === id ? { ...a, ...c } : a); pinta(); } }); }
     const f = $app.querySelector("#rn_f");
