@@ -13,6 +13,7 @@ const IC = {
   tot: svg(`<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>`),
   bajar: svg(`<path d="M12 4v11M7 10l5 5 5-5M5 20h14"/>`),
   reloj: svg(`<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>`),
+  per: svg(`<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/>`),
 };
 // Píldora de fecha: botón visible que abre el calendario del navegador
 const pildoraFecha = (id, txt, val) => `<label class="chip hx-pill" for="${id}">${IC.cal}${txt}<input type="date" id="${id}" value="${val}" tabindex="-1"></label>`;
@@ -85,6 +86,7 @@ export async function vHoras(ctx, dia) {
   const { $app, S, sb, esc, toast, can } = ctx;
   if (!can("horasExtra")) { $app.innerHTML = `<div class="empty">Las horas extra las apuntan el encargado y el team leader.</div>`; return; }
   if (dia === "resumen") return vResumen(ctx);
+  if (dia === "persona") return vPersona(ctx);
   const hoy = iso(new Date());
   dia = /^\d{4}-\d{2}-\d{2}$/.test(dia || "") ? dia : hoy;
   const larga = pd(dia).toLocaleDateString("es-ES", { weekday: "long", day: "numeric", month: "long" });
@@ -112,10 +114,10 @@ export async function vHoras(ctx, dia) {
   const autor = (S.perfilReal && S.perfilReal.nombre) || (S.perfil && S.perfil.nombre) || S.user.email.split("@")[0];
   const fila = f => { const id = f.o.id, v = valor(id), ok = okFila(id), cambiando = borr.has(id);
     if (!f.espera && v === null) return `<div class="crow hx-f" data-fila="${id}" style="opacity:.55">
-      <div style="flex:1;min-width:0"><b>${esc(f.o.nombre)}</b><div class="code">${f.o.grupo === "Externos" ? "Externo · " : ""}${esc(f.dond)}</div></div>
+      <div style="flex:1;min-width:0"><a class="hx-nom" href="#/plan/horas/persona/${id}" title="Ver y meter horas solo de esta persona"><b>${esc(f.o.nombre)}</b></a><div class="code">${f.o.grupo === "Externos" ? "Externo · " : ""}${esc(f.dond)}</div></div>
       <span class="code">${f.aus ? "No cuenta" : "Libre"}</span><button class="btn ghost sm" data-add="${id}">Añadir</button></div>`;
     return `<div class="crow hx-f${ok ? " hx-ok" : ""}" data-fila="${id}">
-      <div style="flex:1;min-width:0"><b>${esc(f.o.nombre)}</b><div class="code">${f.o.grupo === "Externos" ? "Externo · " : ""}${esc(f.dond)}${ok ? ` · <span class="hx-st">validado</span>` : f.espera ? ` · <span class="hx-pe">${cambiando ? "sin validar" : "pendiente"}</span>` : ""}</div></div>
+      <div style="flex:1;min-width:0"><a class="hx-nom" href="#/plan/horas/persona/${id}" title="Ver y meter horas solo de esta persona"><b>${esc(f.o.nombre)}</b></a><div class="code">${f.o.grupo === "Externos" ? "Externo · " : ""}${esc(f.dond)}${ok ? ` · <span class="hx-st">validado</span>` : f.espera ? ` · <span class="hx-pe">${cambiando ? "sin validar" : "pendiente"}</span>` : ""}</div></div>
       <button class="btn ghost hx-b" data-m="${id}" aria-label="Quitar media hora">−</button>
       <b class="hx-v">${v === null ? "—" : nf(v)}</b>
       <button class="btn lime hx-b" data-p="${id}" aria-label="Sumar media hora">+</button>
@@ -138,7 +140,7 @@ export async function vHoras(ctx, dia) {
         <div style="text-align:center"><b style="font-size:17px">${esc(larga)}</b><div class="code">${dia === hoy ? "Hoy · " : ""}horas extra del día</div></div>
         <a class="btn ghost" href="#/plan/horas/${suma(dia, 1)}" aria-label="Día siguiente" style="min-width:44px">›</a>
       </div>
-      <div class="hx-pills">${pildoraFecha("hdia", "Ir a fecha", dia)}${dia === hoy ? "" : `<a class="chip" href="#/plan/horas">Hoy</a>`}<a class="chip hx-pill-v" href="#/plan/horas/resumen">${IC.tot}Totales y descarga</a></div>
+      <div class="hx-pills">${pildoraFecha("hdia", "Ir a fecha", dia)}${dia === hoy ? "" : `<a class="chip" href="#/plan/horas">Hoy</a>`}<a class="chip" href="#/plan/horas/persona">${IC.per}Por persona</a><a class="chip hx-pill-v" href="#/plan/horas/resumen">${IC.tot}Totales y descarga</a></div>
       <div class="ayuda" style="margin:10px 0 0">${IC.reloj} <b>Solo se apuntan las horas extra</b> (lo que se trabaja por encima de la jornada normal), no la jornada completa. Ajusta con − / + y pulsa <b>✓</b> para validar a cada persona, también si ha hecho 0 h. <b>En verde, validadas</b>; sin fondo, pendientes.</div>
       <div class="row" style="gap:8px;margin:10px 0">
         <button class="btn ghost" id="hresto" style="flex:1">Validar a 0 h los pendientes que no están en montaje</button>
@@ -162,6 +164,90 @@ export async function vHoras(ctx, dia) {
       if (!ids.length) return toast("No quedan pendientes fuera de montaje");
       ev.currentTarget.disabled = true; if (await guarda(ids)) { toast(`${ids.length} validados a 0 h. Los que están en montaje siguen pendientes.`); pinta(); }
     };
+  };
+  pinta();
+}
+
+// ---------- Por persona: revisar y meter las horas de UNA persona en un periodo ----------
+// Lista de días del periodo con − / + y ✓ por día, y relleno rápido de los días pendientes.
+async function vPersona(ctx) {
+  const { $app, S, sb, esc, toast, can } = ctx;
+  const hoy = iso(new Date());
+  const lunes = d => suma(d, -((pd(d).getDay() + 6) % 7));
+  const y = new Date().getFullYear(), m = new Date().getMonth();
+  const PRE = [["sem", "Esta semana", () => [lunes(hoy), hoy]], ["sant", "Semana anterior", () => [suma(lunes(hoy), -7), suma(lunes(hoy), -1)]], ["14", "Últimos 14 días", () => [suma(hoy, -13), hoy]], ["mes", "Este mes", () => [iso(new Date(y, m, 1)), hoy]], ["mant", "Mes anterior", () => [iso(new Date(y, m - 1, 1)), iso(new Date(y, m, 0))]]];
+  const st = S.hxPer = S.hxPer || { desde: lunes(hoy), hasta: hoy };
+  const idH = +(location.hash.split("/")[4] || 0);
+  if (idH) st.per = idH;
+  if (ctx.cabNav) ctx.cabNav({ label: "Horas extra · por persona" });
+  const gente = (await misPersonas(ctx)).sort((a, b) => a.nombre.localeCompare(b.nombre, "es"));
+  const o = gente.find(x => x.id === st.per) || null;
+  const P = new Map(S.proyectos.map(p => [p.id, p]));
+  const autor = (S.perfilReal && S.perfilReal.nombre) || (S.perfil && S.perfil.nombre) || S.user.email.split("@")[0];
+  const cab = `<div class="pnav"><div class="seg2"><a href="#/plan/proyectos">Proyectos</a><a href="#/plan/personal">Recursos</a><a class="on" href="#/plan/horas">Horas</a>${can("stats") ? `<a href="#/plan/stats">Estadísticas</a>` : ""}</div><a class="btn ghost sm" href="#/plan/horas">‹ Parte diario</a></div>`;
+  const filtros = () => `<div class="card hr-fil">
+      <label style="flex:1 1 100%">Persona<select id="hp_p"><option value="">Elige a quién…</option>${gente.map(x => `<option value="${x.id}" ${o && x.id === o.id ? "selected" : ""}>${esc(x.nombre)}</option>`).join("")}</select></label>
+      <div class="hr-fech"><span class="code">Periodo</span>${pildoraFecha("hp_d", `Desde <b>${fcorta(st.desde)}</b>`, st.desde)}<span class="code">→</span>${pildoraFecha("hp_h", `Hasta <b>${fcorta(st.hasta)}</b>`, st.hasta)}</div>
+      <div class="hr-pre">${PRE.map(([k, t]) => { const [d, h] = PRE.find(x => x[0] === k)[2](); return `<button class="chip sm ${d === st.desde && h === st.hasta ? "on" : ""}" data-pre="${k}">${t}</button>`; }).join("")}</div></div>`;
+  const ir = id => { location.hash = id ? `#/plan/horas/persona/${id}` : "#/plan/horas/persona"; };
+  const bindFiltros = () => {
+    const q = id => $app.querySelector(id);
+    q("#hp_p").onchange = () => { st.per = +q("#hp_p").value || null; ir(st.per); };
+    const fechas = (d, h) => { if (d > h) return toast("La fecha «desde» es posterior a «hasta»"); if ((pd(h) - pd(d)) / 864e5 > 62) return toast("Elige como mucho dos meses"); st.desde = d; st.hasta = h; vPersona(ctx); };
+    abreFecha(q("#hp_d"), v => fechas(v, st.hasta)); abreFecha(q("#hp_h"), v => fechas(st.desde, v));
+    $app.querySelectorAll("[data-pre]").forEach(b => b.onclick = () => { const [d, h] = PRE.find(x => x[0] === b.dataset.pre)[2](); fechas(d, h); });
+  };
+  if (!o) {
+    $app.innerHTML = `${cab}<div style="max-width:640px;margin:0 auto">${filtros()}<div class="card"><div class="empty">${idH && !gente.some(x => x.id === idH) ? "No revisas las horas de esa persona." : "Elige una persona para ver y meter sus horas extra día a día."}</div>
+      ${gente.length ? `<div class="hp-gente">${gente.map(x => `<a class="chip" href="#/plan/horas/persona/${x.id}">${esc(x.nombre)}</a>`).join("")}</div>` : ""}</div></div>`;
+    bindFiltros(); return;
+  }
+  $app.innerHTML = `${cab}<div class="loading">Cargando…</div>`;
+  const [he, E] = await Promise.all([
+    sb.from("horas_extra").select("*").eq("operario_id", o.id).gte("fecha", st.desde).lte("fecha", st.hasta),
+    esperados(ctx, st.desde, st.hasta),
+  ]);
+  if (he.error) { $app.innerHTML = `<div class="empty">${esc(he.error.message)}</div>`; return; }
+  const dias = [...E.keys()].sort().reverse().map(d => { const f = (E.get(d) || []).find(x => x.o.id === o.id) || { espera: false }; return { d, ...f, dond: f.aus ? f.aus : f.pid && P.get(f.pid) ? `${f.fase ? f.fase + " · " : ""}${P.get(f.pid).nombre}` : o.grupo === "OT" ? "Oficina técnica" : "Fábrica" }; });
+  const guardado = new Map((he.data || []).map(r => [r.fecha, +r.horas])), borr = new Map();
+  let relleno = S.hxRelleno ?? 0;
+  const valor = d => borr.has(d) ? borr.get(d) : guardado.has(d) ? guardado.get(d) : null;
+  const ok = d => guardado.has(d) && !borr.has(d);
+  const guarda = async ds => {
+    const up = ds.map(d => { const f = dias.find(x => x.d === d); return { operario_id: o.id, fecha: d, horas: valor(d) ?? 0, proyecto_id: (f && f.pid) || null, autor, actualizado: new Date().toISOString() }; });
+    const { error } = await sb.from("horas_extra").upsert(up);
+    if (error) { toast("No se pudo validar: " + error.message); return false; }
+    up.forEach(r => { guardado.set(r.fecha, r.horas); borr.delete(r.fecha); }); return true;
+  };
+  const dLarga = d => { const t = pd(d).toLocaleDateString("es-ES", { weekday: "long", day: "numeric", month: "short" }); return t.charAt(0).toUpperCase() + t.slice(1); };
+  const fila = f => { const d = f.d, v = valor(d), k = ok(d), cam = borr.has(d), fin = [0, 6].includes(pd(d).getDay());
+    if (!f.espera && v === null) return `<div class="crow hx-f" style="opacity:.55"><div style="flex:1;min-width:0"><b>${dLarga(d)}</b><div class="code">${esc(f.aus || (fin ? "Fin de semana" : "Festivo"))}</div></div>
+      <span class="code">${f.aus ? "No cuenta" : "Libre"}</span><button class="btn ghost sm" data-add="${d}">Añadir</button></div>`;
+    return `<div class="crow hx-f${k ? " hx-ok" : ""}${d > hoy ? " hx-fut" : ""}"><div style="flex:1;min-width:0"><b>${dLarga(d)}</b><div class="code">${esc(f.dond)}${k ? ` · <span class="hx-st">validado</span>` : f.espera ? ` · <span class="hx-pe">${cam ? "sin validar" : "pendiente"}</span>` : ""}</div></div>
+      <button class="btn ghost hx-b" data-m="${d}" aria-label="Quitar media hora">−</button><b class="hx-v">${v === null ? "—" : nf(v)}</b><button class="btn lime hx-b" data-p="${d}" aria-label="Sumar media hora">+</button>
+      <button class="btn ${k ? "ghost" : ""} sm hx-val" data-val="${d}" ${k ? "disabled" : ""} aria-label="Validar">${k ? "✓" : `${v === null ? "0" : nf(v)} ✓`}</button></div>`; };
+  const pinta = () => {
+    const pend = dias.filter(f => f.espera && !ok(f.d) && f.d <= hoy), cambios = [...borr.keys()];
+    const tot = [...guardado.values()].reduce((a, h) => a + h, 0), conExtra = [...guardado.values()].filter(h => h > 0).length;
+    $app.innerHTML = `${cab}<div style="max-width:640px;margin:0 auto">${filtros()}
+      <div class="card hp-res"><div><div class="code">${esc(o.grupo === "Externos" ? "Externo" : o.grupo || "")}</div><b style="font-size:18px">${esc(o.nombre)}</b><div class="code">${fcorta(st.desde)} → ${fcorta(st.hasta)}</div></div>
+        <div style="text-align:right"><b style="font-size:20px">${nf(tot)} h</b><div class="code">${conExtra} día${conExtra === 1 ? "" : "s"} con extra · ${pend.length ? `<span class="hx-pe">${pend.length} pendiente${pend.length === 1 ? "" : "s"}</span>` : "todo validado ✓"}</div></div></div>
+      ${pend.length ? `<div class="card hp-rap"><div><b>Relleno rápido</b><div class="code">Pone estas horas a los ${pend.length} días pendientes y los valida. Luego puedes corregir cualquier día suelto.</div></div>
+        <div class="hp-rap-c"><button class="btn ghost hx-b" id="hp_rm" aria-label="Quitar media hora">−</button><b class="hx-v">${nf(relleno)}</b><button class="btn lime hx-b" id="hp_rp" aria-label="Sumar media hora">+</button>
+        <button class="btn sm" id="hp_rok" style="height:44px">Validar ${pend.length} día${pend.length === 1 ? "" : "s"}</button></div></div>` : ""}
+      ${cambios.length ? `<button class="btn" id="hp_vall" style="width:100%;margin-bottom:10px">Validar los ${cambios.length} día${cambios.length === 1 ? "" : "s"} cambiados</button>` : ""}
+      <div class="card" style="padding:0">${dias.map(fila).join("")}</div>
+      <p class="hint">Del día más reciente al más antiguo. Tramos de media hora; cada ✓ se guarda al momento. Solo horas extra, no la jornada completa. Los días de ausencia y los fines de semana sin trabajo salen atenuados: pulsa «Añadir» si hubo extra.</p></div>`;
+    bindFiltros();
+    const cambia = (d, x) => { const v = valor(d) ?? 0; borr.set(d, Math.max(0, Math.min(16, Math.round((v + x) * 2) / 2))); if (guardado.has(d) && borr.get(d) === guardado.get(d)) borr.delete(d); pinta(); };
+    $app.querySelectorAll("[data-p]").forEach(b => b.onclick = () => cambia(b.dataset.p, 0.5));
+    $app.querySelectorAll("[data-m]").forEach(b => b.onclick = () => cambia(b.dataset.m, -0.5));
+    $app.querySelectorAll("[data-add]").forEach(b => b.onclick = () => { borr.set(b.dataset.add, 0); pinta(); });
+    $app.querySelectorAll("[data-val]").forEach(b => b.onclick = async () => { b.disabled = true; if (await guarda([b.dataset.val])) pinta(); else b.disabled = false; });
+    const q = id => $app.querySelector(id);
+    if (q("#hp_rm")) { q("#hp_rm").onclick = () => { relleno = S.hxRelleno = Math.max(0, relleno - 0.5); pinta(); }; q("#hp_rp").onclick = () => { relleno = S.hxRelleno = Math.min(16, relleno + 0.5); pinta(); };
+      q("#hp_rok").onclick = async ev => { ev.currentTarget.disabled = true; const ds = pend.map(f => f.d); ds.forEach(d => borr.set(d, relleno)); if (await guarda(ds)) { toast(`${ds.length} días validados a ${nf(relleno)} h`); } pinta(); }; }
+    if (q("#hp_vall")) q("#hp_vall").onclick = async ev => { ev.currentTarget.disabled = true; const n = borr.size; if (await guarda([...borr.keys()])) toast(`${n} días validados`); pinta(); };
   };
   pinta();
 }
