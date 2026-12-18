@@ -36,6 +36,7 @@ const CSS = `.rn{--c-v:#93D500;--c-a:#F2C200;--c-o:#F58A2E;--c-r:#C8102E;--c-g:#
 .rn-form #rn_t{grid-column:1/-1}
 .rn-ac .r{display:flex;flex-direction:column;align-items:flex-end;gap:6px}
 .rn-cerr{margin-top:10px}
+.rn-kper{align-items:stretch}.rn-kper .kt{display:flex;flex-direction:column;justify-content:flex-start}.rn-tnom{display:flex;flex-wrap:wrap;gap:4px;margin-top:10px}.rn-tnom .rn-np{margin:0;background:var(--card)}
 .rn-semhoy{font-size:15px;font-weight:600;margin:2px 0 10px}
 .rn-sem{background:color-mix(in srgb,#93D500 var(--a),transparent);border:1px solid color-mix(in srgb,#93D500 calc(var(--a) + 14%),transparent);border-radius:12px;padding:8px 12px;margin:8px 0}
 .rn-sem-h{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:4px}.rn-sem-h b{font-size:15px}
@@ -166,10 +167,9 @@ export async function vReunion(ctx, fechaParam) {
         <td>${m.max}${m.exceso ? ` <span class="pill bad">+${m.exceso}</span>` : ""}</td><td>${m.externos.length ? esc(m.externos.map(o => o.nombre).join(", ")) : `<span class="code">—</span>`}</td>
         <td>${m.p ? `<input type="checkbox" data-gr="${m.p.id}" ${m.grande ? "checked" : ""} ${can("proyEditar") ? "" : "disabled"} aria-label="Montaje grande">` : ""}</td></tr>`).join("")}</table>` : `<div class="code" style="margin-top:10px">${etq}: nadie de plantilla ni subcontrata marcado en montaje.</div>`;
   const bloquePersonal = () => {
-    const f = repHoy.fijos, nom = (l, c) => l.map(x => `<span class="rn-np ${c}">${esc(x.o.nombre)}</span>`).join("");
+    const f = repHoy.fijos, tileN = (l, t, c) => `<div class="card k kt ${c}"><b>${l.length}</b><span>${t}</span>${l.length ? `<div class="rn-tnom">${l.map(x => `<span class="rn-np ${c}">${esc(x.o.nombre)}</span>`).join("")}</div>` : ""}</div>`;
     return `<div class="card"><h2>2 · Fijos en fábrica y en montaje ${minutosTxt(2)}</h2>
-      <div class="kgrid">${tile(f.fabrica.length, `En fábrica <span class="code">de ${repHoy.total}</span>`, "tn-v")}${tile(f.montaje.length, `En montaje / desmontaje${repHoy.exceso ? ` <span class="pill bad">+${repHoy.exceso} sobre la norma</span>` : ""}`, "tn-a")}${tile(f.ausente.length, "Ausentes", "tn-o")}${tile(f.otros.length, "Reunión / formación", "tn-g")}</div>
-      <div style="margin-top:6px">${nom(f.fabrica, "tn-v")}${nom(f.montaje, "tn-a")}${nom(f.ausente, "tn-o")}${nom(f.otros, "tn-g")}</div>
+      <div class="kgrid rn-kper">${tileN(f.fabrica, `En fábrica <span class="code">de ${repHoy.total}</span>`, "tn-v")}${tileN(f.montaje, `En montaje / desmontaje${repHoy.exceso ? ` <span class="pill bad">+${repHoy.exceso} sobre la norma</span>` : ""}`, "tn-a")}${tileN(f.ausente, "Ausentes", "tn-o")}${tileN(f.otros, "Reunión / formación", "tn-g")}</div>
       ${tablaMontajes(repHoy, "Montajes de hoy")}${tablaMontajes(repSig, "Montajes del " + new Date(sig + "T12:00:00Z").toLocaleDateString("es-ES", { weekday: "long", day: "numeric", timeZone: "UTC" }))}
       <p class="hint">Norma: 1 persona fija de Doinn por montaje, 2 si es grande. Los días de fábrica no se marcan en Planificación: «en fábrica» es la plantilla activa menos ausentes y personas en montaje.</p></div>`;
   };
