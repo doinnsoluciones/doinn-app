@@ -1,5 +1,5 @@
 // Pulso de fábrica, antes «reunión diaria» (15 min, de oficina técnica a la carga del camión; sin montaje ni horas).
-// Orden del día: asistencia · fijos en fábrica frente a montaje · ayer · situación de fábrica · riesgos e incidencias · cargas de las 4 próximas semanas · acuerdos.
+// Orden del día: asistencia · fijos en fábrica frente a montaje · ayer · situación de fábrica · riesgos e incidencias · cargas de las 5 próximas semanas · acuerdos.
 // Los KPIs salen solos de lo que ya se escanea y se planifica; la reunión solo añade asistencia, acuerdos y notas.
 // Requiere ejecutar sql/040_reunion.sql una vez. Sin esas tablas la pantalla funciona en solo lectura.
 const V = new URL(import.meta.url).search;
@@ -37,6 +37,7 @@ const CSS = `.rn{--c-v:#93D500;--c-a:#F2C200;--c-o:#F58A2E;--c-r:#C8102E;--c-g:#
 .rn-ac .r{display:flex;flex-direction:column;align-items:flex-end;gap:6px}
 .rn-cerr{margin-top:10px}
 .rn-kper{align-items:stretch}.rn-kper .kt{display:flex;flex-direction:column;justify-content:flex-start}.rn-tnom{display:flex;flex-wrap:wrap;gap:4px;margin-top:10px}.rn-tnom .rn-np{margin:0;background:var(--card)}
+.rn-titems{display:flex;flex-direction:column;gap:6px;margin-top:10px}.rn-it{background:var(--card);border:1px solid color-mix(in srgb,var(--c) 35%,transparent);border-radius:8px;padding:7px 9px;font-size:13px}.rn-it b,.rn-it a{font-size:13px!important;line-height:1.3!important;font-weight:700}.rn-it .code b{font-weight:700}.rn-it-m{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;margin-top:4px}
 .rn-semhoy{font-size:15px;font-weight:600;margin:2px 0 10px}
 .rn-sem{background:color-mix(in srgb,#93D500 var(--a),transparent);border:1px solid color-mix(in srgb,#93D500 calc(var(--a) + 14%),transparent);border-radius:12px;padding:8px 12px;margin:8px 0}
 .rn-sem-h{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:4px}.rn-sem-h b{font-size:15px}
@@ -133,16 +134,17 @@ export async function vReunion(ctx, fechaParam) {
   };
   const bloqueHoy = () => {
     const prob = [...rojos, ...ambar7.filter(x => !rojos.includes(x))];
+    const tileL = (n, t, c, items) => `<div class="card k kt ${c}"><b>${n}</b><span>${t}</span>${items ? `<div class="rn-titems">${items}</div>` : ""}</div>`;
+    const itP = x => `<div class="rn-it"><div>${proyLink(x.p)}</div><div class="rn-it-m"><span class="code">Carga ${fd(x.p.fecha_carga)}</span><span class="pill ${pCls(x.s.n)}">${esc(x.s.txt)}</span><span class="code">Resuelve: <b>${esc(x.s.resp || "—")}</b></span></div></div>`;
+    const itI = i => { const p = P.get(i.proyecto_id); return `<div class="rn-it"><div><b>${esc(i.tipo || "Incidencia")}</b> <span class="code">${esc(i.para || "")}</span></div><div class="code">${esc((i.texto || "").slice(0, 110))}</div><div class="code">${p ? esc(p.nombre) + " · " : ""}${i.fecha ? new Date(i.fecha).toLocaleDateString("es-ES", { day: "2-digit", month: "2-digit" }) : ""}</div></div>`; };
     const porResp = {}; prob.forEach(x => { const r = x.s.resp || "Sin asignar"; porResp[r] = (porResp[r] || 0) + 1; });
     return `<div class="card"><h2>5 · Riesgos e incidencias ${minutosTxt(3)} <small class="code">proyectos que no llegan y cargas en atención de aquí a 7 días</small></h2>
-      <div class="kgrid">${tile(rojos.length, "Proyectos que no llegan", rojos.length ? "tn-r" : "tn-v")}${tile(ambar7.length, "En atención (carga ≤ 7 días)", ambar7.length ? "tn-o" : "tn-v")}${tile(incs.length, "Incidencias de producción", incs.length ? "tn-n" : "tn-v")}</div>
-      ${prob.length ? `<div class="code">Quién tiene que mover ficha: ${Object.entries(porResp).map(([r, n]) => `<b>${esc(r)}</b> ${n}`).join(" · ")}</div>
-      <div style="overflow-x:auto"><table class="f"><tr><th>Proyecto</th><th>Carga</th><th>Motivo</th><th>Resuelve</th></tr>${prob.map(x => `<tr><td>${proyLink(x.p)}</td><td>${fd(x.p.fecha_carga)}</td><td><span class="pill ${pCls(x.s.n)}">${esc(x.s.txt)}</span></td><td>${esc(x.s.resp || "—")}</td></tr>`).join("")}</table></div>` : `<div class="code">Ningún proyecto en riesgo.</div>`}
-      ${incs.length ? `<div class="code" style="margin-top:12px">Incidencias abiertas de producción</div>${incs.slice(0, 6).map(i => { const p = P.get(i.proyecto_id); return `<div class="lrow"><div><b>${esc(i.tipo || "Incidencia")}</b> <span class="code">${esc(i.para || "")}</span><div class="code">${esc((i.texto || "").slice(0, 110))}</div></div><div class="r code">${p ? esc(p.nombre) : ""}<br>${i.fecha ? new Date(i.fecha).toLocaleDateString("es-ES", { day: "2-digit", month: "2-digit" }) : ""}</div></div>`; }).join("")}${incs.length > 6 ? `<div class="code">… y ${incs.length - 6} más</div>` : ""}` : ""}</div>`;
+      <div class="kgrid rn-kper">${tileL(rojos.length, "Proyectos que no llegan", rojos.length ? "tn-r" : "tn-v", rojos.map(itP).join(""))}${tileL(ambar7.length, "En atención (carga ≤ 7 días)", ambar7.length ? "tn-o" : "tn-v", ambar7.map(itP).join(""))}${tileL(incs.length, "Incidencias de producción", incs.length ? "tn-n" : "tn-v", incs.slice(0, 6).map(itI).join("") + (incs.length > 6 ? `<div class="code">… y ${incs.length - 6} más</div>` : ""))}</div>
+      ${prob.length ? `<div class="code">Quién tiene que mover ficha: ${Object.entries(porResp).map(([r, n]) => `<b>${esc(r)}</b> ${n}`).join(" · ")}</div>` : `<div class="code">Ningún proyecto en riesgo.</div>`}</div>`;
   };
-  // Cargas de las 4 próximas semanas ISO (lunes a domingo), empezando por la semana en curso. Cada vehículo cuenta en su propia fecha.
+  // Cargas de las 5 próximas semanas ISO (lunes a domingo), empezando por la semana en curso. Cada vehículo cuenta en su propia fecha.
   const bloqueCargas = () => {
-    const l0 = L.lunesDe(fecha), fin4 = L.suma(l0, 27);
+    const l0 = L.lunesDe(fecha), fin4 = L.suma(l0, 34);
     const ents = [];
     act.filter(p => p.hay_carga !== false && !caidoR(p)).forEach(p => {
       const vs = (Array.isArray(p.vehiculos) ? p.vehiculos : []).filter(x => x && (x.fase || "Carga") === "Carga");
@@ -151,11 +153,11 @@ export async function vReunion(ctx, fechaParam) {
       lista.forEach(f => { if (f >= l0 && f <= fin4) ents.push({ p, f, vs: vs.filter(x => (x.fecha || p.fecha_carga) === f) }); });
     });
     ents.sort((a, b) => a.f.localeCompare(b.f) || ordenProyectos(a.p, b.p));
-    const ALFA = [10, 20, 32, 46];
+    const ALFA = [8, 16, 26, 36, 48];
     const dcorto = f => { const t = new Date(f + "T12:00:00Z").toLocaleDateString("es-ES", { weekday: "short", day: "numeric", month: "2-digit", timeZone: "UTC" }); return t.charAt(0).toUpperCase() + t.slice(1); };
     const veh = (p, vs) => { const t = [...vs].sort((a, b) => (a.hora || "").localeCompare(b.hora || "")).map(x => [x.hora || p.hora_carga, x.proveedor || x.tipo].filter(Boolean).join(" · ")).filter(Boolean); return t.length ? t.join(" | ") : [p.hora_carga, p.transporte_ida].filter(Boolean).join(" · ") || `<span class="pill warn">sin hora ni transportista</span>`; };
-    const semanas = [0, 1, 2, 3].map(i => { const ini = L.suma(l0, 7 * i), fin = L.suma(ini, 6); return { i, ini, fin, sw: L.semanaISO(ini), l: ents.filter(e => e.f >= ini && e.f <= fin) }; });
-    return `<div class="card"><h2>6 · Próximas cargas · 4 semanas ${minutosTxt(2)} <small class="code">${ents.length} cargas · de ${fd(l0)} a ${fd(fin4)}</small></h2>
+    const semanas = [0, 1, 2, 3, 4].map(i => { const ini = L.suma(l0, 7 * i), fin = L.suma(ini, 6); return { i, ini, fin, sw: L.semanaISO(ini), l: ents.filter(e => e.f >= ini && e.f <= fin) }; });
+    return `<div class="card"><h2>6 · Próximas cargas · 5 semanas ${minutosTxt(2)} <small class="code">${ents.length} cargas · de ${fd(l0)} a ${fd(fin4)}</small></h2>
       <div class="rn-semhoy">${esc(L.MSG_SEMANA(fecha))}</div>
       ${semanas.map(w => `<div class="rn-sem" style="--a:${ALFA[w.i]}%"><div class="rn-sem-h"><b>Semana ${w.sw.w}${w.sw.y !== semHoy.y ? ` · ${w.sw.y}` : ""}</b><span class="code">${fd(w.ini)} – ${fd(w.fin)}${w.i === 0 ? " · semana en curso" : ""}</span><span class="pill">${w.l.length} carga${w.l.length === 1 ? "" : "s"}</span></div>
         ${w.l.length ? `<table class="f rn-semt"><tr><th>Día</th><th>Proyecto</th><th>Front</th><th>Vehículos</th><th>Avance</th></tr>${w.l.map(e => { const st = stats(e.p.id), pasada = e.f < fecha; return `<tr class="${pasada ? "rn-pas" : ""}"><td><b>${e.f === fecha ? "Hoy" : esc(dcorto(e.f))}</b></td><td>${proyLink(e.p)}${!confirmadoR(e.p) ? ` <span class="pill warn">PENDIENTE</span>` : ""}</td><td>${esc(e.p.front_nombre || "—")}</td><td>${veh(e.p, e.vs)}</td><td class="code">${st.n ? `Fab. ${st.fabHechos}/${st.n} · Carga ${st.carN}/${st.nC}` : "Sin despiece"}</td></tr>`; }).join("")}</table>` : `<div class="code" style="padding:6px 2px">Sin cargas previstas.</div>`}</div>`).join("")}
