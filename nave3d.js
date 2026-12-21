@@ -29,7 +29,7 @@ export const ELEMENTOS = [
   { c: "MAQ-17", n: "Succionadora: ventosa de vacío colgada del polipasto", g: "Madera", f: "a", mod: "ventosa", x: 49.4, y: 21.2 },
   { c: "ASPIRACIÓN", n: "Aspiración (filtro de mangas)", g: "Instalaciones", f: "c", mod: "aspiracion", x: 52, y: 29.05 },
   { c: "MAQ-02", n: "Seccionadora SELCO SK3 · línea de corte 3,2 m", g: "Madera", f: "c", mod: "seccionadora", x: 58.6, y: 27.25 },
-  { c: "BANCO SELCO", n: "Banco de trabajo entre la seccionadora y la escuadradora", g: "Bancos de carpintería", f: "c", mod: "banco", x: 65.6, y: 28.9, L: 3, D: 1.2 },
+  { c: "BANCO SELCO", n: "Banco de trabajo entre la seccionadora y la escuadradora", g: "Bancos de carpintería", f: "c", mod: "bancoMadera", x: 65.6, y: 26.6 },
   { c: "MAQ-03", n: "Escuadradora SCM si400 class (la de pantalla) · carro 3,2 m", g: "Madera", f: "c", mod: "escuadradora", pantalla: 1, x: 72.4, y: 28.2 },
   { c: "MAQ-05", n: "Canteadora CEHISA FLEXY · 2,69 × 0,63 × 1,38 m", g: "Madera", f: "c", mod: "canteadora", x: 80, y: 28.4 },
   { c: "MAQ-04", n: "Tupí KENBILL", g: "Madera", f: "c", mod: "tupi", x: 85, y: 28 },
@@ -204,6 +204,8 @@ export async function montaNave(root, ctx, d, estadoDe) {
       [-1, 1].forEach(k => bx(g, MAT.verde, 0.4, 0.6 + k * 1.45, 0.55, 0.5, 0.3, 1.7));
       bx(g, MAT.verde, 0.4, 0.6, 2.05, 0.6, 3.2, 0.45); bx(g, MAT.gris, 0.4, 0.3, 1.2, 0.5, 0.6, 0.9); bx(g, MAT.osc, 0.15, 0.3, 1.0, 0.3, 0.3, 0.3);
       bx(g, MAT.gris, 3.4, 2.6, 0, 0.8, 0.6, 2.0); bx(g, MAT.blanco, 3.4, 2.25, 1.4, 0.5, 0.12, 0.45);
+      // Barandillas de seguridad en los laterales: postes cada ~1,5 m y dos pasamanos a 0,5 y 1,1 m
+      [-3.9, 3.9].forEach(u => { for (let v = -3.05; v <= 3.06; v += 6.1 / 4) bx(g, MAT.amarillo, u, v, 0, 0.06, 0.06, 1.1); [0.5, 1.05].forEach(h => bx(g, MAT.amarillo, u, 0, h, 0.05, 6.1, 0.05)); });
       const cerco = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(7.8, 0.02, 6.2)), new THREE.LineBasicMaterial({ color: 0xe0b000 })); cerco.position.set(0, 0.03, 0); g.add(cerco); },
     puesto: g => { mesa(g, 0, 0, 1.4, 0.7, 0.9, MAT.blanco); bx(g, MAT.negro, 0, 0.2, 0.9, 0.55, 0.05, 0.38); bx(g, MAT.osc, 0.5, 0, 0, 0.25, 0.5, 0.5); },
     pluma: g => { cy(g, MAT.verde, 0, 0, 0, 0.15, 4.6); const arm = bx(g, MAT.naranja, 0, -3.4, 4.25, 0.25, 7, 0.3); bx(g, MAT.osc, 0, -5.4, 3.95, 0.3, 0.4, 0.3); },
@@ -226,6 +228,7 @@ export async function montaNave(root, ctx, d, estadoDe) {
     curvadora: g => { bx(g, MAT.azul, 0, 0, 0, 0.6, 0.6, 1.0); [-0.18, 0.18].forEach(u => cy(g, MAT.gris, u, -0.1, 1.0, 0.12, 0.06)); cy(g, MAT.gris, 0, -0.25, 1.15, 0.12, 0.06); },
     taladro: g => { bx(g, MAT.gris, 0, 0, 0, 0.5, 0.4, 0.08); cy(g, MAT.gris, 0, 0.12, 0.08, 0.05, 1.6); bx(g, MAT.gris, 0, -0.05, 0.75, 0.35, 0.35, 0.04); bx(g, MAT.osc, 0, 0.02, 1.35, 0.3, 0.55, 0.35); },
     banco: (g, el) => mesa(g, 0, 0, el.L || 2.2, el.D || 1, 0.9, MAT.gris),
+    bancoMadera: g => { mesa(g, 0, 0, 1.6, 3.2, 0.9); bx(g, MAT.madera, 0, 0, 0.2, 1.4, 3.0, 0.03); }, // igual que los 6 bancos de carpintería
     bancos: g => [-8.1, -4.86, -1.62, 1.62, 4.86, 8.1].forEach(u => { mesa(g, u, 0, 1.6, 3.2, 0.9); bx(g, MAT.madera, u, 0, 0.2, 1.4, 3.0, 0.03); }),
     ingletadora: g => { mesa(g, 0, 0, 3.2, 0.6, 0.85); bx(g, MAT.gris, 0, 0, 0.85, 0.5, 0.45, 0.1); bx(g, M(0x1a9aa0), 0, 0.12, 0.95, 0.25, 0.25, 0.38); bx(g, MAT.gris, 0.05, -0.05, 1.18, 0.12, 0.5, 0.1); bx(g, MAT.madera, -1.0, 0, 0.9, 1.0, 0.15, 0.1); },
     rack: (g, el) => { // estantería de palés: puntales cada 2,7 m, largueros y cargas
