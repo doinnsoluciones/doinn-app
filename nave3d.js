@@ -22,33 +22,38 @@ export const GRUPOS = { "Madera": "#C98A3C", "Metal": "#5F7389", "Bancos de carp
 // f: c = del croquis de Rafa · p = del plano · a = aproximado
 // p: piezas [x1, x2, y1, y2, alto, (altura base)] · zona: suelo · sala: recinto translúcido [x1, x2, y1, y2, alto, (base)] · cil: [x, y, radio, alto]
 export const ELEMENTOS = [
-  { c: "MAQ-01", n: "Centro de mecanizado CNC", g: "Madera", f: "c", p: [[39.5,47.5,26.5,29.6,1.6],[39.5,47.5,24.8,26.5,0.9]] },
-  { c: "PUESTO CNC", n: "Puesto del operario de CNC", g: "Madera", f: "a", p: [[37.4,39.2,26.6,28.6,1.0]] },
-  { c: "MAQ-18", n: "Polipasto (pluma giratoria)", g: "Madera", f: "c", p: [[49.2,49.6,26.4,26.8,4.4]], brazo: [49.4,26.6,19.6] },
-  { c: "MAQ-17", n: "Succionadora (ventosa de vacío del polipasto)", g: "Madera", f: "a", p: [[48.9,49.9,20.4,21.4,0.25,2.6]] },
-  { c: "SILO", n: "Aspiración", g: "Instalaciones", f: "c", cil: [51.7,28.5,1.2,7.5] },
-  { c: "MAQ-02", n: "Seccionadora SELCO SK3", g: "Madera", f: "c", p: [[55,62.2,27.6,29.6,1.8],[55.4,61.8,24.6,27.6,0.9]] },
-  { c: "MAQ-03", n: "Escuadradora SCM si400 class (la de pantalla)", g: "Madera", f: "c", p: [[69,76.3,26.7,27.3,0.9],[70,74.5,27.3,28.9,0.9],[72,72.5,23.4,26.7,0.9]] },
-  { c: "MAQ-05", n: "Canteadora CEHISA FLEXY", g: "Madera", f: "c", p: [[78.3,81.7,27.8,28.9,1.3]] },
-  { c: "MAQ-04", n: "Tupí KENBILL", g: "Madera", f: "c", p: [[84.3,85.7,27.3,28.6,0.9]] },
-  { c: "MAQ-06", n: "Escuadradora SCM Si400e", g: "Madera", f: "c", p: [[86.4,89.2,23.4,25.6,0.9],[85.6,86.2,22.3,26.6,0.9],[86.2,89.6,22.3,22.8,0.9]] },
-  { c: "MAQ-14", n: "Compresor BOGE C20 (en su sala)", g: "Instalaciones", f: "c", p: [[90.6,92.4,27.4,28.8,1.6]], sala: [89.9,93.2,23.4,29.8,3] },
+  // Madera (lado norte, contra el muro). mod: modelo sencillo · x, y: centro en planta · r: giro en grados
+  { c: "MAQ-01", n: "Centro de mecanizado CNC Biesse Skill 2243 G FT · mesa 2,2 × 4,3 m · huella 7,8 × 6,2 m", g: "Madera", f: "c", mod: "cnc", x: 43.5, y: 26.7 },
+  { c: "PUESTO CNC", n: "Puesto del operario de CNC", g: "Madera", f: "a", mod: "puesto", x: 38.6, y: 24.6 },
+  { c: "MAQ-18", n: "Polipasto (pluma giratoria)", g: "Madera", f: "c", mod: "pluma", x: 49.4, y: 26.6 },
+  { c: "MAQ-17", n: "Succionadora: ventosa de vacío colgada del polipasto", g: "Madera", f: "a", mod: "ventosa", x: 49.4, y: 21.2 },
+  { c: "ASPIRACIÓN", n: "Aspiración (filtro de mangas)", g: "Instalaciones", f: "c", mod: "aspiracion", x: 52, y: 29.05 },
+  { c: "MAQ-02", n: "Seccionadora SELCO SK3 · línea de corte 3,2 m", g: "Madera", f: "c", mod: "seccionadora", x: 58.6, y: 27.25 },
+  { c: "MAQ-03", n: "Escuadradora SCM si400 class (la de pantalla) · carro 3,2 m", g: "Madera", f: "c", mod: "escuadradora", pantalla: 1, x: 72.4, y: 28.2 },
+  { c: "MAQ-05", n: "Canteadora CEHISA FLEXY · 2,69 × 0,63 × 1,38 m", g: "Madera", f: "c", mod: "canteadora", x: 80, y: 28.4 },
+  { c: "MAQ-04", n: "Tupí KENBILL", g: "Madera", f: "c", mod: "tupi", x: 85, y: 28 },
+  { c: "MAQ-06", n: "Escuadradora SCM Si400e · carro 3,2 m", g: "Madera", f: "c", mod: "escuadradora", x: 87.7, y: 24.6, r: 90 },
+  { c: "MAQ-14", n: "Compresor BOGE C20 LDR-500 (con depósito de 500 l y secador), en su sala", g: "Instalaciones", f: "c", mod: "compresor", x: 91.5, y: 28.3, sala: [89.9,93.2,23.4,29.8,3] },
+  // Metal
   { c: "CERRAJERÍA", n: "Cerrajería", g: "Metal", f: "c", zona: [25.7,36.8,1.8,7.7], grande: 1 },
-  { c: "MAQ-07", n: "Soldadura MIG", g: "Metal", f: "a", p: [[27,27.6,2.4,3.2,0.9]] },
-  { c: "MAQ-08", n: "Soldadura", g: "Metal", f: "a", p: [[28,28.6,2.4,3.2,0.9]] },
-  { c: "MAQ-11", n: "Sierra de cinta para metal", g: "Metal", f: "a", p: [[30,32.2,2.4,3.2,1.3]] },
-  { c: "MAQ-09", n: "Curvadora", g: "Metal", f: "a", p: [[33,34.4,5.5,6.6,1.2]] },
-  { c: "MAQ-10", n: "Taladro de columna", g: "Metal", f: "a", p: [[35.5,36.2,6.4,7.1,1.8]] },
-  { c: "BANCO METAL", n: "Mesa de trabajo de cerrajería", g: "Metal", f: "a", p: [[27,30,5.5,7,0.9]] },
-  { c: "BANCOS", n: "Bancos de trabajo de carpintería (6)", g: "Bancos de carpintería", f: "c", grande: 1, p: [[38,40.2,3,6.5,0.9],[41.2,43.4,3,6.5,0.9],[44.4,46.6,3,6.5,0.9],[47.6,49.8,3,6.5,0.9],[50.8,53,3,6.5,0.9],[54,56.2,3,6.5,0.9]] },
-  { c: "MAQ-12", n: "Ingletadora (lateral de los bancos)", g: "Bancos de carpintería", f: "a", p: [[44,44.7,7.4,8,1]] },
-  { c: "MAQ-13", n: "Ingletadora (lateral de los bancos)", g: "Bancos de carpintería", f: "a", p: [[50.6,51.3,7.4,8,1]] },
+  { c: "MAQ-07", n: "Soldadura MIG Hugong PMIG 200 (0,49 × 0,19 × 0,34 m) en su carro", g: "Metal", f: "a", mod: "soldadura", x: 27.3, y: 2.9 },
+  { c: "MAQ-08", n: "Soldadura Derby 285", g: "Metal", f: "a", mod: "soldadura", grande2: 1, x: 28.6, y: 2.9 },
+  { c: "MAQ-11", n: "Sierra de cinta para metal", g: "Metal", f: "a", mod: "cinta", x: 31.3, y: 2.9 },
+  { c: "MAQ-09", n: "Curvadora PK-35", g: "Metal", f: "a", mod: "curvadora", x: 33.8, y: 6.1 },
+  { c: "MAQ-10", n: "Taladro de columna", g: "Metal", f: "a", mod: "taladro", x: 35.8, y: 6.9 },
+  { c: "BANCO METAL", n: "Mesa de trabajo de cerrajería", g: "Metal", f: "a", mod: "banco", x: 28.6, y: 6.2, L: 3, D: 1.5 },
+  // Bancos de carpintería
+  { c: "BANCOS", n: "Bancos de trabajo de carpintería (6)", g: "Bancos de carpintería", f: "c", grande: 1, mod: "bancos", x: 47.1, y: 4.75 },
+  { c: "MAQ-12", n: "Ingletadora Festool KS 60 E (lateral de los bancos)", g: "Bancos de carpintería", f: "a", mod: "ingletadora", x: 44.3, y: 7.6 },
+  { c: "MAQ-13", n: "Ingletadora Makita LS0816F (lateral de los bancos)", g: "Bancos de carpintería", f: "a", mod: "ingletadora", x: 50.9, y: 7.6 },
+  // Pintura y oficinas
   { c: "OFICINA TALLER", n: "Oficina de taller", g: "Oficinas", f: "c", sala: [57.6,61.15,1.8,7.7,3] },
   { c: "ALM. PINTURAS", n: "Almacén de pinturas", g: "Pintura y secado", f: "c", sala: [61.15,64.4,1.8,7.7,3] },
-  { c: "MAQ-16", n: "Cabina de pintura", g: "Pintura y secado", f: "c", sala: [64.4,74.5,1.8,7.7,3.4] },
-  { c: "CABINA SECADO", n: "Cabina de secado", g: "Pintura y secado", f: "c", sala: [82,93.2,0.6,7.7,3.4] },
+  { c: "MAQ-16", n: "Cabina de pintura", g: "Pintura y secado", f: "c", mod: "cabina", sala: [64.4,74.5,1.8,7.7,3.4] },
+  { c: "CABINA SECADO", n: "Cabina de secado", g: "Pintura y secado", f: "c", mod: "secado", sala: [82,93.2,0.6,7.7,3.4] },
+  // Almacén y oficinas
   { c: "ALMACÉN", n: "Almacén (tras el tabique de H15)", g: "Almacén y logística", f: "c", zona: [93.5,114.5,0.6,29.8], grande: 1 },
-  { c: "MAQ-15", n: "Carretilla elevadora (móvil)", g: "Almacén y logística", f: "a", p: [[96,98.2,9,10.2,1.2],[96.2,97.2,9.1,10.1,2.2]] },
+  { c: "MAQ-15", n: "Carretilla Jungheinrich EFG 425k · 2.400 kg", g: "Almacén y logística", f: "a", mod: "carretilla", x: 97, y: 9.6, r: 90 },
   { c: "OFICINAS", n: "Oficinas en planta superior, acceso abajo", g: "Oficinas", f: "c", grande: 1, sala: [0.2,8.2,0.6,29.8,3,3.2] }
 ];
 const ORIGEN = { c: "Posición tomada del croquis de Rafa.", p: "Posición tomada del plano.", a: "Posición aproximada: por confirmar." };
@@ -141,21 +146,69 @@ export async function montaNave(root, ctx, d, estadoDe) {
   const COL_EST = { bad: 0xe62643, warn: 0xe8a33d };
   const objs = [];
   const caja = (g, [x1, x2, y1, y2, h, b0], mat, y0) => { const [a, b] = P(x1, y1), [c, e] = P(x2, y2); const m = new THREE.Mesh(new THREE.BoxGeometry(Math.abs(c - a), h, Math.abs(e - b)), mat); m.position.set((a + c) / 2, (y0 || b0 || 0) + h / 2, (b + e) / 2); m.castShadow = m.receiveShadow = true; g.add(m); return m; };
+  // ---- Modelos sencillos de máquina, en metros. Coordenadas locales: u a lo largo (x de planta), v hacia el muro (y de planta), h arriba; origen en el centro.
+  const MAT = { gris: M(0xa7aeb3), osc: M(0x4a5258), blanco: M(0xeeeeea), verde: M(0x4caf50), rojo: M(0xc8102e), azul: M(0x2f7fc1), naranja: M(0xf0a020), amarillo: M(0xf2c200), madera: M(0xc8a06a), negro: M(0x222222), crema: M(0xe8e4d8), mesa: M(0xd9d4c7) };
+  const bx = (g, mat, u, v, h, L, D, Hh) => { const m = new THREE.Mesh(new THREE.BoxGeometry(L, Hh, D), mat); m.position.set(u, h + Hh / 2, -v); m.castShadow = m.receiveShadow = true; g.add(m); return m; };
+  const cy = (g, mat, u, v, h, r, Hh, eje) => { const m = new THREE.Mesh(new THREE.CylinderGeometry(r, r, Hh, 20), mat); if (eje === "u") { m.rotation.z = Math.PI / 2; m.position.set(u, h, -v); } else if (eje === "v") { m.rotation.x = Math.PI / 2; m.position.set(u, h, -v); } else m.position.set(u, h + Hh / 2, -v); m.castShadow = true; g.add(m); return m; };
+  const patas = (g, u, v, L, D, Hh, mat) => [[-1, -1], [-1, 1], [1, -1], [1, 1]].forEach(([a, b]) => bx(g, mat || MAT.osc, u + a * (L / 2 - 0.05), v + b * (D / 2 - 0.05), 0, 0.06, 0.06, Hh));
+  const mesa = (g, u, v, L, D, Hh, top) => { bx(g, top || MAT.madera, u, v, Hh - 0.05, L, D, 0.05); patas(g, u, v, L, D, Hh - 0.05); };
+  const MOD = {
+    cnc: g => { // Biesse Skill 2243 G FT: bancada, mesa 4,3 × 2,2, pórtico y armario
+      bx(g, MAT.osc, 0, 0.6, 0, 5.4, 2.6, 0.55); bx(g, MAT.mesa, 0, 0.6, 0.55, 4.3, 2.2, 0.3);
+      [-1, 1].forEach(k => bx(g, MAT.verde, 0.4, 0.6 + k * 1.45, 0.55, 0.5, 0.3, 1.7));
+      bx(g, MAT.verde, 0.4, 0.6, 2.05, 0.6, 3.2, 0.45); bx(g, MAT.gris, 0.4, 0.3, 1.2, 0.5, 0.6, 0.9); bx(g, MAT.osc, 0.15, 0.3, 1.0, 0.3, 0.3, 0.3);
+      bx(g, MAT.gris, 3.4, 2.6, 0, 0.8, 0.6, 2.0); bx(g, MAT.blanco, 3.4, 2.25, 1.4, 0.5, 0.12, 0.45);
+      const cerco = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(7.8, 0.02, 6.2)), new THREE.LineBasicMaterial({ color: 0xe0b000 })); cerco.position.set(0, 0.03, 0); g.add(cerco); },
+    puesto: g => { mesa(g, 0, 0, 1.4, 0.7, 0.9, MAT.blanco); bx(g, MAT.negro, 0, 0.2, 0.9, 0.55, 0.05, 0.38); bx(g, MAT.osc, 0.5, 0, 0, 0.25, 0.5, 0.5); },
+    pluma: g => { cy(g, MAT.verde, 0, 0, 0, 0.15, 4.6); const arm = bx(g, MAT.naranja, 0, -3.4, 4.25, 0.25, 7, 0.3); bx(g, MAT.osc, 0, -5.4, 3.95, 0.3, 0.4, 0.3); },
+    ventosa: g => { cy(g, MAT.rojo, 0, 0, 2.6, 0.05, 1.3); bx(g, MAT.osc, 0, 0, 2.45, 1.2, 0.6, 0.15); bx(g, MAT.negro, 0, 0, 2.38, 1.1, 0.5, 0.07); },
+    aspiracion: g => { bx(g, MAT.gris, 0, 0, 0.9, 3.8, 1.4, 3.6); bx(g, MAT.madera, 0, -0.1, 0, 3.6, 1.2, 0.9); cy(g, MAT.azul, -2.2, -0.2, 3.2, 0.45, 0.5, "u"); cy(g, MAT.gris, 1.2, 0, 4.5, 0.3, 2.4); },
+    seccionadora: g => { // Selco SK3: mesa trasera de carga, viga de corte y mesas de aire delante
+      bx(g, MAT.mesa, 0, 1.4, 0, 4.4, 2.4, 0.9);
+      bx(g, MAT.gris, 0, -0.2, 0, 5.4, 0.9, 1.05); bx(g, MAT.gris, 0, -0.2, 1.05, 5.4, 0.5, 0.45); bx(g, MAT.verde, -2.95, -0.2, 0, 0.6, 1.0, 1.9); bx(g, MAT.blanco, -2.95, -0.75, 1.2, 0.45, 0.06, 0.35);
+      [-1.8, -0.6, 0.6, 1.8].forEach(u => { bx(g, MAT.gris, u, -1.6, 0.86, 0.9, 1.9, 0.06); bx(g, MAT.osc, u, -1.6, 0, 0.35, 0.35, 0.86); }); },
+    escuadradora: (g, el) => { // SCM SI 400: cuerpo, carro de 3,2 m, brazo escuadrador, mesa derecha, protector y pantalla
+      bx(g, MAT.crema, 0, 0, 0, 1.2, 1.0, 0.86); bx(g, MAT.rojo, 0, -0.51, 0.55, 1.2, 0.02, 0.06);
+      bx(g, MAT.gris, -0.9, -0.2, 0.82, 3.2, 0.4, 0.08); bx(g, MAT.gris, -1.8, -1.0, 0.86, 0.12, 1.5, 0.08); bx(g, MAT.osc, -1.8, -1.75, 0, 0.08, 0.08, 0.86);
+      bx(g, MAT.gris, 1.1, 0.1, 0.82, 1.0, 0.8, 0.06); cy(g, MAT.gris, 0.2, 0.4, 0.88, 0.04, 1.2); bx(g, MAT.crema, 0.2, 0.0, 1.95, 0.35, 0.5, 0.18);
+      if (el.pantalla) { cy(g, MAT.osc, 0.9, 0.5, 0.9, 0.03, 0.9); bx(g, MAT.negro, 0.9, 0.35, 1.75, 0.5, 0.06, 0.35); } },
+    canteadora: g => { bx(g, MAT.blanco, 0, 0, 0, 2.69, 0.63, 1.0); bx(g, MAT.blanco, 0.2, 0.05, 1.0, 2.2, 0.5, 0.38); bx(g, MAT.rojo, 0, -0.32, 0.88, 2.69, 0.02, 0.05); cy(g, MAT.osc, -1.15, 0.1, 1.05, 0.3, 0.05); bx(g, MAT.gris, -1.65, -0.15, 0.85, 0.6, 0.4, 0.05); },
+    tupi: g => { bx(g, MAT.crema, 0, 0, 0, 0.8, 0.7, 0.85); bx(g, MAT.gris, 0, 0, 0.85, 1.0, 0.85, 0.05); bx(g, MAT.osc, 0, 0.15, 0.9, 0.7, 0.18, 0.18); mesa(g, -1.25, 0, 1.5, 0.85, 0.9); },
+    compresor: g => { cy(g, MAT.azul, -0.2, 0, 0.45, 0.4, 1.8, "u"); [-0.8, 0.4].forEach(u => bx(g, MAT.osc, u, 0, 0, 0.1, 0.6, 0.1)); bx(g, MAT.azul, -0.2, 0, 0.85, 1.0, 0.7, 0.9); bx(g, MAT.gris, 0.95, 0, 0, 0.5, 0.6, 1.1); },
+    soldadura: (g, el) => { const k = el.grande2 ? 1.4 : 1; mesa(g, 0, 0, 0.6, 0.45, 0.7, MAT.osc); bx(g, el.grande2 ? MAT.rojo : MAT.azul, 0, 0, 0.7, 0.49 * k, 0.19 * k + 0.1, 0.34 * k); cy(g, MAT.verde, 0.2, 0.15, 0, 0.1, 1.2); },
+    cinta: g => { bx(g, MAT.azul, 0, 0, 0, 1.2, 0.5, 0.6); bx(g, MAT.azul, 0.1, 0, 0.75, 1.3, 0.2, 0.35); bx(g, MAT.gris, -0.5, -0.15, 0.6, 0.25, 0.25, 0.15); bx(g, MAT.gris, -1.2, 0, 0.6, 1.0, 0.15, 0.05); },
+    curvadora: g => { bx(g, MAT.azul, 0, 0, 0, 0.6, 0.6, 1.0); [-0.18, 0.18].forEach(u => cy(g, MAT.gris, u, -0.1, 1.0, 0.12, 0.06)); cy(g, MAT.gris, 0, -0.25, 1.15, 0.12, 0.06); },
+    taladro: g => { bx(g, MAT.gris, 0, 0, 0, 0.5, 0.4, 0.08); cy(g, MAT.gris, 0, 0.12, 0.08, 0.05, 1.6); bx(g, MAT.gris, 0, -0.05, 0.75, 0.35, 0.35, 0.04); bx(g, MAT.osc, 0, 0.02, 1.35, 0.3, 0.55, 0.35); },
+    banco: (g, el) => mesa(g, 0, 0, el.L || 2.2, el.D || 1, 0.9, MAT.gris),
+    bancos: g => [-8.1, -4.86, -1.62, 1.62, 4.86, 8.1].forEach(u => { mesa(g, u, 0, 1.6, 3.2, 0.9); bx(g, MAT.madera, u, 0, 0.2, 1.4, 3.0, 0.03); }),
+    ingletadora: g => { mesa(g, 0, 0, 0.7, 0.6, 0.85, MAT.osc); bx(g, MAT.verde, 0, 0, 0.85, 0.45, 0.45, 0.12); bx(g, MAT.gris, 0, 0.12, 0.97, 0.12, 0.2, 0.35); },
+    carretilla: g => { // Jungheinrich EFG 425k: chasis, contrapeso, tejadillo, mástil y horquillas
+      bx(g, MAT.amarillo, 0.15, 0, 0.15, 1.9, 1.05, 0.95); bx(g, MAT.osc, 0.95, 0, 0.15, 0.35, 1.05, 0.75);
+      [[-0.6, -0.45], [-0.6, 0.45], [0.75, -0.45], [0.75, 0.45]].forEach(([u, v]) => cy(g, MAT.negro, u, v, 0.25, 0.25, 0.22, "v"));
+      [[-0.55, -0.48], [-0.55, 0.48], [0.6, -0.48], [0.6, 0.48]].forEach(([u, v]) => bx(g, MAT.osc, u, v, 1.1, 0.05, 0.05, 1.0)); bx(g, MAT.osc, 0.02, 0, 2.1, 1.25, 1.05, 0.05);
+      [-0.3, 0.3].forEach(v => bx(g, MAT.osc, -0.95, v, 0, 0.1, 0.1, 2.2)); [-0.3, 0.3].forEach(v => bx(g, MAT.gris, -1.65, v, 0.05, 1.2, 0.12, 0.05)); }
+  };
+  // Detalles dentro de recintos (en coordenadas de planta)
+  const extraSala = (g, el) => {
+    if (el.mod === "cabina") { const [x1, x2, y1, y2, h] = el.sala; caja(g, [x1 + 0.3, x2 - 0.3, y1 + 0.3, y2 - 0.3, 0.9], MAT.gris, h); [0, 1, 2].forEach(k => caja(g, [x1 + 1 + k * 3, x1 + 3.6 + k * 3, y2 - 0.05, y2 + 0.02, 2.6], MAT.negro)); }
+    if (el.mod === "secado") { const [x1, , y1] = el.sala; for (let i = 0; i < 6; i++) caja(g, [x1 + 1 + i * 1.6, x1 + 2.2 + i * 1.6, y1 + 1, y1 + 1.6, 1.8], M(0x3c3c3c)); }
+  };
   ELEMENTOS.forEach(el => {
     const m = porCod.get(el.c), est = m ? estadoColor(estadoDe(m, d.act)) : "ok";
-    const g = new THREE.Group(), hit = [], aprox = el.f === "a";
-    const base = new THREE.Color(COL_EST[est] || GRUPOS[el.g]);
-    const mat = M(est === "ok" ? base.clone().multiplyScalar(0.85) : base, aprox ? { transparent: true, opacity: 0.7 } : {});
+    const g = new THREE.Group(), aprox = el.f === "a";
+    const base = new THREE.Color(GRUPOS[el.g]);
     let top = 0;
-    if (el.p) el.p.forEach(pp => { hit.push(caja(g, pp, el.rack ? M(0xd2552b) : mat)); top = Math.max(top, pp[4] + (pp[5] || 0)); });
-    if (el.rack) el.p.forEach(([x1, x2, y1, y2, h]) => [1, 2, 3].forEach(k => caja(g, [x1 + 0.1, x2 - 0.1, y1 + 0.1, y2 - 0.1, 0.5], M(0xcfae7d), h * k / 3.4)));
-    if (el.zona) { const [x1, x2, y1, y2] = el.zona; const z = franja(x1, x2, y1, y2, base, 0.3, 0.02); g.add(z); hit.push(z); top = 0.2; }
-    if (el.sala) { const [x1, x2, y1, y2, h, b0] = el.sala; const sm = caja(g, [x1, x2, y1, y2, h, b0], M(base, { transparent: true, opacity: 0.4, depthWrite: false })); sm.castShadow = false; hit.push(sm);
-      const ed = new THREE.LineSegments(new THREE.EdgesGeometry(sm.geometry), new THREE.LineBasicMaterial({ color: base.clone().multiplyScalar(0.6) })); ed.position.copy(sm.position); g.add(ed); top = Math.max(top, h + (b0 || 0)); }
-    if (el.cil) { const [x, y, r, h] = el.cil; const [a, b] = P(x, y); const c = new THREE.Mesh(new THREE.CylinderGeometry(r, r, h, 28), M(0xb9c0c7, { metalness: 0.4, roughness: 0.4 })); c.position.set(a, h / 2, b); c.castShadow = true; g.add(c); hit.push(c); top = h; }
-    if (el.brazo) { const [x, y1, y2] = el.brazo; const [a, b1] = P(x, y1), [, b2] = P(x, y2); const arm = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.3, Math.abs(b2 - b1)), M(0xf0a020)); arm.position.set(a, 4.2, (b1 + b2) / 2); arm.castShadow = true; g.add(arm); hit.push(arm); }
-    const ctr = new THREE.Box3().setFromObject(g).getCenter(new THREE.Vector3());
-    const l = etiqueta(el.c, est === "bad" ? "#E62643" : aprox ? "#55606B" : "#131E29", !!el.grande); l.position.set(ctr.x, Math.max(top, 0.3) + 1.2, ctr.z); g.add(l);
+    if (el.mod && MOD[el.mod]) {
+      const q = new THREE.Group(); MOD[el.mod](q, el); const [a, b] = P(el.x, el.y); q.position.set(a, 0, b); q.rotation.y = (el.r || 0) * Math.PI / 180; g.add(q);
+    }
+    if (el.zona) { const [x1, x2, y1, y2] = el.zona; g.add(franja(x1, x2, y1, y2, base, 0.3, 0.02)); }
+    if (el.sala) { const [x1, x2, y1, y2, h, b0] = el.sala; const sm = caja(g, [x1, x2, y1, y2, h, b0], M(base, { transparent: true, opacity: el.mod === "compresor" ? 0.18 : 0.38, depthWrite: false })); sm.castShadow = false;
+      const ed = new THREE.LineSegments(new THREE.EdgesGeometry(sm.geometry), new THREE.LineBasicMaterial({ color: base.clone().multiplyScalar(0.6) })); ed.position.copy(sm.position); g.add(ed); extraSala(g, el); }
+    const bb = new THREE.Box3().setFromObject(g), ctr = bb.getCenter(new THREE.Vector3()); top = el.zona ? 0.2 : bb.max.y;
+    // Estado: placa de color en el suelo bajo la máquina
+    if (est !== "ok") { const sz = bb.getSize(new THREE.Vector3()); const pl = new THREE.Mesh(new THREE.PlaneGeometry(sz.x + 0.8, sz.z + 0.8), M(COL_EST[est], { transparent: true, opacity: 0.6 })); pl.rotation.x = -Math.PI / 2; pl.position.set(ctr.x, 0.025, ctr.z); g.add(pl); }
+    const hit = []; g.traverse(o => { if (o.isMesh) { if (o.material.emissive) o.material = o.material.clone(); hit.push(o); } });
+    const l = etiqueta(el.c, est === "bad" ? "#E62643" : est === "warn" ? "#B87A12" : aprox ? "#55606B" : "#131E29", !!el.grande); l.position.set(ctr.x, Math.max(top, 0.3) + 0.9, ctr.z); g.add(l);
     g.userData = { el, m, est, hit, ctr }; S.add(g); objs.push(g);
   });
   const calle = etiqueta("CALLE HERREROS", "#55606B", true); { const [a, b] = P(4, -5); calle.position.set(a, 0.5, b); } S.add(calle);
@@ -164,7 +217,7 @@ export async function montaNave(root, ctx, d, estadoDe) {
   const ro = new ResizeObserver(resize); ro.observe(v);
 
   const ray = new THREE.Raycaster(), pv = new THREE.Vector2(); let sel = null;
-  const marca = (g, on) => g.userData.hit.forEach(x => x.material.emissive && x.material.emissive.setHex(on ? 0x5a1d00 : 0));
+  const marca = (g, on) => g.userData.hit.forEach(x => x.material.emissive && x.material.emissive.setHex(on ? 0x2a1400 : 0));
   const TXT_EST = { bad: "Avería abierta", warn: "Toca limpieza o preventivo", ok: "En servicio" };
   const elegir = g => {
     if (sel) marca(sel, false); sel = g;

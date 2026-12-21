@@ -8,7 +8,7 @@ test("cada elemento de la nave tiene código único, grupo conocido y alguna for
   for (const e of ELEMENTOS) {
     assert.ok(GRUPOS[e.g], e.c + ": grupo " + e.g);
     assert.ok(["p", "c", "a"].includes(e.f), e.c);
-    assert.ok(e.p || e.zona || e.sala || e.cil, e.c + " sin forma");
+    assert.ok(e.p || e.zona || e.sala || e.cil || e.mod, e.c + " sin forma");
   }
 });
 
