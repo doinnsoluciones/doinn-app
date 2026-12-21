@@ -19,7 +19,8 @@ export async function vHistorial(ctx) {
   if ([dias, asi, ase].some(r => falta(r.error))) { $app.innerHTML = `${L.pnav(S, "reunion")}<div class="card">Faltan las tablas de la reunión.</div>`; return; }
   const D = dias.data || [], AS = asi.data || [], N = new Map((ase.data || []).map(a => [a.id, a.nombre]));
   const fl = f => new Date(f + "T12:00:00Z").toLocaleDateString("es-ES", { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" });
-  const pres = f => AS.filter(x => x.fecha === f && (x.estado === "presente" || x.estado === "tarde")).map(x => N.get(x.asistente_id) || "").filter(Boolean);
+  const pres0 = f => AS.filter(x => x.fecha === f && (x.estado === "presente" || x.estado === "tarde")).map(x => N.get(x.asistente_id) || "").filter(Boolean);
+  const pres = f => { const d = D.find(x => x.fecha === f) || {}; return [...pres0(f), ...(Array.isArray(d.invitados) ? d.invitados.map(n => n + " (invitado)") : [])]; };
   const fila = d => { const p = pres(d.fecha); return `<tr><td><b>${esc(fl(d.fecha))}</b></td><td>${esc(d.modera || "—")}</td>
     <td>${d.cerrada ? `<span class="pill ${d.duracion_min > MIN ? "bad" : "ok"}">${d.duracion_min} min</span>` : d.hora_inicio ? `<span class="pill warn">sin cerrar</span>` : `<span class="code">sin empezar</span>`}</td>
     <td title="${esc(p.join(", "))}">${p.length || "—"}</td><td>${esc((d.notas || "").slice(0, 140))}</td>
@@ -27,7 +28,7 @@ export async function vHistorial(ctx) {
   $app.innerHTML = `${L.pnav(S, "reunion")}
     <div class="card"><div class="pj-top"><h2>Historial del pulso de fábrica <small class="code">últimos 6 meses</small></h2><a class="btn sm" href="#/panel/reunion">← Pulso de hoy</a></div>
     ${D.length ? `<div style="overflow-x:auto"><table class="f"><tr><th>Día</th><th>Dirige</th><th>Duración</th><th>Asistentes</th><th>Notas</th><th></th></tr>${D.map(fila).join("")}</table></div>` : `<p class="hint">Aún no hay reuniones guardadas. Aparecerán aquí al pulsar «Empezar» en la pestaña Reunión.</p>`}
-    <p class="hint">«Asistentes» cuenta los presentes y los que llegaron tarde (pasa el ratón para ver los nombres).${esSuper ? " Como SuperAdmin puedes abrir cualquier día para corregirlo o eliminarlo." : " Para corregir un día, habla con dirección."}</p></div>`;
+    <p class="hint">«Asistentes» cuenta los presentes, los que llegaron tarde y los invitados (pasa el ratón para ver los nombres).${esSuper ? " Como SuperAdmin puedes abrir cualquier día para corregirlo o eliminarlo." : " Para corregir un día, habla con dirección."}</p></div>`;
   $app.querySelectorAll("[data-del]").forEach(b => b.onclick = async () => {
     const f = b.dataset.del;
     if (!confirm(`¿Eliminar el pulso del ${f}?\n\nSe borran su asistencia, sus notas y su foto de KPIs. Los acuerdos NO se borran. No se puede deshacer.`)) return;

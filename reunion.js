@@ -8,7 +8,7 @@ const L = await import("./reunion-lib.js" + V);
 
 const MIN = 15; // duración objetivo
 const ESTADOS = [["presente", "Presente"], ["tarde", "Tarde"], ["ausente", "Ausente"]];
-const FALLBACK = ["Alfonso Segura", "Juan Pedro Belmonte", "Oscar Lobato", "Rafa Villar", "Rubén Escrich", "Said Harbi"];
+const FALLBACK = ["Juan Pedro Belmonte", "Oscar Lobato", "Rafa Villar", "Rubén Escrich", "Said Harbi"];
 // Estilos propios de la pestaña (se inyectan una vez)
 const CSS = `.rn{--c-v:#93D500;--c-a:#F2C200;--c-o:#F58A2E;--c-r:#C8102E;--c-g:#8E9C9C;--c-n:var(--ink)}
 .rn .as-presente{--c:var(--c-v);--on:#fff}.rn .as-tarde{--c:var(--c-o);--on:#fff}.rn .as-ausente{--c:var(--c-r);--on:#fff}
@@ -91,6 +91,9 @@ export async function vReunion(ctx, fechaParam) {
     dia: lee(dia) || { fecha }, asistencia: lee(asi) || [], acuerdos: lee(acu) || [], kpi: lee(kpi) || [],
   };
   const fallbackAsist = !(lee(ase) && lee(ase).length);
+  const sinInvit = !!(lee(dia) && !("invitados" in lee(dia))) && !!lee(dia);
+  const invit = () => Array.isArray(E.dia.invitados) ? E.dia.invitados : [];
+  const nombresReu = () => [...E.asistentes.map(s => s.nombre), ...invit()];
 
   // ---------- cálculo (todo sale de lo ya registrado) ----------
   const act = S.proyectos.filter(p => p.estado !== "Cerrado" && !p.archivado && enMarcha(p)).sort(ordenProyectos);
@@ -121,7 +124,16 @@ export async function vReunion(ctx, fechaParam) {
     const marcados = E.asistentes.filter(s => por.has(s.id)).length;
     return `<div class="card"><h2>1 · Asistencia ${minutosTxt(1)} <small class="code">${marcados}/${E.asistentes.length} marcados</small></h2>
       ${E.asistentes.map(s => `<div class="rn-fila"><b>${esc(s.nombre)}</b><div class="rn-ch">${ESTADOS.map(([k, t]) => `<button class="chip sm as as-${k} ${por.get(s.id) === k ? "on" : ""}" data-as="${s.id}" data-e="${k}" ${edita && !fallbackAsist && !sinTablas ? "" : "disabled"}>${t}</button>`).join("")}</div></div>`).join("")}
+      ${bloqueInvitados()}
       ${fallbackAsist ? `<p class="hint">Los asistentes se guardan al ejecutar el SQL de la reunión.</p>` : ""}</div>`;
+  };
+  const bloqueInvitados = () => {
+    const ok = edita && !sinTablas && !sinInvit, lst = invit();
+    const fijos = new Set(E.asistentes.map(s => s.nombre));
+    const equipo = nombresOrg.filter(n => !fijos.has(n) && !lst.includes(n));
+    return `<div class="rn-inv"><div class="code">Invitados y suplentes${lst.length ? ` · ${lst.length}` : ""}</div>
+      ${lst.map((n, i) => `<div class="rn-fila"><b>${esc(n)}</b><div class="rn-ch"><span class="pill ok">Invitado</span>${ok ? `<button class="btn ghost sm" data-inv-del="${i}" title="Quitar invitado" aria-label="Quitar invitado"><svg class="ico" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>` : ""}</div></div>`).join("")}
+      ${ok ? `<div class="rn-ch rn-inv-add"><select id="rn_inv_s" aria-label="Invitado del equipo"><option value="">Elegir del equipo de Doinn…</option>${equipo.map(n => `<option>${esc(n)}</option>`).join("")}<option value="__mano">Otra persona (escribir a mano)…</option></select><input id="rn_inv_x" placeholder="Nombre y empresa" maxlength="80" style="display:none"><button type="button" class="btn ghost sm" id="rn_inv_a">Añadir invitado</button></div>` : sinInvit ? `<p class="hint">Para añadir invitados hay que ejecutar el SQL 046.</p>` : ""}</div>`;
   };
   const bloqueAyer = () => {
     const ok = cargasPrev.filter(c => c.ok).length, ko = cargasPrev.filter(c => !c.ok);
@@ -184,13 +196,13 @@ export async function vReunion(ctx, fechaParam) {
         <div class="r"><span class="pill ${e === "vencido" ? "bad" : e === "hoy" ? "warn" : ""}">${a.fecha_limite ? (e === "vencido" ? "Vencido · objetivo " : "Objetivo ") + fd(a.fecha_limite) : "Sin fecha objetivo"}</span>
         ${edita ? `<div class="rn-ch"><button class="btn ghost sm" data-ed="${a.id}">Editar</button><button class="btn lime sm" data-ac="${a.id}" data-e="hecho">Hecho</button><button class="btn ghost sm" data-ac="${a.id}" data-e="descartado">Descartar</button></div>` : ""}</div></div>`; }).join("") : `<div class="code">Sin acuerdos abiertos.</div>`}
       ${edita && !sinTablas ? `<form class="rn-form" id="rn_f"><input id="rn_t" placeholder="Qué se acuerda (una acción concreta)" required maxlength="200">
-        <input id="rn_r" list="rn_rl" placeholder="Responsable"><datalist id="rn_rl">${E.asistentes.map(s => `<option value="${esc(s.nombre)}">`).join("")}</datalist>
+        <input id="rn_r" list="rn_rl" placeholder="Responsable"><datalist id="rn_rl">${nombresReu().map(n => `<option value="${esc(n)}">`).join("")}</datalist>
         ${L.impHTML(esc, nombresOrg)}
         <label class="code ac-fo">Fecha objetivo <input id="rn_d" type="date" value="${lim}"></label>
         <select id="rn_p"><option value="">Proyecto (opcional)</option>${act.map(p => `<option value="${p.id}">${esc(p.codigo || "")} · ${esc(p.nombre)}</option>`).join("")}</select>
         ${L.carteraCheck()}
         <button class="btn" type="submit">Añadir acuerdo</button></form>` : ""}
-      ${L.carteraHTML(E.acuerdos.filter(a => a.estado === "reserva"), { esc, fd, P, edita: edita && !sinTablas, lim, nombres: E.asistentes.map(s => s.nombre), abierta: S.rnCartOpen })}
+      ${L.carteraHTML(E.acuerdos.filter(a => a.estado === "reserva"), { esc, fd, P, edita: edita && !sinTablas, lim, nombres: nombresReu(), abierta: S.rnCartOpen })}
       ${cerr.length ? `<details class="rn-cerr"><summary>Cerrados esta semana (${cerr.length})</summary>${cerr.map(a => `<div class="code">${a.estado === "hecho" ? "✓" : "✗"} ${esc(a.texto)} · ${esc(a.responsable || "")} · ${L.estadoAcuerdo(a, hoy)}</div>`).join("")}</details>` : ""}</div>`;
   };
   const bloqueFabrica = () => `<div class="card" id="rn_fab"><h2>4 · Situación de fábrica ${minutosTxt(2)} <small class="code">elementos pendientes en cada fase</small></h2><div class="loading">Calculando…</div></div>`;
@@ -217,7 +229,7 @@ export async function vReunion(ctx, fechaParam) {
   const cabecera = () => {
     const d = E.dia, emp = !!d.hora_inicio, cer = !!d.cerrada;
     return `<div class="card rn-cab"><div><h1 class="h1" style="margin:0;font-size:22px">Pulso de fábrica<span class="cur">_</span></h1><div class="code">${esc(larga.charAt(0).toUpperCase() + larga.slice(1))} · semana ${semHoy.w} · 15 min · solo fábrica, de oficina técnica a la carga del camión</div></div>
-      <div class="rn-ch" style="align-items:center"><label class="code">Dirige <select id="rn_mod" ${edita && !sinTablas ? "" : "disabled"}><option value="">—</option>${E.asistentes.map(a => `<option ${E.dia.modera === a.nombre ? "selected" : ""}>${esc(a.nombre)}</option>`).join("")}</select></label><button class="btn ghost sm" id="rn_act">Actualizar</button><a class="btn ghost sm" href="#/panel/reunion/historial">Historial</a>${cer ? `<span class="pill ${d.duracion_min > MIN ? "bad" : "ok"}">Cerrada · ${d.duracion_min} min</span>${esSuper ? `<button class="btn ghost sm" id="rn_dur">Corregir duración</button>` : ""}` : emp ? `<b id="rn_tm" class="rn-tm">0:00</b><button class="btn" id="rn_fin">Cerrar reunión</button>` : `<button class="btn lime" id="rn_ini" ${edita && !sinTablas ? "" : "disabled"}>Empezar</button>`}
+      <div class="rn-ch" style="align-items:center"><label class="code">Dirige <select id="rn_mod" ${edita && !sinTablas ? "" : "disabled"}><option value="">—</option>${nombresReu().map(n => `<option ${E.dia.modera === n ? "selected" : ""}>${esc(n)}</option>`).join("")}</select></label><button class="btn ghost sm" id="rn_act">Actualizar</button><a class="btn ghost sm" href="#/panel/reunion/historial">Historial</a>${cer ? `<span class="pill ${d.duracion_min > MIN ? "bad" : "ok"}">Cerrada · ${d.duracion_min} min</span>${esSuper ? `<button class="btn ghost sm" id="rn_dur">Corregir duración</button>` : ""}` : emp ? `<b id="rn_tm" class="rn-tm">0:00</b><button class="btn" id="rn_fin">Cerrar reunión</button>` : `<button class="btn lime" id="rn_ini" ${edita && !sinTablas ? "" : "disabled"}>Empezar</button>`}
       ${fecha !== hoy ? `<a class="btn ghost sm" href="#/panel/reunion">Ir a hoy</a>` : ""}</div></div>
       ${sinTablas ? `<div class="card avisos" style="border-color:var(--amber)">⚠ Falta crear las tablas de la reunión: ejecuta <b>sql/040_reunion.sql</b> una vez en Supabase. Mientras, se ven los KPIs pero no se puede guardar nada.</div>` : ""}
       ${fecha !== hoy ? `<div class="card avisos" style="border-color:var(--amber)">Estás viendo ${esc(fecha)}. ${esSuper ? "Como SuperAdmin puedes corregirla." : "Solo lectura."}</div>` : ""}
@@ -241,6 +253,20 @@ export async function vReunion(ctx, fechaParam) {
   };
   const cablea = () => {
     const q = (s, f) => $app.querySelectorAll(s).forEach(f);
+    const sel = $app.querySelector("#rn_inv_s"), man = $app.querySelector("#rn_inv_x");
+    if (sel) sel.onchange = () => { man.style.display = sel.value === "__mano" ? "" : "none"; if (sel.value === "__mano") man.focus(); };
+    const addInv = async () => {
+      const n = (sel.value === "__mano" ? man.value : sel.value).trim();
+      if (!n) return toast("Elige una persona o escribe su nombre");
+      if (invit().includes(n) || E.asistentes.some(s => s.nombre === n)) return toast("Ya está en la reunión");
+      if (await guardaDia({ invitados: [...invit(), n] })) pinta();
+    };
+    const ba = $app.querySelector("#rn_inv_a"); if (ba) ba.onclick = addInv;
+    if (man) man.onkeydown = e => { if (e.key === "Enter") { e.preventDefault(); addInv(); } };
+    q("[data-inv-del]", b => b.onclick = async () => {
+      const i = +b.dataset.invDel, l = invit().filter((_, k) => k !== i);
+      if (await guardaDia({ invitados: l })) pinta();
+    });
     q("[data-as]", b => b.onclick = async () => {
       const id = +b.dataset.as, e = b.dataset.e, fila = { fecha, asistente_id: id, estado: e, autor, actualizado: new Date().toISOString() };
       const { error } = await sb.from("reunion_asistencia").upsert(fila);
@@ -259,7 +285,7 @@ export async function vReunion(ctx, fechaParam) {
       if (error) return toast("No se pudo guardar: " + error.message);
       E.acuerdos = E.acuerdos.map(a => a.id === id ? { ...a, ...cambios } : a); pinta();
     });
-    L.bindEditar($app, () => E.acuerdos, { sb, esc, fd, nombres: E.asistentes.map(s => s.nombre), nombresOrg, proyectos: act, toast, onOk: (id, c) => { E.acuerdos = E.acuerdos.map(a => a.id === id ? { ...a, ...c } : a); pinta(); } });
+    L.bindEditar($app, () => E.acuerdos, { sb, esc, fd, nombres: nombresReu(), nombresOrg, proyectos: act, toast, onOk: (id, c) => { E.acuerdos = E.acuerdos.map(a => a.id === id ? { ...a, ...c } : a); pinta(); } });
     const ct = $app.querySelector(".rn-cart");
     if (ct) { ct.ontoggle = () => { S.rnCartOpen = ct.open; }; L.carteraBind(ct, { sb, hoy: fecha, toast, onCambio: (id, c) => { E.acuerdos = E.acuerdos.map(a => a.id === id ? { ...a, ...c } : a); pinta(); } }); }
     const f = $app.querySelector("#rn_f");

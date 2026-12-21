@@ -1996,3 +1996,6 @@ body.tv .gantt .gd.mes,body.tv .gantt .gr>.bg.mes,[data-theme=dark] .gantt .gd.m
 .hp-rap{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;border-left:6px solid var(--lime)}
 .hp-rap-c{display:flex;gap:8px;align-items:center}
 .hx-f.hx-fut{opacity:.7}
+.rn-inv{margin-top:10px;padding-top:8px;border-top:1px dashed var(--line,#ddd)}
+.rn-inv-add{gap:6px;align-items:center;flex-wrap:wrap;margin-top:6px}
+.rn-inv-add select,.rn-inv-add input{max-width:260px}
