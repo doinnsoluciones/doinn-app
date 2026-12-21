@@ -78,9 +78,10 @@ export function vMenu(ctx) {
   const mp = $app.querySelector('[data-k="perfil"]');
   if (mp) mp.onclick = e => { e.preventDefault(); const b = document.getElementById("hperfil"); if (b) b.click(); };
 
+  // Facturas por revisar: misma regla que la pestaña «Pendientes de revisión» (todo lo no validado)
   // Datos vivos que hay que pedir a la base de datos (no bloquean la pantalla)
   const pon = (k, html) => { const el = document.getElementById("mn_" + k); if (el) el.innerHTML = html; };
-  if (can("compras")) sb.from("compras_facturas").select("id", { count: "exact", head: true }).eq("estado", "Pendiente")
+  if (can("compras")) sb.from("compras_facturas").select("id", { count: "exact", head: true }).neq("estado", "Validada")
     .then(({ count, error }) => { if (!error && count) pon("compras", `<i class="ambar">${count.toLocaleString("es-ES")} por revisar</i>`); }, () => { });
   if (can("panel")) sb.from("acuerdos").select("fecha_limite").eq("estado", "abierto")
     .then(({ data, error }) => {
