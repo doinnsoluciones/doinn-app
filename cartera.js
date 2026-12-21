@@ -27,6 +27,7 @@ export async function vCartera(ctx) {
   const L = logs || [];
   const ultReal = L.find(l => l.modo !== "prueba" && l.ok);
   const vivo = !!ultReal;
+  const esSuper = S.perfil.rol === "superadmin";
   const ult = L.find(l => l.fin) || null;
   const fronts = S.operarios.filter(o => o.grupo === "Fronts" && o.activo !== false).sort((a, b) => a.nombre.localeCompare(b.nombre));
   const PAL = ["#2E7CF6", "#E8833A", "#8B5CF6", "#16A085", "#D9467A", "#C9A227", "#0EA5C6", "#7C9A2E"];
@@ -169,7 +170,7 @@ export async function vCartera(ctx) {
     }).join("")}</div>`;
     const selFront = p => `<select data-f="front" data-id="${p.id}" class="cfr" style="--c:${cF(p)}"><option value="">${p.front_id ? "—" : esc(p.front_nombre || "—")}</option>${fronts.map(f => `<option value="${f.id}" ${p.front_id === f.id ? "selected" : ""}>${esc(f.nombre)}</option>`).join("")}</select>`;
     // Por defecto la tabla es de solo lectura; «✎ Editar» activa los campos (salvo en modo Excel vivo)
-    const editable = !!st.editar && !vivo;
+    const editable = !!st.editar && (!vivo || esSuper);
     const fdc = d => d ? new Date(d + "T00:00").toLocaleDateString("es-ES", { day: "2-digit", month: "2-digit", year: "2-digit" }) : "—";
     const fila = p => {
       const vv = v(p), kk = k(p), mg = vv != null && kk != null ? vv - kk : null;
@@ -186,7 +187,7 @@ export async function vCartera(ctx) {
       }
       return `<tr class="${p.estado_com === "Cancelado" ? "canc" : ""}" style="--fc:${cF(p)}">
         <td><input type="date" data-f="fecha" data-id="${p.id}" value="${p.evento_inicio || ""}"></td>
-        <td class="cn"><a href="#/p/${p.id}">${esc(p.nombre || p.codigo)}</a><small class="code">${esc(p.codigo)}</small></td>
+        <td class="cn"><input data-f="nombre" data-id="${p.id}" value="${esc(p.nombre || "")}" aria-label="Nombre del proyecto"><small class="code"><a href="#/p/${p.id}">${esc(p.codigo)}</a></small></td>
         <td><input data-f="cliente" data-id="${p.id}" value="${esc(p.cliente || "")}"></td>
         <td>${selFront(p)}</td>
         <td><select data-f="estado" data-id="${p.id}" class="cest" style="--c:${COL_COM[p.estado_com] || "#ccc"}">${ESTADOS.map(e => `<option ${e === p.estado_com ? "selected" : ""}>${e}</option>`).join("")}</select></td>
@@ -203,7 +204,7 @@ export async function vCartera(ctx) {
       const cerr = st.pleg.includes(g.m), cf = g.ps.filter(p => p.estado_com === "Confirmado"), pe = g.ps.filter(p => p.estado_com === "Pendiente"), sm = g.ps.filter(suma_);
       return `<tr class="mes" data-g="${g.m}"><td colspan="5"><span class="tg">${cerr ? "▸" : "▾"}</span> ${rot(g.m)} <small class="code">${g.ps.length} proyecto${g.ps.length > 1 ? "s" : ""}${EST_SUMA.length === 2 && cf.length && pe.length ? ` · confirmado ${eur(suma(cf, v))} · pendiente ${eur(suma(pe, v))}` : ""}</small></td><td class="nr">${eur(suma(sm, v))}</td><td class="nr">${sumaK(g.ps)}</td><td colspan="2"></td></tr>${cerr ? "" : g.ps.map(fila).join("")}`;
     };
-    $app.innerHTML = `<div class="cart-top">${barraSync()}<div class="row" style="gap:8px;margin-left:auto"><button class="btn sm ghost" id="ccsv">Descargar Excel (CSV)</button>${vivo ? "" : `<button class="btn sm ${st.editar ? "" : "ghost"}" id="cedit">${st.editar ? "✓ Terminar edición" : "✎ Editar"}</button><button class="btn sm lime" id="cnew">+ Oportunidad</button>`}</div></div>
+    $app.innerHTML = `<div class="cart-top">${barraSync()}<div class="row" style="gap:8px;margin-left:auto"><button class="btn sm ghost" id="ccsv">Descargar Excel (CSV)</button>${vivo && !esSuper ? "" : `<button class="btn sm ${st.editar ? "" : "ghost"}" id="cedit">${st.editar ? "Terminar edición" : "Editar"}</button>`}${vivo ? "" : `<button class="btn sm lime" id="cnew">+ Oportunidad</button>`}</div></div>
     <div class="kpis">
       <div class="kpi"><span>Venta ${txtSuma || "(marca Confirmado o Pendiente)"}</span><b>${eur(suma(vis.filter(suma_), v))}</b><small>${EST_SUMA.length === 2 ? `${eur(suma(conf, v))} confirmado · ${eur(suma(pend, v))} pendiente` : `${vis.filter(suma_).length} proyectos`}</small></div>
       <div class="kpi"><span>Eventos realizados</span><b>${real.length}</b><small>${eur(suma(real, v))} · ${conf.length - real.length} previstos</small></div>
@@ -255,7 +256,7 @@ export async function vCartera(ctx) {
     $("csxl").onclick = () => $("csfile").click();
     $("csfile").onchange = e => { const f = e.target.files[0]; e.target.value = ""; if (f) cargaArchivo(f); };
     if ($("csact")) $("csact").onclick = () => { if (confirm("A partir de ahora el Excel manda: fecha, cliente, Front, estado, venta y coste solo se editan en el Excel y la app se actualiza a las 12:00 y a las 00:00. ¿Activar y hacer la primera sincronización ahora?")) lanza("manual"); };
-    if (vivo) $app.querySelectorAll("[data-f]").forEach(el => { el.disabled = true; el.title = "Se edita en el Excel y se trae a la app con «Cargar Excel» o la sincronización"; });
+    if (vivo && !esSuper) $app.querySelectorAll("[data-f]").forEach(el => { el.disabled = true; el.title = "Se edita en el Excel y se trae a la app con «Cargar Excel» o la sincronización"; });
     $("ccsv").onclick = () => csv(vis, v, k);
     if ($("cnew")) $("cnew").onclick = () => nueva(ctx, fronts, yo, C, pinta);
     if ($("cedit")) $("cedit").onclick = () => { st.editar = !st.editar; pinta(); };
@@ -272,13 +273,14 @@ export async function vCartera(ctx) {
       } else {
         const cambios = f === "estado" ? { estado_com: val }
           : f === "cliente" ? { cliente: val.trim().toUpperCase() || null }
+          : f === "nombre" ? { nombre: val.trim().toUpperCase() || p.nombre }
           : f === "fecha" ? { evento_inicio: val || null, evento_fin: !p.evento_fin || p.evento_fin === p.evento_inicio || (val && p.evento_fin < val) ? (val || null) : p.evento_fin }
           : { front_id: val ? +val : null, front_nombre: val ? fronts.find(x => x.id === +val).nombre : p.front_nombre };
         r = await sb.from("proyectos").update(cambios).eq("id", p.id);
         if (!r.error) Object.assign(p, cambios);
       }
       if (r.error) return toast("No se pudo guardar: " + r.error.message);
-      toast(f === "estado" && val === "Confirmado" ? "Confirmado: ya aparece en Proyectos y Planificación" : "Guardado");
+      toast(f === "estado" && val === "Confirmado" ? "Confirmado: ya aparece en Proyectos y Planificación" : vivo ? "Guardado. Cámbialo también en el Excel o la próxima sincronización lo devolverá" : "Guardado");
       pinta();
     });
   };
