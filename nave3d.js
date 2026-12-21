@@ -93,7 +93,7 @@ export function htmlNave() {
     <div class="n3d-bar">
       <span class="n3d-ley"><i style="background:#E62643"></i>Avería abierta <i style="background:#E8A33D"></i>Toca limpieza o preventivo <i style="background:#C9CED3;outline:1px dashed #8E9C9C"></i>Posición aproximada</span>
       <span class="n3d-sp"></span>
-      <button type="button" class="btn ghost sm" id="n3d_pl">Planta</button><button type="button" class="btn ghost sm" id="n3d_et">Ocultar rótulos</button><button type="button" class="btn ghost sm" id="n3d_in">Vista inicial</button>
+      <button type="button" class="btn ghost sm" id="n3d_pl">Planta</button><button type="button" class="btn ghost sm" id="n3d_cu">Ocultar cubierta</button><button type="button" class="btn ghost sm" id="n3d_et">Ocultar rótulos</button><button type="button" class="btn ghost sm" id="n3d_in">Vista inicial</button>
     </div>
     <p class="code n3d-nota">Nave de Getafe (116 × 30 m) según el plano y el croquis de Rafa. Toca una máquina para ver su estado y abrir su ficha.</p>
   </div>`;
@@ -125,14 +125,19 @@ export async function montaNave(root, ctx, d, estadoDe) {
   const M = (c, o) => new THREE.MeshStandardMaterial(Object.assign({ color: c, roughness: 0.7 }, o || {}));
 
   const shp = new THREE.Shape([[-0.2,0],[116.1,0],[110.9,30.4],[-0.6,30.4]].map(([x, y]) => new THREE.Vector2(x - CX, y - CY)));
-  const suelo = new THREE.Mesh(new THREE.ShapeGeometry(shp), M(0xa3a7aa)); // hormigón gris suelo.rotation.x = -Math.PI / 2; suelo.receiveShadow = true; S.add(suelo);
+  const suelo = new THREE.Mesh(new THREE.ShapeGeometry(shp), M(0xa3a7aa)); // hormigón gris
+  suelo.rotation.x = -Math.PI / 2; suelo.receiveShadow = true; S.add(suelo);
   const franja = (x1, x2, y1, y2, col, op, yy) => { const [a, b] = P(x1, y1), [c, e] = P(x2, y2); const m = new THREE.Mesh(new THREE.PlaneGeometry(Math.abs(c - a), Math.abs(e - b)), M(col, { transparent: true, opacity: op })); m.rotation.x = -Math.PI / 2; m.position.set((a + c) / 2, yy || 0.015, (b + e) / 2); m.receiveShadow = true; return m; };
   // Pasillos como en las fotos: azul con bordes amarillos en la nave sur; delimitados en amarillo en la nave norte y el de emergencia
   const linea = (x1, y1, x2, y2) => { const [a, b] = P(x1, y1), [c, e] = P(x2, y2), L = Math.hypot(c - a, e - b); const m = new THREE.Mesh(new THREE.PlaneGeometry(L, 0.1), M(0xf2c200)); m.rotation.set(-Math.PI / 2, 0, Math.atan2(-(e - b), c - a)); m.position.set((a + c) / 2, 0.03, (b + e) / 2); S.add(m); };
-  const pasillo = (x1, x2, y1, y2, col) => { if (col) S.add(franja(x1, x2, y1, y2, col, 0.95, 0.018)); linea(x1, y1, x2, y1); linea(x1, y2, x2, y2); };
-  pasillo(8.6, 82, 8.6, 11.6, 0x2f6db3); // pasillo central azul de la nave sur
+  // hueco = [xa, xb]: tramo sin línea en un borde (donde se une con el pasillo de enlace)
+  const borde = (x1, x2, y, hueco) => { if (hueco) { linea(x1, y, hueco[0], y); linea(hueco[1], y, x2, y); } else linea(x1, y, x2, y); };
+  const pasillo = (x1, x2, y1, y2, col, h1, h2) => { if (col) S.add(franja(x1, x2, y1, y2, col, 0.95, 0.018)); borde(x1, x2, y1, h1); borde(x1, x2, y2, h2); };
+  const AZUL = 0x2f6db3, ENL = [57.6, 62.7]; // enlace entre H9 y H10
+  pasillo(8.6, 82, 8.6, 11.6, AZUL, null, ENL); // pasillo central de la nave sur
+  pasillo(28, 93, 16.1, 18.9, AZUL, ENL);       // pasillo de la nave norte (máquinas de corte)
+  S.add(franja(ENL[0], ENL[1], 11.6, 16.1, AZUL, 0.95, 0.018)); linea(ENL[0], 11.6, ENL[0], 16.1); linea(ENL[1], 11.6, ENL[1], 16.1);
   pasillo(8.6, 74.5, 0.6, 1.8, 0);       // salida de emergencia junto al muro sur
-  pasillo(28, 93, 16.1, 18.9, 0);        // pasillo de la nave norte
   const contorno = [[-0.2,0],[116.1,0],[110.9,30.4],[-0.6,30.4],[-0.2,0]].map(([x, y]) => { const [a, b] = P(x, y); return new THREE.Vector3(a, 0.03, b); });
   S.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(contorno), new THREE.LineBasicMaterial({ color: 0x222222 })));
   const muroM = M(0xf2efe9, { transparent: true, opacity: 0.32, side: THREE.DoubleSide, depthWrite: false });
@@ -148,6 +153,7 @@ export async function montaNave(root, ctx, d, estadoDe) {
   const FORMA = { 300: formaI(IPN[300]), 120: formaI(IPN[120]) };
   const aceroM = M(0xdfe3e6, { metalness: 0.2, roughness: 0.6 }), cruzM = M(0x6d7a86, { metalness: 0.2 });
   // Perfil I de p1 a p2; el alma queda en el plano perpendicular a N (N = eje X para pórticos, eje Z para cruces)
+  const cubierta = []; // dinteles y correas: se pueden ocultar
   const perfil = (p1, p2, tipo, N, mat) => {
     const d = new THREE.Vector3().subVectors(p2, p1), L = d.length(); d.normalize();
     const t = new THREE.Vector3().crossVectors(N, d).normalize(), s2 = new THREE.Vector3().crossVectors(t, d).normalize();
@@ -159,13 +165,13 @@ export async function montaNave(root, ctx, d, estadoDe) {
   PIL.forEach((x, i) => { const dob = DOBLES.includes(i + 1);
     (dob ? [-0.16, 0.16] : [0]).forEach(dx => { const xx = x + dx, yn = Math.min(YN, 29.75 - Math.max(0, xx - 110.5) * 5.8);
       perfil(V3(xx, YS, 0), V3(xx, YS, H), 300, X, aceroM); perfil(V3(xx, YC, 0), V3(xx, YC, H), 300, X, aceroM); perfil(V3(xx, yn, 0), V3(xx, yn, H), 300, X, aceroM);
-      [[YS, YC], [YC, yn]].forEach(([y1, y2]) => { const ym = (y1 + y2) / 2; perfil(V3(xx, y1, H), V3(xx, ym, CUMBRE), 300, X, aceroM); perfil(V3(xx, ym, CUMBRE), V3(xx, y2, H), 300, X, aceroM); }); });
+      [[YS, YC], [YC, yn]].forEach(([y1, y2]) => { const ym = (y1 + y2) / 2; cubierta.push(perfil(V3(xx, y1, H), V3(xx, ym, CUMBRE), 300, X, aceroM), perfil(V3(xx, ym, CUMBRE), V3(xx, y2, H), 300, X, aceroM)); }); });
     if (i > 0) { const l = etiqueta("H" + (i + 1), "#8E9C9C"); l.position.copy(V3(x, YC, H + 0.7)); S.add(l); } });
   CRUCES.forEach(([i, j]) => { const x1 = PIL[i - 1], x2 = PIL[j - 1];
     perfil(V3(x1, YC, 0.3), V3(x2, YC, H - 0.4), 120, Z, cruzM); perfil(V3(x1, YC, H - 0.4), V3(x2, YC, 0.3), 120, Z, cruzM); });
   // Correas longitudinales en cumbreras y cabezas de pilar (líneas finas)
   const correaM = new THREE.LineBasicMaterial({ color: 0x9aa5b0 });
-  [[YS, H], [(YS + YC) / 2, CUMBRE], [YC, H], [(YC + YN) / 2, CUMBRE], [YN, H]].forEach(([y, h]) => S.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints([V3(8.4, y, h), V3(110.9, y, h)]), correaM)));
+  [[YS, H], [(YS + YC) / 2, CUMBRE], [YC, H], [(YC + YN) / 2, CUMBRE], [YN, H]].forEach(([y, h]) => cubierta.push(S.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints([V3(8.4, y, h), V3(110.9, y, h)]), correaM)).children.at(-1)));
 
   // Rótulos de tamaño fijo en pantalla
   function etiqueta(txt, col, big) {
@@ -310,6 +316,8 @@ export async function montaNave(root, ctx, d, estadoDe) {
   root.querySelector("#n3d_in").onclick = () => { vuela(ini()); elegir(null); };
   root.querySelector("#n3d_pl").onclick = () => vuela([0, 115, 0.01]);
   const bEt = root.querySelector("#n3d_et"); bEt.onclick = () => { etqOn = !etqOn; bEt.textContent = etqOn ? "Ocultar rótulos" : "Mostrar rótulos"; };
+  const bCu = root.querySelector("#n3d_cu"); let cuOn = true;
+  bCu.onclick = () => { cuOn = !cuOn; cubierta.forEach(o => o.visible = cuOn); bCu.textContent = cuOn ? "Ocultar cubierta" : "Mostrar cubierta"; };
   // Ir a una máquina desde fuera (p. ej. #/mant/nave/MAQ-05)
   const enfoca = cod => { const g = objs.find(o => o.userData.el.c === cod); if (!g) return; const c = g.userData.ctr; elegir(g); vuela([c.x + 9, 13, c.z + 16], [c.x, 0, c.z]); };
   const loop = () => {
