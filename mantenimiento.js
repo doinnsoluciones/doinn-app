@@ -131,7 +131,7 @@ const tipoDeTarea = k => k === "L" ? "Limpieza" : k === "R" ? "Revisión" : "Pre
 // Cabecera común: título, selector Máquinas · Calendario · Historial (como en Planificación) y botones
 function cabMant(ctx, d, on) {
   return `<h1>Mantenimiento</h1>
-  <div class="pnav"><div class="seg2">${[["maq", "Máquinas", "#/mant"], ["cal", "Calendario", "#/mant/cal"], ["his", "Historial", "#/mant/historial"]].map(([k, l, h]) => `<a class="${k === on ? "on" : ""}" href="${h}">${l}</a>`).join("")}</div>
+  <div class="pnav"><div class="seg2">${[["maq", "Máquinas", "#/mant"], ["nave", "Nave", "#/mant/nave"], ["cal", "Calendario", "#/mant/cal"], ["his", "Historial", "#/mant/historial"]].map(([k, l, h]) => `<a class="${k === on ? "on" : ""}" href="${h}">${l}</a>`).join("")}</div>
     <div class="row mt-acts">${on === "maq" ? `<a class="btn ghost sm" target="_blank" rel="noopener" href="${urlQR(d.maq.filter(m => m.activa && m.num > 0))}">Imprimir QR</a>` : ""}${on === "cal" ? `<button class="btn sm" id="mc_new">+ Nuevo mantenimiento</button>` : ""}<button class="btn lime sm" id="mnew">+ Registrar actuación</button></div></div>`;
 }
 const zonasDe = d => [...new Set(d.maq.filter(m => m.activa).map(m => m.zona || "Otros"))];
@@ -139,6 +139,7 @@ const zonasDe = d => [...new Set(d.maq.filter(m => m.activa).map(m => m.zona || 
 const tabsZona = (esc, zonas, z, cuenta) => `<div class="ftabs mzt" role="tablist">${["Todas", ...zonas].map(n => `<button type="button" class="ftab ${n === z ? "on" : ""}" data-z="${esc(n)}" role="tab">${esc(n)}${cuenta ? ` <span class="mtn">${cuenta(n)}</span>` : ""}</button>`).join("")}</div>`;
 
 // ---------- Pantalla principal (menú ⋯ › Mantenimiento) ----------
+let N3 = null; // módulo de la vista 3D de la nave (se carga al abrir la pestaña Nave)
 export async function vMant(ctx, sub, id) {
   const { $app, esc, can, sb } = ctx;
   if (!can("mant")) { $app.innerHTML = `<div class="empty">Mantenimiento lo gestionan el encargado y el team leader. Para registrar una limpieza o avería, escanea el QR de la máquina.</div>`; return; }
@@ -146,7 +147,7 @@ export async function vMant(ctx, sub, id) {
   let d; try { d = await datos(sb); } catch (e) { $app.innerHTML = `<div class="empty">${esc(e.message)}</div>`; return; }
   if (sub === "m" && id) return fichaMaq(ctx, d, +id);
   const recarga = () => vMant(ctx, sub, id);
-  const vista = sub === "historial" ? "his" : sub === "cal" ? "cal" : "maq";
+  const vista = sub === "historial" ? "his" : sub === "cal" ? "cal" : sub === "nave" ? "nave" : "maq";
   const zonas = zonasDe(d);
   let z = ss("mant_zona") || "Todas"; if (z !== "Todas" && !zonas.includes(z)) z = "Todas";
   const abiertas = d.act.filter(x => x.tipo === "Correctivo" && x.estado !== "Cerrada");
@@ -166,7 +167,8 @@ export async function vMant(ctx, sub, id) {
     cuerpo = `${abiertas.length ? `<div class="card avisos" style="border-color:#E62643">${abiertas.map(x => { const m = d.maq.find(k => k.id === x.maquina_id) || {}; return `<div>⚠ <a href="#/mant/m/${m.id}"><b>${esc(m.nombre || "")}</b></a> · ${esc(x.descripcion || "avería")} · ${fdt(x.fecha)}${x.parada ? " · <b>parada</b>" : ""}${x.autor ? " · " + esc(x.autor) : ""}</div>`; }).join("")}</div>` : ""}
     <div class="ftw mtw">${tabsZona(esc, zonas, z, nZ)}<div class="fpanel">
     ${zonas.map(n => `<section data-zs="${esc(n)}" ${z === "Todas" || z === n ? "" : "hidden"}>${z === "Todas" ? `<h2 class="mz-h">${esc(n)}</h2>` : ""}<div class="mgrid2">${d.maq.filter(m => (m.zona || "Otros") === n && m.activa).map(tarjeta).join("")}</div></section>`).join("")}</div></div>`;
-  } else if (vista === "cal") cuerpo = await calendario(ctx, d, id);
+  } else if (vista === "nave") { N3 = N3 || await import("./nave3d.js" + new URL(import.meta.url).search); cuerpo = N3.htmlNave(); }
+  else if (vista === "cal") cuerpo = await calendario(ctx, d, id);
   else cuerpo = historial(ctx, d);
   $app.innerHTML = cabMant(ctx, d, vista) + cuerpo;
   $app.querySelector("#mnew").onclick = () => formActuacion(ctx, d.maq, null, null, recarga);
@@ -175,6 +177,7 @@ export async function vMant(ctx, sub, id) {
     $app.querySelectorAll(".mzt [data-z]").forEach(x => x.classList.toggle("on", x === b));
     $app.querySelectorAll("[data-zs]").forEach(s => { s.hidden = !(b.dataset.z === "Todas" || s.dataset.zs === b.dataset.z); const h = s.querySelector(".mz-h"); if (b.dataset.z === "Todas" && !h) s.insertAdjacentHTML("afterbegin", `<h2 class="mz-h">${esc(s.dataset.zs)}</h2>`); if (b.dataset.z !== "Todas" && h) h.remove(); });
   });
+  if (vista === "nave") { const n = await N3.montaNave($app, ctx, d, estadoDe); if (n && id) n.enfoca(decodeURIComponent(id).toUpperCase()); return; }
   if (vista === "cal") enganchaCal(ctx, d);
   if (vista === "his") enganchaHist(ctx, d, recarga);
   else enganchaTabla(ctx, d, recarga);
@@ -369,7 +372,7 @@ function fichaMaq(ctx, d, id) {
   const strip = `<div class="mstrip" role="tablist">${deZona.map(x => `<a class="mchip ${x.id === id ? "on" : ""}" href="#/mant/m/${x.id}" role="tab"><b>${esc(x.codigo)}</b><span>${esc(x.nombre)}</span></a>`).join("")}</div>`;
   $app.innerHTML = cabMant(ctx, d, "maq") + `<div class="ftw mtw">${tabsZona(esc, zonas, zm)}<div class="fpanel">` + strip + `
   <h2 class="mq-h1">${esc(m.nombre)}</h2>
-  <div class="code">${esc(m.codigo)} · ${esc(m.tipo || "")} · ${esc(m.zona || "")}${m.serie ? " · Serie " + esc(m.serie) : ""}</div>
+  <div class="code">${esc(m.codigo)} · ${esc(m.tipo || "")} · ${esc(m.zona || "")}${m.serie ? " · Serie " + esc(m.serie) : ""} · <a href="#/mant/nave/${encodeURIComponent(m.codigo || "")}">Ver en la nave</a></div>
   <div class="kgrid" style="margin-top:12px">
     <div class="card k kt"><b>${e.abiertas.length}</b><span>Averías abiertas</span></div>
     <div class="card k kt"><b>${eur(e.coste)}</b><span>Coste este año</span></div>
