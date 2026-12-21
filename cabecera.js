@@ -77,18 +77,8 @@ function reloj() {
 
 // Sesión (tras entrar). Sin usuario: vacía.
 // Páginas del menú ⋯ (lo que no es de uso diario), en orden
-const herrs = () => [
-  api?.verInv?.() && ["#/inventario", "▤ Inventario"],
-  api?.verCartera?.() && ["#/cartera", "◫ Cartera"],
-  api?.verCompras?.() && ["#/compras", "▥ Compras"],
-  api?.verPres?.() && ["#/presupuestos", "€ Presupuestador"],
-  api?.verHerr?.() && ["#/melamina", "▦ Calculadora de paneles"],
-  api?.verIncid?.() && ["#/incidencias", "⚑ Incidencias y venues"],
-  api?.verMant?.() && ["#/mant", "⚙ Mantenimiento"],
-  api?.verHist?.() && ["#/historial", "◷ Historial de producción"],
-  api?.verTv?.() && ["#/tv", "▭ Pantalla de taller (TV)"],
-  api?.puede?.("superadmin") && ["#/usuarios", "◎ Usuarios"],
-].filter(Boolean);
+// El menú ⋯ ya no lista módulos: todas las secciones están en la pantalla Menú (#/menu), agrupadas por área
+const herrs = () => (api?.S?.perfil ? [["#/menu", "Ver todas las secciones"]] : []);
 
 // «Ver como…» (solo SuperAdmin): desplegable común a escritorio y móvil
 function selVerComo() {
@@ -217,3 +207,8 @@ function miPerfil() {
     await sb.auth.signOut({ scope: "global" }); location.hash = ""; location.reload();
   };
 }
+
+// Los menús desplegables de la cabecera se cierran al cambiar de página y con la tecla Escape
+const cierraMenus = () => { document.querySelector(".hd-menu")?.remove(); document.querySelector(".hd-dd")?.remove(); };
+window.addEventListener("hashchange", cierraMenus);
+document.addEventListener("keydown", e => { if (e.key === "Escape") cierraMenus(); });

@@ -654,6 +654,7 @@ async function route() {
   if (h[0] === "p" && h[2] === "desp") { const p = S.proyectos.find(x => x.id === +h[1]); return p ? vElementoForm(ctx(), p, h[3]) : vProyectos(); }
   if (h[0] === "p" && h[2] === "el") { const p = S.proyectos.find(x => x.id === +h[1]); S.dirty = true; return p ? vElemento(ctx(), p, h[3]) : vProyectos(); }
   if (h[0] === "p") return vProyecto(h[1], h[2] || "");
+  if (h[0] === "menu") return (await import("./menu.js" + V)).vMenu(ctx());
   if (h[0] === "usuarios") return vUsuarios();
   if (h[0] === "cartera") return vCartera(ctx());
   if (h[0] === "compras") return (await import("./compras.js" + V)).vCompras(ctx(), h[1] || "");
