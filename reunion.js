@@ -88,7 +88,7 @@ export async function vReunion(ctx, fechaParam) {
   const lee = r => (r && !r.error && r.data) || null;
   const E = {
     asistentes: lee(ase) && lee(ase).length ? lee(ase) : FALLBACK.map((n, i) => ({ id: -(i + 1), nombre: n })),
-    dia: lee(dia) || { fecha }, asistencia: lee(asi) || [], acuerdos: lee(acu) || [], kpi: lee(kpi) || [],
+    dia: lee(dia) || { fecha }, asistencia: lee(asi) || [], acuerdos: (lee(acu) || []).filter(a => a.origen !== "personal"), kpi: lee(kpi) || [],
   };
   const fallbackAsist = !(lee(ase) && lee(ase).length);
   const sinInvit = !!(lee(dia) && !("invitados" in lee(dia))) && !!lee(dia);

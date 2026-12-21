@@ -12,7 +12,7 @@ export async function vAcuerdos(ctx) {
   const [r, ase] = await Promise.all([sb.from("acuerdos").select("*").order("creado", { ascending: false }).limit(500), sb.from("reunion_asistentes").select("nombre").order("orden")]);
   if (falta(r.error)) { $app.innerHTML = `${L.pnav(S, "acuerdos")}<div class="card">Faltan las tablas de la reunión.</div>`; return; }
   if (r.error) { $app.innerHTML = `<div class="empty">${esc(r.error.message)}</div>`; return; }
-  let A = r.data || [], filtro = "abiertos", resp = "";
+  let A = (r.data || []).filter(a => a.origen !== "personal"), filtro = "abiertos", resp = "";
   const nombres = (ase.data || []).map(a => a.nombre), nombresOrg = L.nombresOrg(S);
   const act = S.proyectos.filter(p => p.estado !== "Cerrado" && !p.archivado);
   const orden = { vencido: 0, hoy: 1, abierto: 2 };

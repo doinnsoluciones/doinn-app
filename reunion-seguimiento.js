@@ -17,7 +17,7 @@ export async function bloqueSeguimiento(ctx, el) {
     sb.from("acuerdos").select("*").order("creado", { ascending: false }).limit(300),
   ]);
   if ([ase, dias, asi, acu].some(r => falta(r.error))) { el.innerHTML = `<div class="card"><h2>Seguimiento del pulso de fábrica</h2><p class="hint">Faltan las tablas de la reunión (sql/040_reunion.sql).</p></div>`; return; }
-  const A = ase.data || [], D = dias.data || [], AS = asi.data || [], AC = acu.data || [];
+  const A = ase.data || [], D = dias.data || [], AS = asi.data || [], AC = (acu.data || []).filter(a => a.origen !== "personal");
   const P = new Map(S.proyectos.map(p => [p.id, p]));
   const tile = (n, l, c = "") => `<div class="card k kt ${c}"><b>${n}</b><span>${l}</span></div>`;
   const D30 = D.filter(d => d.fecha >= desde30);

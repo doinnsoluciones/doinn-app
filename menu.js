@@ -2,10 +2,12 @@
 // Algunas tarjetas muestran un dato vivo (proyectos en riesgo, facturas por revisar, acuerdos abiertos).
 const V = new URL(import.meta.url).search;
 const { semaforo } = await import("./estados.js" + V);
+const T = await import("./tareas-lib.js" + V);
 
 // Iconos de línea (mismo estilo que la barra inferior)
 const P = {
   escanear: '<path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3M7 12h10"/>',
+  tareas: '<path d="M10 6h10M10 12h10M10 18h10"/><path d="M3.5 6l1.5 1.5L7.5 5M3.5 12l1.5 1.5L7.5 11"/><circle cx="5" cy="18" r="1.6"/>',
   acuerdos: '<path d="M9 11l3 3 8-8"/><path d="M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h9"/>',
   proyectos: '<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',
   plan: '<rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 9h18M8 2v4M16 2v4"/>',
@@ -33,6 +35,7 @@ export function vMenu(ctx) {
   const AREAS = [
     ["Mi día", [
       ["escanear", "Escanear", "Marca el avance de una pieza o carga el camión leyendo su QR.", "#/escanear", can("escaner")],
+      ["tareas", "Mis tareas", "Lo que tienes que hacer: tus tareas y los acuerdos del Pulso en los que participas.", "#/tareas", true],
       ["acuerdos", "Acuerdos", "Acciones que salen del Pulso de fábrica: quién, qué y para cuándo.", "#/panel/acuerdos", can("panel")],
     ]],
     ["Producción", [
@@ -83,10 +86,14 @@ export function vMenu(ctx) {
   const pon = (k, html) => { const el = document.getElementById("mn_" + k); if (el) el.innerHTML = html; };
   if (can("compras")) sb.from("compras_facturas").select("id", { count: "exact", head: true }).neq("estado", "Validada")
     .then(({ count, error }) => { if (!error && count) pon("compras", `<i class="ambar">${count.toLocaleString("es-ES")} por revisar</i>`); }, () => { });
-  if (can("panel")) sb.from("acuerdos").select("fecha_limite").eq("estado", "abierto")
+  sb.from("acuerdos").select("*").eq("estado", "abierto")
     .then(({ data, error }) => {
-      if (error || !data || !data.length) return;
-      const hoy = new Date().toISOString().slice(0, 10), venc = data.filter(a => a.fecha_limite && a.fecha_limite < hoy).length;
-      pon("acuerdos", `<i>${data.length} abiertos</i>${venc ? `<i class="rojo">${venc} vencido${venc > 1 ? "s" : ""}</i>` : ""}`);
+      if (error || !data) return;
+      const hoy = new Date().toLocaleDateString("sv-SE"), vence = a => a.fecha_limite && a.fecha_limite < hoy;
+      const dato = (l, txt) => `<i>${l.length} ${txt}</i>${l.filter(vence).length ? `<i class="rojo">${l.filter(vence).length} vencida${l.filter(vence).length > 1 ? "s" : ""}</i>` : ""}`;
+      const pulso = data.filter(a => a.origen !== "personal");
+      if (can("panel") && pulso.length) pon("acuerdos", dato(pulso, "abiertos").replace(/vencida/g, "vencido"));
+      const mias = T.misClaves(S.perfilReal || S.perfil, S.operarios || []), mis = data.filter(a => T.esMia(a, mias, S.user && S.user.id));
+      if (mis.length) pon("tareas", dato(mis, mis.length > 1 ? "abiertas" : "abierta"));
     }, () => { });
 }

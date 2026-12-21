@@ -2016,3 +2016,33 @@ body.tv .gantt .gd.mes,body.tv .gantt .gr>.bg.mes,[data-theme=dark] .gantt .gd.m
 .mn-dato i.rojo{background:var(--red-bg);color:var(--red)}
 .mn-dato i.ambar{background:var(--amber-bg);color:var(--amber)}
 @media (max-width:640px){.mn-grid{grid-template-columns:1fr}.mn-card{min-height:0;padding:12px}}
+
+/* ---------- Mis tareas ---------- */
+.tk-page .pj-top{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.tk-aviso{border-left:4px solid var(--amber);font-size:14px}
+.tk-fil{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;flex-wrap:wrap}
+.tk-fil .chips{margin-bottom:6px}
+.tk-fil .chip small{font-size:12px;opacity:.75}
+.tk-fil select{height:34px;border:1px solid var(--line);border-radius:999px;padding:0 12px;background:var(--card);color:var(--ink);font:inherit;font-size:13px}
+.tk{border-top:1px solid var(--line);border-left:3px solid transparent;margin:0 -16px;padding:0 16px 0 13px}
+.tk.pri-alta{border-left-color:var(--red)}
+.tk.pri-baja .tk-tx b{font-weight:500}
+.tk-cab{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;min-height:56px;padding:10px 0;background:none;border:0;text-align:left;color:inherit}
+.tk-cab:focus-visible{outline:2px solid var(--ink);outline-offset:2px;border-radius:6px}
+.tk-tx{display:flex;flex-direction:column;gap:2px;min-width:0}
+.tk-tx b{font-size:15px}
+.tk-tx .code{font-size:13px}
+.tk-or{font-weight:600;color:var(--ink)}
+.tk-alta{color:var(--red);font-weight:600}
+.tk-det{padding:0 0 14px}
+.tk-meta{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:13px;margin-bottom:10px}
+.tk-meta b{color:var(--ink)}
+.tk-campo{margin-bottom:10px}
+.tk-largo{white-space:pre-wrap;font-size:14px}
+.tk-nota{padding:6px 0;border-top:1px dashed var(--line)}
+.tk-nf{display:flex;gap:8px;margin-top:8px}
+.tk-nf input{flex:1;min-width:0;height:40px;border:1px solid var(--line);border-radius:10px;padding:0 12px;font:inherit;background:var(--card);color:var(--ink)}
+.tk-acc{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.tk-form{max-width:560px}
+@media (max-width:640px){.tk-cab{align-items:flex-start}.tk-form .two{grid-template-columns:1fr}}
+.tk-page .kgrid{grid-template-columns:repeat(3,minmax(0,1fr))}
