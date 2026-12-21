@@ -130,7 +130,7 @@ export async function vReunion(ctx, fechaParam) {
   const bloqueInvitados = () => {
     const ok = edita && !sinTablas && !sinInvit, lst = invit();
     const fijos = new Set(E.asistentes.map(s => s.nombre));
-    const equipo = nombresOrg.filter(n => !fijos.has(n) && !lst.includes(n));
+    const equipo = [...new Set((S.operarios || []).filter(o => o.activo !== false && ["Fronts", "OT", "Taller"].includes(o.grupo)).map(o => (o.nombre || "").trim()).filter(Boolean))].sort((x, y) => x.localeCompare(y, "es", { sensitivity: "base" })).filter(n => !fijos.has(n) && !lst.includes(n));
     return `<div class="rn-inv"><div class="code">Invitados y suplentes${lst.length ? ` · ${lst.length}` : ""}</div>
       ${lst.map((n, i) => `<div class="rn-fila"><b>${esc(n)}</b><div class="rn-ch"><span class="pill ok">Invitado</span>${ok ? `<button class="btn ghost sm" data-inv-del="${i}" title="Quitar invitado" aria-label="Quitar invitado"><svg class="ico" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>` : ""}</div></div>`).join("")}
       ${ok ? `<div class="rn-ch rn-inv-add"><select id="rn_inv_s" aria-label="Invitado del equipo"><option value="">Elegir del equipo de Doinn…</option>${equipo.map(n => `<option>${esc(n)}</option>`).join("")}<option value="__mano">Otra persona (escribir a mano)…</option></select><input id="rn_inv_x" placeholder="Nombre y empresa" maxlength="80" style="display:none"><button type="button" class="btn ghost sm" id="rn_inv_a">Añadir invitado</button></div>` : sinInvit ? `<p class="hint">Para añadir invitados hay que ejecutar el SQL 046.</p>` : ""}</div>`;
