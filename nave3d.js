@@ -65,6 +65,9 @@ export const ELEMENTOS = [
   { c: "ESTANTERÍAS", n: "Estanterías de palés junto al muro norte", g: "Almacén y logística", f: "p", mod: "rack", x: 19.7, y: 28.25, L: 17, D: 1.1, H: 4.5, niveles: 3, col: 0xd2552b },
   { c: "TABLEROS", n: "Estantería de tableros (cantilever)", g: "Almacén y logística", f: "a", mod: "cantilever", carga: "tableros", x: 33, y: 28.6, L: 7, D: 1.6, H: 3.4, col: 0x2f5fa8 },
   { c: "PILAS TABLEROS", n: "Pilas de tableros", g: "Almacén y logística", f: "a", mod: "tableros", x: 31, y: 19.5 },
+  { c: "STOCK SELCO", n: "Stock de tableros junto a la seccionadora", g: "Almacén y logística", f: "a", mod: "tableros", x: 54.5, y: 19.2 },
+  { c: "STOCK CENTRAL", n: "Stock de tableros y material junto al pasillo central", g: "Almacén y logística", f: "a", mod: "stock", x: 69, y: 11.6 },
+  { c: "TUBOS Y EMBALAJE", n: "Tubos de cartón y material de embalaje", g: "Almacén y logística", f: "a", mod: "tubos", x: 11.5, y: 26.5 },
   { c: "CONTENEDOR", n: "Contenedor (plano: 30 m²)", g: "Almacén y logística", f: "p", mod: "contenedor", x: 23.9, y: 17.5 },
   { c: "CONTENEDOR RESIDUOS", n: "Contenedor de residuos junto a la entrada", g: "Almacén y logística", f: "a", mod: "residuos", x: 11.2, y: 22 },
   { c: "PT-1", n: "Producto terminado 1", g: "Almacén y logística", f: "p", mod: "pt", x: 21.3, y: 4.75, L: 7.4, D: 4.5, sem: 1 },
@@ -227,6 +230,9 @@ export async function montaNave(root, ctx, d, estadoDe) {
     pt: (g, el) => { const r = rnd(el.sem || 1);
       for (let u = -el.L / 2 + 0.7; u < el.L / 2 - 0.5; u += 1.35) for (let v = -el.D / 2 + 0.6; v < el.D / 2 - 0.4; v += 1.15) if (r() > 0.2) carga(g, u, v, 0, 1.2, 1.0, 0.6 + 2.2 * r(), r); },
     tableros: g => { const r = rnd(5); [[-2.2, 0], [1, 0], [-0.6, 2.6]].forEach(([u, v]) => { bx(g, MAT.madera, u, v, 0, 2.9, 2.1, 0.12); bx(g, r() > 0.5 ? MAT.crema : M(0x6b5a45), u, v, 0.12, 2.8, 2.07, 0.3 + 0.9 * r()); }); },
+    stock: g => { const r = rnd(11); for (let i = 0; i < 4; i++) { const u = -6 + i * 3.6; bx(g, MAT.madera, u, 0, 0, 2.9, 2.1, 0.12); bx(g, [MAT.crema, M(0x6b5a45), MAT.blanco, M(0x2b2b2b)][i], u, 0, 0.12, 2.8, 2.07, 0.4 + 1.1 * r()); }
+      bx(g, MAT.madera, 8.2, 0, 0, 2.5, 1.2, 0.12); for (let j = 0; j < 5; j++) bx(g, MAT.madera, 8.2, -0.5 + j * 0.25, 0.12, 2.4, 0.12, 0.8); },
+    tubos: g => { for (let j = 0; j < 3; j++) for (let k = 0; k < 6 - j; k++) cy(g, M(0xc29a62), 0, -0.9 + k * 0.32 + j * 0.16, 0.16 + j * 0.28, 0.15, 3.2, "u"); bx(g, M(0xc9a173), 0, 1.6, 0, 2.4, 1.2, 1.1); },
     contenedor: g => { const c = M(0x5f7389); bx(g, c, 0, 0, 0, 6.06, 2.44, 2.59); for (let u = -2.8; u <= 2.8; u += 0.4) [-1, 1].forEach(k => bx(g, c, u, k * 1.24, 0.1, 0.12, 0.05, 2.4)); bx(g, MAT.osc, 3.04, 0, 0.1, 0.03, 2.2, 2.3); },
     residuos: g => { bx(g, MAT.amarillo, 0, 0, 0.1, 3.4, 1.8, 1.1); bx(g, MAT.madera, 0.2, 0, 1.2, 2.6, 1.4, 0.3); bx(g, MAT.crema, -0.6, 0.2, 1.5, 1.0, 0.8, 0.25); },
     cajas: (g, el) => { for (let i = 0; i < (el.n2 || 3); i++) { const c = i % 2 ? MAT.azul : MAT.gris; bx(g, c, -1.8 + i * 1.25, 0, 0, 1.15, 1.0, 0.8); bx(g, MAT.gris, -1.8 + i * 1.25, 0, 0.8, 1.0, 0.85, 0.1); } },
