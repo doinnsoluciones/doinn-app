@@ -2046,3 +2046,10 @@ body.tv .gantt .gd.mes,body.tv .gantt .gr>.bg.mes,[data-theme=dark] .gantt .gd.m
 .tk-form{max-width:560px}
 @media (max-width:640px){.tk-cab{align-items:flex-start}.tk-form .two{grid-template-columns:1fr}}
 .tk-page .kgrid{grid-template-columns:repeat(3,minmax(0,1fr))}
+
+/* Barra inferior: Menú compacto y fijo a la izquierda (botón especial); el resto se reparte y Escanear queda en el centro real */
+.tabs:has(a[data-t=menu]:not([hidden])){padding-left:60px;padding-right:60px}
+.tabs a[data-t=menu]{position:absolute;left:0;top:0;bottom:0;width:56px;flex:none;justify-content:center;padding-bottom:env(safe-area-inset-bottom);border-left:0;border-right:1px solid var(--line);color:var(--ink);font-weight:500}
+.tabs a[data-t=menu] .ic{width:34px;height:34px;padding:7px;border-radius:10px;background:var(--lime-bg);stroke:var(--lime-d);border:1px solid var(--lime);box-sizing:border-box}
+.tabs a[data-t=menu].on .ic{background:var(--lime);stroke:var(--ink)}
+.tabs a[data-t=menu]+a{border-left:0}

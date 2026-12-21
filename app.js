@@ -643,7 +643,7 @@ async function route() {
   document.querySelectorAll("#tabs a").forEach(a => a.classList.toggle("on", (a.dataset.t === (h[0] || "proyectos")) || (h[0] === "p" && a.dataset.t === "proyectos")));
   document.querySelectorAll("#tabs a").forEach(a => a.hidden = !ver(a.dataset.t));
   // Escanear siempre en el centro de la barra, tenga el perfil las pestañas que tenga
-  { const vis = [...document.querySelectorAll("#tabs a")].filter(a => !a.hidden), esc = vis.find(a => a.dataset.t === "escanear");
+  { const vis = [...document.querySelectorAll("#tabs a")].filter(a => !a.hidden && a.dataset.t !== "menu"), esc = vis.find(a => a.dataset.t === "escanear");
     if (esc) { const otras = vis.filter(a => a !== esc); otras.splice(Math.floor(vis.length / 2), 0, esc); otras.forEach((a, i) => a.style.order = i); } }
   // Ancho de página: las listas y tablas ocupan toda la pantalla; formularios, fichas de detalle y escáner se quedan en un ancho cómodo de leer
   $app.dataset.w = h[0] === "nuevo" || (h[0] === "p" && ["editar", "desp"].includes(h[2])) ? "form" : h[0] === "escanear" ? "scan" : (h[0] === "p" && h[2] === "el") || h[0] === "inv" || h[0] === "melamina" || h[0] === "usuarios" || h[0] === "presupuestos" ? "det" : h[0] === "compras" || h[0] === "incidencias" ? "ancho" : "";
