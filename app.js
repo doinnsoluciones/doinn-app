@@ -318,6 +318,7 @@ function vProyectos() {
   ${nArch || S.verArch ? `<button class="link" id="va">${S.verArch ? "‹ Volver a los proyectos activos" : `Ver archivados (${nArch})`}</button>` : ""}</div>
   ${panelSup}
   ${S.verArch ? "" : (S.verSinCar ? sinCargar() : "") + incidenciasParaMi()}
+  ${!S.verArch && esRevisorHoras() ? `<div id="avisoHx"></div>` : ""}
   ${S.verArch ? `<p class="hint"><b>Proyectos archivados.</b> No aparecen en planificación, panel ni muelle. Ábrelos para desarchivarlos.</p>` : ""}
   ${bloques ? `<div class="pjt"><div class="pjt-h"><span>Carga</span><span>Proyecto · cliente</span><span>Front</span><span class="pjr-r"><span>Coord.</span><span>Despiece</span><span>Fabric.</span><span>Carga</span></span><span>Bloqueo · siguiente paso</span></div>${bloques}</div>
   <p class="hint pjt-ley">Fecha en rojo: no llega · ámbar: va justo · gris: normal. Avance: verde = hecho · naranja = en proceso · gris = sin empezar. La columna «Bloqueo» dice qué falta y quién lo resuelve.</p>` : `<div class="empty">No hay proyectos que coincidan.</div>`}`;
@@ -335,7 +336,10 @@ function vProyectos() {
   const vcb = document.getElementById("vc"); if (vcb) vcb.onclick = () => { S.verCerrados = !S.verCerrados; vProyectos(); };
   const vab = document.getElementById("va"); if (vab) vab.onclick = () => { S.verArch = !S.verArch; vProyectos(); };
   const nb = document.getElementById("nuevo"); if (nb) nb.onclick = () => location.hash = "#/nuevo";
+  const ahx = document.getElementById("avisoHx"); if (ahx) import("./horas.js" + V).then(m => m.avisoHoras(ctx(), ahx)).catch(() => { });
 }
+// Aviso de horas extra pendientes en el inicio: solo para los revisores de «horas_revisores» (Óscar, Said, Rubén), con su propia cuenta
+const esRevisorHoras = () => !S.verComo && !!(S.horasRev && S.horasRev.length) && !!miPerfil();
 // Columnas de la línea de datos: estado, código, Front y elementos miden lo que su texto más largo; el cliente se queda el resto
 function anchoCols() {
   const filas = [...$app.querySelectorAll(".pjc-s")]; if (!filas.length) return;

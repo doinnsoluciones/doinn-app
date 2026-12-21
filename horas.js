@@ -71,7 +71,7 @@ export async function pendientesHoras(ctx) {
   E.forEach((fs, d) => { const pen = fs.filter(f => f.espera && !V.has(f.o.id + "|" + d)); if (pen.length) out.push({ d, pen }); });
   return out;
 }
-// Aviso en la pantalla de inicio (encargado y team leader)
+// Aviso en la pantalla de inicio (revisores de horas extra: ver esRevisorHoras en app.js)
 export async function avisoHoras(ctx, el) {
   try {
     const p = await pendientesHoras(ctx); if (!p.length || !document.body.contains(el)) return;
