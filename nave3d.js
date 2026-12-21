@@ -13,7 +13,7 @@ async function cargaThree() {
   return window.THREE;
 }
 
-const H = 7.88, CUMBRE = 9.33; // croquis de Rafa: altura a muros/pilares y a cumbrera
+const H = 7.88, CUMBRE = 9.33; // croquis de Rafa: altura a muros/pilares y a cumbrera (pórticos IPN 300)
 // Pilares del eje central H1 (fachada) a H18; H7 y H13 son dobles
 const PIL = [8.4, 14.95, 20.8, 27.05, 32.85, 39.05, 44.95, 51.15, 57.05, 63.25, 69.15, 75.35, 81.25, 87.45, 93.25, 99.55, 105.35, 110.95];
 const DOBLES = [7, 13];
@@ -36,16 +36,21 @@ export const ELEMENTOS = [
   { c: "MAQ-14", n: "Compresor BOGE C20 LDR-500 (con depósito de 500 l y secador), en su sala", g: "Instalaciones", f: "c", mod: "compresor", x: 91.5, y: 28.3, sala: [89.9,93.2,23.4,29.8,3] },
   // Metal
   { c: "CERRAJERÍA", n: "Cerrajería", g: "Metal", f: "c", zona: [25.7,36.8,1.8,7.7], grande: 1 },
-  { c: "MAQ-07", n: "Soldadura MIG Hugong PMIG 200 (0,49 × 0,19 × 0,34 m) en su carro", g: "Metal", f: "a", mod: "soldadura", x: 27.3, y: 2.9 },
-  { c: "MAQ-08", n: "Soldadura Derby 285", g: "Metal", f: "a", mod: "soldadura", grande2: 1, x: 28.6, y: 2.9 },
-  { c: "MAQ-11", n: "Sierra de cinta para metal", g: "Metal", f: "a", mod: "cinta", x: 31.3, y: 2.9 },
-  { c: "MAQ-09", n: "Curvadora PK-35", g: "Metal", f: "a", mod: "curvadora", x: 33.8, y: 6.1 },
-  { c: "MAQ-10", n: "Taladro de columna", g: "Metal", f: "a", mod: "taladro", x: 35.8, y: 6.9 },
-  { c: "BANCO METAL", n: "Mesa de trabajo de cerrajería", g: "Metal", f: "a", mod: "banco", x: 28.6, y: 6.2, L: 3, D: 1.5 },
+  { c: "PERFILES", n: "Estantería de perfiles de metal", g: "Metal", f: "a", mod: "cantilever", carga: "perfiles", x: 29.5, y: 2.45, L: 7, D: 0.9, H: 1.8, col: 0x7d8b99 },
+  { c: "CAJAS METAL", n: "Cajas palet de recortes y piezas", g: "Metal", f: "a", mod: "cajas", x: 28.6, y: 3.75, n2: 4 },
+  { c: "MAQ-11", n: "Sierra de cinta para metal", g: "Metal", f: "a", mod: "cinta", x: 32.6, y: 3.4 },
+  { c: "SOLDADURA", n: "Zona de soldadura con cortinas", g: "Metal", f: "a", mod: "cortinas", x: 35, y: 3.4 },
+  { c: "MAQ-07", n: "Soldadura MIG Hugong PMIG 200 (0,49 × 0,19 × 0,34 m) en su carro", g: "Metal", f: "a", mod: "soldadura", x: 34.6, y: 3.1 },
+  { c: "MAQ-08", n: "Soldadura Derby 285", g: "Metal", f: "a", mod: "soldadura", grande2: 1, x: 35.6, y: 3.9 },
+  { c: "BANCO METAL", n: "Mesas de trabajo de cerrajería", g: "Metal", f: "a", mod: "mesasMetal", x: 30.4, y: 6.1 },
+  { c: "MAQ-09", n: "Curvadora PK-35", g: "Metal", f: "a", mod: "curvadora", x: 34.6, y: 6.9 },
+  { c: "MAQ-10", n: "Taladro de columna", g: "Metal", f: "a", mod: "taladro", x: 35.9, y: 7.2 },
+  { c: "CAJONERA", n: "Cajoneras y panel de herramientas", g: "Metal", f: "a", mod: "cajonera", x: 36.45, y: 5.2, r: 90 },
+  { c: "BASTIDORES", n: "Estantería alta de bastidores", g: "Metal", f: "a", mod: "rack", x: 26.45, y: 6.3, L: 1.1, D: 2.6, H: 4.5, niveles: 3, col: 0xd2552b, r: 0 },
   // Bancos de carpintería
   { c: "BANCOS", n: "Bancos de trabajo de carpintería (6)", g: "Bancos de carpintería", f: "c", grande: 1, mod: "bancos", x: 47.1, y: 4.75 },
-  { c: "MAQ-12", n: "Ingletadora Festool KS 60 E (lateral de los bancos)", g: "Bancos de carpintería", f: "a", mod: "ingletadora", x: 44.3, y: 7.6 },
-  { c: "MAQ-13", n: "Ingletadora Makita LS0816F (lateral de los bancos)", g: "Bancos de carpintería", f: "a", mod: "ingletadora", x: 50.9, y: 7.6 },
+  { c: "MAQ-12", n: "Ingletadora Festool KS 60 E en su banco largo (lateral de los bancos)", g: "Bancos de carpintería", f: "a", mod: "ingletadora", x: 43.5, y: 7.75 },
+  { c: "MAQ-13", n: "Ingletadora Makita LS0816F en su banco largo (lateral de los bancos)", g: "Bancos de carpintería", f: "a", mod: "ingletadora", x: 51.5, y: 7.75 },
   // Pintura y oficinas
   { c: "OFICINA TALLER", n: "Oficina de taller", g: "Oficinas", f: "c", sala: [57.6,61.15,1.8,7.7,3] },
   { c: "ALM. PINTURAS", n: "Almacén de pinturas", g: "Pintura y secado", f: "c", sala: [61.15,64.4,1.8,7.7,3] },
@@ -53,7 +58,18 @@ export const ELEMENTOS = [
   { c: "CABINA SECADO", n: "Cabina de secado", g: "Pintura y secado", f: "c", mod: "secado", sala: [82,93.2,0.6,7.7,3.4] },
   // Almacén y oficinas
   { c: "ALMACÉN", n: "Almacén (tras el tabique de H15)", g: "Almacén y logística", f: "c", zona: [93.5,114.5,0.6,29.8], grande: 1 },
-  { c: "MAQ-15", n: "Carretilla Jungheinrich EFG 425k · 2.400 kg", g: "Almacén y logística", f: "a", mod: "carretilla", x: 97, y: 9.6, r: 90 },
+  { c: "MAQ-15", n: "Carretilla Jungheinrich EFG 425k · 2.400 kg", g: "Almacén y logística", f: "a", mod: "carretilla", x: 99, y: 8.6, r: 90 },
+  { c: "RACKS ALMACÉN", n: "Estanterías de palés del almacén", g: "Almacén y logística", f: "a", mod: "racks", x: 102, y: 29.05, lista: [[102,29.05,16,1.1,5.4,4],[103.5,1.3,19,1.1,5.4,4],[102,14.75,15,1.1,5.4,4],[102,15.95,15,1.1,5.4,4]] },
+  { c: "PT ALMACÉN", n: "Producto terminado en el almacén", g: "Almacén y logística", f: "a", mod: "pt", x: 101, y: 22, L: 10, D: 4, sem: 7 },
+  // Delante, junto a la entrada (plano antiguo y fotos)
+  { c: "ESTANTERÍAS", n: "Estanterías de palés junto al muro norte", g: "Almacén y logística", f: "p", mod: "rack", x: 19.7, y: 28.25, L: 17, D: 1.1, H: 4.5, niveles: 3, col: 0xd2552b },
+  { c: "TABLEROS", n: "Estantería de tableros (cantilever)", g: "Almacén y logística", f: "a", mod: "cantilever", carga: "tableros", x: 33, y: 28.6, L: 7, D: 1.6, H: 3.4, col: 0x2f5fa8 },
+  { c: "PILAS TABLEROS", n: "Pilas de tableros", g: "Almacén y logística", f: "a", mod: "tableros", x: 31, y: 19.5 },
+  { c: "CONTENEDOR", n: "Contenedor (plano: 30 m²)", g: "Almacén y logística", f: "p", mod: "contenedor", x: 23.9, y: 17.5 },
+  { c: "CONTENEDOR RESIDUOS", n: "Contenedor de residuos junto a la entrada", g: "Almacén y logística", f: "a", mod: "residuos", x: 11.2, y: 22 },
+  { c: "PT-1", n: "Producto terminado 1", g: "Almacén y logística", f: "p", mod: "pt", x: 21.3, y: 4.75, L: 7.4, D: 4.5, sem: 1 },
+  { c: "PT-2", n: "Producto terminado 2", g: "Almacén y logística", f: "p", mod: "pt", x: 13.7, y: 4.65, L: 6.4, D: 4.5, sem: 2 },
+  { c: "PT-3", n: "Producto terminado (junto al eje)", g: "Almacén y logística", f: "a", mod: "pt", x: 18, y: 10.9, L: 8, D: 3, sem: 3 },
   { c: "OFICINAS", n: "Oficinas en planta superior, acceso abajo", g: "Oficinas", f: "c", grande: 1, sala: [0.2,8.2,0.6,29.8,3,3.2] }
 ];
 const ORIGEN = { c: "Posición tomada del croquis de Rafa.", p: "Posición tomada del plano.", a: "Posición aproximada: por confirmar." };
@@ -115,20 +131,31 @@ export async function montaNave(root, ctx, d, estadoDe) {
     m.position.set((a + c) / 2, H / 2, (b + e) / 2); m.rotation.y = -Math.atan2(e - b, c - a); S.add(m); });
   const etqs = []; let etqOn = true;
   const pilM = M(0xeeeeee);
-  // Pilares IPN 300 (300 × 125 mm); en H7 y H13 van dobles. Cruces de San Andrés en IPN 120.
-  PIL.forEach((x, i) => { const [a, b] = P(x, 15.35), dob = DOBLES.includes(i + 1);
-    (dob ? [-0.16, 0.16] : [0]).forEach(dx => { const m = new THREE.Mesh(new THREE.BoxGeometry(0.3, H, 0.125), pilM); m.position.set(a + dx, H / 2, b); m.castShadow = true; S.add(m); });
-    if (i > 0) { const l = etiqueta("H" + (i + 1), "#8E9C9C"); l.position.set(a, H + 0.6, b); S.add(l); } });
-  const cruzM = M(0x6d7a86);
-  const barra = (p1, p2) => { const v = new THREE.Vector3().subVectors(p2, p1), m = new THREE.Mesh(new THREE.BoxGeometry(0.12, v.length(), 0.064), cruzM); m.position.copy(p1).addScaledVector(v, 0.5); m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), v.clone().normalize()); S.add(m); };
-  CRUCES.forEach(([i, j]) => { const [a] = P(PIL[i - 1], 0), [c] = P(PIL[j - 1], 0), z = P(0, 15.35)[1], y0 = 0.3, y1 = H - 0.4;
-    barra(new THREE.Vector3(a, y0, z), new THREE.Vector3(c, y1, z)); barra(new THREE.Vector3(a, y1, z), new THREE.Vector3(c, y0, z)); });
-  // Cubierta a dos aguas en cada nave: muros a H, cumbrera a CUMBRE
-  const arcoM = new THREE.LineBasicMaterial({ color: 0x8b98a6 });
-  [...PIL, 115].forEach(x => [[0.5, 15.35], [15.35, 29.9]].forEach(([y1, y2]) => {
-    const xx = Math.min(x, 116 - (y1 + y2) / 2 * 0.17), q = [];
-    for (let k = 0; k <= 2; k++) { const u = k / 2; const [a, b] = P(xx, y1 + (y2 - y1) * u); q.push(new THREE.Vector3(a, k === 1 ? CUMBRE : H, b)); }
-    S.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(q), arcoM)); }));
+  // Estructura: pórticos de perfil IPN 300 en cada eje H1-H18 (pilar de muro, dintel hasta cumbrera, pilar central y
+  // lo mismo en la otra nave); en H7 y H13 el pórtico es doble. Cruces de San Andrés en IPN 120 entre pilares centrales.
+  const IPN = { 300: [0.300, 0.125, 0.0108, 0.0162], 120: [0.120, 0.058, 0.0051, 0.0077] }; // canto, ala, alma, espesor de ala (m)
+  const formaI = ([h, b, tw, tf]) => { const sh = new THREE.Shape(); [[-b/2,-h/2],[b/2,-h/2],[b/2,-h/2+tf],[tw/2,-h/2+tf],[tw/2,h/2-tf],[b/2,h/2-tf],[b/2,h/2],[-b/2,h/2],[-b/2,h/2-tf],[-tw/2,h/2-tf],[-tw/2,-h/2+tf],[-b/2,-h/2+tf]].forEach(([x, y], i) => i ? sh.lineTo(x, y) : sh.moveTo(x, y)); sh.closePath(); return sh; };
+  const FORMA = { 300: formaI(IPN[300]), 120: formaI(IPN[120]) };
+  const aceroM = M(0xdfe3e6, { metalness: 0.2, roughness: 0.6 }), cruzM = M(0x6d7a86, { metalness: 0.2 });
+  // Perfil I de p1 a p2; el alma queda en el plano perpendicular a N (N = eje X para pórticos, eje Z para cruces)
+  const perfil = (p1, p2, tipo, N, mat) => {
+    const d = new THREE.Vector3().subVectors(p2, p1), L = d.length(); d.normalize();
+    const t = new THREE.Vector3().crossVectors(N, d).normalize(), s2 = new THREE.Vector3().crossVectors(t, d).normalize();
+    const m = new THREE.Mesh(new THREE.ExtrudeGeometry(FORMA[tipo], { depth: L, bevelEnabled: false }), mat);
+    m.matrixAutoUpdate = false; m.matrix.makeBasis(s2, t, d).setPosition(p1); m.castShadow = true; S.add(m); return m; };
+  const V3 = (x, y, h) => { const [a, b] = P(x, y); return new THREE.Vector3(a, h, b); };
+  const X = new THREE.Vector3(1, 0, 0), Z = new THREE.Vector3(0, 0, 1);
+  const YS = 0.65, YC = 15.35, YN = 29.75; // pilares de muro sur, central y muro norte
+  PIL.forEach((x, i) => { const dob = DOBLES.includes(i + 1);
+    (dob ? [-0.16, 0.16] : [0]).forEach(dx => { const xx = x + dx, yn = Math.min(YN, 29.75 - Math.max(0, xx - 110.5) * 5.8);
+      perfil(V3(xx, YS, 0), V3(xx, YS, H), 300, X, aceroM); perfil(V3(xx, YC, 0), V3(xx, YC, H), 300, X, aceroM); perfil(V3(xx, yn, 0), V3(xx, yn, H), 300, X, aceroM);
+      [[YS, YC], [YC, yn]].forEach(([y1, y2]) => { const ym = (y1 + y2) / 2; perfil(V3(xx, y1, H), V3(xx, ym, CUMBRE), 300, X, aceroM); perfil(V3(xx, ym, CUMBRE), V3(xx, y2, H), 300, X, aceroM); }); });
+    if (i > 0) { const l = etiqueta("H" + (i + 1), "#8E9C9C"); l.position.copy(V3(x, YC, H + 0.7)); S.add(l); } });
+  CRUCES.forEach(([i, j]) => { const x1 = PIL[i - 1], x2 = PIL[j - 1];
+    perfil(V3(x1, YC, 0.3), V3(x2, YC, H - 0.4), 120, Z, cruzM); perfil(V3(x1, YC, H - 0.4), V3(x2, YC, 0.3), 120, Z, cruzM); });
+  // Correas longitudinales en cumbreras y cabezas de pilar (líneas finas)
+  const correaM = new THREE.LineBasicMaterial({ color: 0x9aa5b0 });
+  [[YS, H], [(YS + YC) / 2, CUMBRE], [YC, H], [(YC + YN) / 2, CUMBRE], [YN, H]].forEach(([y, h]) => S.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints([V3(8.4, y, h), V3(110.9, y, h)]), correaM)));
 
   // Rótulos de tamaño fijo en pantalla
   function etiqueta(txt, col, big) {
@@ -137,11 +164,11 @@ export async function montaNave(root, ctx, d, estadoDe) {
     g.fillStyle = col; g.fillRect(0, 0, c.width, c.height); g.fillStyle = "#fff"; g.textBaseline = "middle"; g.fillText(txt, 12, c.height / 2 + 1);
     const t = new THREE.CanvasTexture(c); t.minFilter = THREE.LinearFilter;
     const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, depthTest: false, sizeAttenuation: false }));
-    sp.userData = { wh: [c.width, c.height], big: !!big }; sp.renderOrder = 10; etqs.push(sp); return sp;
+    sp.userData = { wh: [c.width, c.height], big: !!big, cerca: 48 }; sp.renderOrder = 10; etqs.push(sp); return sp;
   }
   const escala = () => { const h = v.clientHeight || 600; etqs.forEach(s => { const [w, hh] = s.userData.wh, k = (s.userData.big ? 0.4 : 0.34) / h; s.scale.set(w * k, hh * k, 1); }); };
   const tmp = new THREE.Vector3();
-  const verEtq = () => etqs.forEach(s => { s.visible = etqOn && (s.userData.big || cam.position.distanceTo(s.getWorldPosition(tmp)) < 48); });
+  const verEtq = () => etqs.forEach(s => { s.visible = etqOn && (s.userData.big || cam.position.distanceTo(s.getWorldPosition(tmp)) < s.userData.cerca); });
 
   const COL_EST = { bad: 0xe62643, warn: 0xe8a33d };
   const objs = [];
@@ -152,6 +179,9 @@ export async function montaNave(root, ctx, d, estadoDe) {
   const cy = (g, mat, u, v, h, r, Hh, eje) => { const m = new THREE.Mesh(new THREE.CylinderGeometry(r, r, Hh, 20), mat); if (eje === "u") { m.rotation.z = Math.PI / 2; m.position.set(u, h, -v); } else if (eje === "v") { m.rotation.x = Math.PI / 2; m.position.set(u, h, -v); } else m.position.set(u, h + Hh / 2, -v); m.castShadow = true; g.add(m); return m; };
   const patas = (g, u, v, L, D, Hh, mat) => [[-1, -1], [-1, 1], [1, -1], [1, 1]].forEach(([a, b]) => bx(g, mat || MAT.osc, u + a * (L / 2 - 0.05), v + b * (D / 2 - 0.05), 0, 0.06, 0.06, Hh));
   const mesa = (g, u, v, L, D, Hh, top) => { bx(g, top || MAT.madera, u, v, Hh - 0.05, L, D, 0.05); patas(g, u, v, L, D, Hh - 0.05); };
+  const rnd = sem => { let i = Math.abs(Math.floor(sem * 1000)) % 233280 || 1; return () => (i = (i * 9301 + 49297) % 233280) / 233280; };
+  // Carga en palé: palé de madera y bulto (embalado, caja o caja de madera)
+  const carga = (g, u, v, h0, L, D, alto, r) => { bx(g, MAT.madera, u, v, h0, L, D, 0.14); const t = r(); bx(g, t < 0.35 ? M(0xe9eef0, { transparent: true, opacity: 0.85 }) : t < 0.7 ? M(0xc9a173) : M(0xb07a45), u, v, h0 + 0.14, L - 0.1 * r(), D - 0.1, alto); };
   const MOD = {
     cnc: g => { // Biesse Skill 2243 G FT: bancada, mesa 4,3 × 2,2, pórtico y armario
       bx(g, MAT.osc, 0, 0.6, 0, 5.4, 2.6, 0.55); bx(g, MAT.mesa, 0, 0.6, 0.55, 4.3, 2.2, 0.3);
@@ -181,7 +211,28 @@ export async function montaNave(root, ctx, d, estadoDe) {
     taladro: g => { bx(g, MAT.gris, 0, 0, 0, 0.5, 0.4, 0.08); cy(g, MAT.gris, 0, 0.12, 0.08, 0.05, 1.6); bx(g, MAT.gris, 0, -0.05, 0.75, 0.35, 0.35, 0.04); bx(g, MAT.osc, 0, 0.02, 1.35, 0.3, 0.55, 0.35); },
     banco: (g, el) => mesa(g, 0, 0, el.L || 2.2, el.D || 1, 0.9, MAT.gris),
     bancos: g => [-8.1, -4.86, -1.62, 1.62, 4.86, 8.1].forEach(u => { mesa(g, u, 0, 1.6, 3.2, 0.9); bx(g, MAT.madera, u, 0, 0.2, 1.4, 3.0, 0.03); }),
-    ingletadora: g => { mesa(g, 0, 0, 0.7, 0.6, 0.85, MAT.osc); bx(g, MAT.verde, 0, 0, 0.85, 0.45, 0.45, 0.12); bx(g, MAT.gris, 0, 0.12, 0.97, 0.12, 0.2, 0.35); },
+    ingletadora: g => { mesa(g, 0, 0, 3.2, 0.6, 0.85); bx(g, MAT.gris, 0, 0, 0.85, 0.5, 0.45, 0.1); bx(g, M(0x1a9aa0), 0, 0.12, 0.95, 0.25, 0.25, 0.38); bx(g, MAT.gris, 0.05, -0.05, 1.18, 0.12, 0.5, 0.1); bx(g, MAT.madera, -1.0, 0, 0.9, 1.0, 0.15, 0.1); },
+    rack: (g, el) => { // estantería de palés: puntales cada 2,7 m, largueros y cargas
+      const L = el.L, D = el.D, H = el.H, n = el.niveles || 3, col = M(el.col || 0xd2552b), azul = M(0x2f5fa8), r = rnd(el.x * 7 + el.y);
+      for (let u = -L / 2; u <= L / 2 + 0.01; u += L / Math.max(1, Math.round(L / 2.7))) [-1, 1].forEach(k => bx(g, azul, u, k * (D / 2 - 0.04), 0, 0.08, 0.08, H));
+      for (let i = 1; i <= n; i++) { const h = i * H / (n + 0.4); [-1, 1].forEach(k => bx(g, col, 0, k * (D / 2 - 0.04), h, L, 0.06, 0.12)); }
+      for (let i = 0; i <= n; i++) { const h0 = i ? i * H / (n + 0.4) + 0.12 : 0, alto = H / (n + 0.4) - 0.35;
+        for (let u = -L / 2 + 0.7; u < L / 2 - 0.5; u += 1.35) if (r() > 0.15) carga(g, u, 0, h0, 1.2, D - 0.1, Math.max(0.3, alto * (0.5 + 0.5 * r())), r); } },
+    racks: (g, el) => el.lista.forEach(([x, y, L, D, H, n]) => { const q = new THREE.Group(); MOD.rack(q, { x, y, L, D, H, niveles: n }); const [a, b] = P(x, y), [a0, b0] = P(el.lista[0][0], el.lista[0][1]); q.position.set(a - a0, 0, b - b0); g.add(q); }),
+    cantilever: (g, el) => { const L = el.L, D = el.D, H = el.H, col = M(el.col || 0x2f5fa8), r = rnd(el.x);
+      for (let u = -L / 2 + 0.3; u <= L / 2; u += 1.6) { bx(g, col, u, D / 2 - 0.1, 0, 0.15, 0.2, H); bx(g, col, u, 0, 0, 0.15, D, 0.1); [0.9, 1.8, 2.7].filter(h => h < H).forEach(h => bx(g, col, u, 0, h, 0.1, D, 0.08)); }
+      [0.1, 0.98, 1.88, 2.78].filter(h => h < H).forEach(h => { const k = 0.15 + 0.5 * r();
+        if (el.carga === "perfiles") for (let j = 0; j < 6; j++) bx(g, MAT.gris, 0, -D / 2 + 0.15 + j * (D - 0.3) / 5, h + 0.08, L + 0.4, 0.06, 0.06 + 0.08 * r());
+        else bx(g, r() > 0.5 ? MAT.madera : MAT.crema, 0, 0, h + 0.08, L - 0.2, D - 0.15, k); }); },
+    pt: (g, el) => { const r = rnd(el.sem || 1);
+      for (let u = -el.L / 2 + 0.7; u < el.L / 2 - 0.5; u += 1.35) for (let v = -el.D / 2 + 0.6; v < el.D / 2 - 0.4; v += 1.15) if (r() > 0.2) carga(g, u, v, 0, 1.2, 1.0, 0.6 + 2.2 * r(), r); },
+    tableros: g => { const r = rnd(5); [[-2.2, 0], [1, 0], [-0.6, 2.6]].forEach(([u, v]) => { bx(g, MAT.madera, u, v, 0, 2.9, 2.1, 0.12); bx(g, r() > 0.5 ? MAT.crema : M(0x6b5a45), u, v, 0.12, 2.8, 2.07, 0.3 + 0.9 * r()); }); },
+    contenedor: g => { const c = M(0x5f7389); bx(g, c, 0, 0, 0, 6.06, 2.44, 2.59); for (let u = -2.8; u <= 2.8; u += 0.4) [-1, 1].forEach(k => bx(g, c, u, k * 1.24, 0.1, 0.12, 0.05, 2.4)); bx(g, MAT.osc, 3.04, 0, 0.1, 0.03, 2.2, 2.3); },
+    residuos: g => { bx(g, MAT.amarillo, 0, 0, 0.1, 3.4, 1.8, 1.1); bx(g, MAT.madera, 0.2, 0, 1.2, 2.6, 1.4, 0.3); bx(g, MAT.crema, -0.6, 0.2, 1.5, 1.0, 0.8, 0.25); },
+    cajas: (g, el) => { for (let i = 0; i < (el.n2 || 3); i++) { const c = i % 2 ? MAT.azul : MAT.gris; bx(g, c, -1.8 + i * 1.25, 0, 0, 1.15, 1.0, 0.8); bx(g, MAT.gris, -1.8 + i * 1.25, 0, 0.8, 1.0, 0.85, 0.1); } },
+    cortinas: g => { const c = M(0xb3202a, { transparent: true, opacity: 0.75, side: THREE.DoubleSide }); bx(g, c, 0, -1.2, 0.15, 2.4, 0.03, 1.9); bx(g, c, -1.2, 0, 0.15, 0.03, 2.4, 1.9); [[-1.2, -1.2], [1.2, -1.2], [-1.2, 1.2]].forEach(([u, v]) => bx(g, MAT.osc, u, v, 0, 0.04, 0.04, 2.1)); },
+    mesasMetal: g => [[-1.8, 0, 3.4, 1.3], [1.9, 0, 3.0, 1.2]].forEach(([u, v, L, D]) => { mesa(g, u, v, L, D, 0.9, MAT.osc); bx(g, MAT.rojo, u, v, 0.9, L - 0.6, 0.1, 0.06); bx(g, MAT.gris, u + L / 2 - 0.2, v - D / 2 + 0.15, 0.9, 0.2, 0.25, 0.2); }),
+    cajonera: g => { bx(g, MAT.madera, 0, 0, 0, 4, 0.6, 0.9); bx(g, MAT.gris, 0, 0, 0.9, 4, 0.62, 0.04); bx(g, MAT.madera, 0, 0.28, 1.2, 2.4, 0.04, 1.0); for (let i = 0; i < 8; i++) bx(g, MAT.negro, -1 + i * 0.28, 0.25, 1.6 + (i % 2) * 0.25, 0.05, 0.03, 0.22); },
     carretilla: g => { // Jungheinrich EFG 425k: chasis, contrapeso, tejadillo, mástil y horquillas
       bx(g, MAT.amarillo, 0.15, 0, 0.15, 1.9, 1.05, 0.95); bx(g, MAT.osc, 0.95, 0, 0.15, 0.35, 1.05, 0.75);
       [[-0.6, -0.45], [-0.6, 0.45], [0.75, -0.45], [0.75, 0.45]].forEach(([u, v]) => cy(g, MAT.negro, u, v, 0.25, 0.25, 0.22, "v"));
@@ -208,7 +259,7 @@ export async function montaNave(root, ctx, d, estadoDe) {
     // Estado: placa de color en el suelo bajo la máquina
     if (est !== "ok") { const sz = bb.getSize(new THREE.Vector3()); const pl = new THREE.Mesh(new THREE.PlaneGeometry(sz.x + 0.8, sz.z + 0.8), M(COL_EST[est], { transparent: true, opacity: 0.6 })); pl.rotation.x = -Math.PI / 2; pl.position.set(ctr.x, 0.025, ctr.z); g.add(pl); }
     const hit = []; g.traverse(o => { if (o.isMesh) { if (o.material.emissive) o.material = o.material.clone(); hit.push(o); } });
-    const l = etiqueta(el.c, est === "bad" ? "#E62643" : est === "warn" ? "#B87A12" : aprox ? "#55606B" : "#131E29", !!el.grande); l.position.set(ctr.x, Math.max(top, 0.3) + 0.9, ctr.z); g.add(l);
+    const l = etiqueta(el.c, est === "bad" ? "#E62643" : est === "warn" ? "#B87A12" : aprox ? "#55606B" : "#131E29", !!el.grande); l.position.set(ctr.x, Math.max(top, 0.3) + 0.9, ctr.z); if (!m && !el.grande) l.userData.cerca = 24; g.add(l);
     g.userData = { el, m, est, hit, ctr }; S.add(g); objs.push(g);
   });
   const calle = etiqueta("CALLE HERREROS", "#55606B", true); { const [a, b] = P(4, -5); calle.position.set(a, 0.5, b); } S.add(calle);
