@@ -29,6 +29,7 @@ export const ELEMENTOS = [
   { c: "MAQ-17", n: "Succionadora: ventosa de vacío colgada del polipasto", g: "Madera", f: "a", mod: "ventosa", x: 49.4, y: 21.2 },
   { c: "ASPIRACIÓN", n: "Aspiración (filtro de mangas)", g: "Instalaciones", f: "c", mod: "aspiracion", x: 52, y: 29.05 },
   { c: "MAQ-02", n: "Seccionadora SELCO SK3 · línea de corte 3,2 m", g: "Madera", f: "c", mod: "seccionadora", x: 58.6, y: 27.25 },
+  { c: "BANCO SELCO", n: "Banco de trabajo entre la seccionadora y la escuadradora", g: "Bancos de carpintería", f: "c", mod: "banco", x: 65.6, y: 28.9, L: 3, D: 1.2 },
   { c: "MAQ-03", n: "Escuadradora SCM si400 class (la de pantalla) · carro 3,2 m", g: "Madera", f: "c", mod: "escuadradora", pantalla: 1, x: 72.4, y: 28.2 },
   { c: "MAQ-05", n: "Canteadora CEHISA FLEXY · 2,69 × 0,63 × 1,38 m", g: "Madera", f: "c", mod: "canteadora", x: 80, y: 28.4 },
   { c: "MAQ-04", n: "Tupí KENBILL", g: "Madera", f: "c", mod: "tupi", x: 85, y: 28 },
@@ -60,19 +61,20 @@ export const ELEMENTOS = [
   { c: "ALMACÉN", n: "Almacén (tras el tabique de H15)", g: "Almacén y logística", f: "c", zona: [93.5,114.5,0.6,29.8], grande: 1 },
   { c: "MAQ-15", n: "Carretilla Jungheinrich EFG 425k · 2.400 kg", g: "Almacén y logística", f: "a", mod: "carretilla", x: 99, y: 8.6, r: 90 },
   { c: "RACKS ALMACÉN", n: "Estanterías de palés del almacén", g: "Almacén y logística", f: "a", mod: "racks", x: 102, y: 29.05, lista: [[102,29.05,16,1.1,5.4,4],[103.5,1.3,19,1.1,5.4,4],[102,14.75,15,1.1,5.4,4],[102,15.95,15,1.1,5.4,4]] },
+  { c: "RACK FONDO", n: "Estanterías de palés en el muro del fondo del almacén", g: "Almacén y logística", f: "a", mod: "rack", x: 113, y: 15.2, L: 26, D: 1.1, H: 5.4, niveles: 4, r: 99.7 },
   { c: "PT ALMACÉN", n: "Producto terminado en el almacén", g: "Almacén y logística", f: "a", mod: "pt", x: 101, y: 22, L: 10, D: 4, sem: 7 },
   // Delante, junto a la entrada (plano antiguo y fotos)
   { c: "ESTANTERÍAS", n: "Estanterías de palés junto al muro norte", g: "Almacén y logística", f: "p", mod: "rack", x: 19.7, y: 28.25, L: 17, D: 1.1, H: 4.5, niveles: 3, col: 0xd2552b },
   { c: "TABLEROS", n: "Estantería de tableros (cantilever)", g: "Almacén y logística", f: "a", mod: "cantilever", carga: "tableros", x: 33, y: 28.6, L: 7, D: 1.6, H: 3.4, col: 0x2f5fa8 },
-  { c: "PILAS TABLEROS", n: "Pilas de tableros", g: "Almacén y logística", f: "a", mod: "tableros", x: 31, y: 19.5 },
-  { c: "STOCK SELCO", n: "Stock de tableros junto a la seccionadora", g: "Almacén y logística", f: "a", mod: "tableros", x: 54.5, y: 19.2 },
-  { c: "STOCK CENTRAL", n: "Stock de tableros y material junto al pasillo central", g: "Almacén y logística", f: "a", mod: "stock", x: 69, y: 11.6 },
+  { c: "PILAS TABLEROS", n: "Pilas de tableros", g: "Almacén y logística", f: "a", mod: "tableros", x: 31, y: 20.3 },
+  { c: "STOCK SELCO", n: "Stock de tableros junto a la seccionadora", g: "Almacén y logística", f: "a", mod: "tableros", x: 54.5, y: 20.4 },
+  { c: "STOCK CENTRAL", n: "Stock de tableros y material junto al pasillo central", g: "Almacén y logística", f: "a", mod: "stock", x: 69, y: 13.5 },
   { c: "TUBOS Y EMBALAJE", n: "Tubos de cartón y material de embalaje", g: "Almacén y logística", f: "a", mod: "tubos", x: 11.5, y: 26.5 },
   { c: "CONTENEDOR", n: "Contenedor (plano: 30 m²)", g: "Almacén y logística", f: "p", mod: "contenedor", x: 23.9, y: 17.5 },
   { c: "CONTENEDOR RESIDUOS", n: "Contenedor de residuos junto a la entrada", g: "Almacén y logística", f: "a", mod: "residuos", x: 11.2, y: 22 },
   { c: "PT-1", n: "Producto terminado 1", g: "Almacén y logística", f: "p", mod: "pt", x: 21.3, y: 4.75, L: 7.4, D: 4.5, sem: 1 },
   { c: "PT-2", n: "Producto terminado 2", g: "Almacén y logística", f: "p", mod: "pt", x: 13.7, y: 4.65, L: 6.4, D: 4.5, sem: 2 },
-  { c: "PT-3", n: "Producto terminado (junto al eje)", g: "Almacén y logística", f: "a", mod: "pt", x: 18, y: 10.9, L: 8, D: 3, sem: 3 },
+  { c: "PT-3", n: "Producto terminado (junto al eje)", g: "Almacén y logística", f: "a", mod: "pt", x: 18, y: 13.4, L: 8, D: 2.6, sem: 3 },
   { c: "OFICINAS", n: "Oficinas en planta superior, acceso abajo", g: "Oficinas", f: "c", grande: 1, sala: [0.2,8.2,0.6,29.8,3,3.2] }
 ];
 const ORIGEN = { c: "Posición tomada del croquis de Rafa.", p: "Posición tomada del plano.", a: "Posición aproximada: por confirmar." };
@@ -123,9 +125,14 @@ export async function montaNave(root, ctx, d, estadoDe) {
   const M = (c, o) => new THREE.MeshStandardMaterial(Object.assign({ color: c, roughness: 0.7 }, o || {}));
 
   const shp = new THREE.Shape([[-0.2,0],[116.1,0],[110.9,30.4],[-0.6,30.4]].map(([x, y]) => new THREE.Vector2(x - CX, y - CY)));
-  const suelo = new THREE.Mesh(new THREE.ShapeGeometry(shp), M(0xc4c8cc)); suelo.rotation.x = -Math.PI / 2; suelo.receiveShadow = true; S.add(suelo);
+  const suelo = new THREE.Mesh(new THREE.ShapeGeometry(shp), M(0xa3a7aa)); // hormigón gris suelo.rotation.x = -Math.PI / 2; suelo.receiveShadow = true; S.add(suelo);
   const franja = (x1, x2, y1, y2, col, op, yy) => { const [a, b] = P(x1, y1), [c, e] = P(x2, y2); const m = new THREE.Mesh(new THREE.PlaneGeometry(Math.abs(c - a), Math.abs(e - b)), M(col, { transparent: true, opacity: op })); m.rotation.x = -Math.PI / 2; m.position.set((a + c) / 2, yy || 0.015, (b + e) / 2); m.receiveShadow = true; return m; };
-  S.add(franja(8.6, 74.5, 0.5, 1.8, 0x3aa35b, 0.55)); // pasillo de salida de emergencia
+  // Pasillos como en las fotos: azul con bordes amarillos en la nave sur; delimitados en amarillo en la nave norte y el de emergencia
+  const linea = (x1, y1, x2, y2) => { const [a, b] = P(x1, y1), [c, e] = P(x2, y2), L = Math.hypot(c - a, e - b); const m = new THREE.Mesh(new THREE.PlaneGeometry(L, 0.1), M(0xf2c200)); m.rotation.set(-Math.PI / 2, 0, Math.atan2(-(e - b), c - a)); m.position.set((a + c) / 2, 0.03, (b + e) / 2); S.add(m); };
+  const pasillo = (x1, x2, y1, y2, col) => { if (col) S.add(franja(x1, x2, y1, y2, col, 0.95, 0.018)); linea(x1, y1, x2, y1); linea(x1, y2, x2, y2); };
+  pasillo(8.6, 82, 8.6, 11.6, 0x2f6db3); // pasillo central azul de la nave sur
+  pasillo(8.6, 74.5, 0.6, 1.8, 0);       // salida de emergencia junto al muro sur
+  pasillo(28, 93, 16.1, 18.9, 0);        // pasillo de la nave norte
   const contorno = [[-0.2,0],[116.1,0],[110.9,30.4],[-0.6,30.4],[-0.2,0]].map(([x, y]) => { const [a, b] = P(x, y); return new THREE.Vector3(a, 0.03, b); });
   S.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(contorno), new THREE.LineBasicMaterial({ color: 0x222222 })));
   const muroM = M(0xf2efe9, { transparent: true, opacity: 0.32, side: THREE.DoubleSide, depthWrite: false });
@@ -258,7 +265,7 @@ export async function montaNave(root, ctx, d, estadoDe) {
     if (el.mod && MOD[el.mod]) {
       const q = new THREE.Group(); MOD[el.mod](q, el); const [a, b] = P(el.x, el.y); q.position.set(a, 0, b); q.rotation.y = (el.r || 0) * Math.PI / 180; g.add(q);
     }
-    if (el.zona) { const [x1, x2, y1, y2] = el.zona; g.add(franja(x1, x2, y1, y2, base, 0.3, 0.02)); }
+    if (el.zona) { const [x1, x2, y1, y2] = el.zona; g.add(franja(x1, x2, y1, y2, base, el.c === "ALMACÉN" ? 0.12 : 0.25, 0.02)); }
     if (el.sala) { const [x1, x2, y1, y2, h, b0] = el.sala; const sm = caja(g, [x1, x2, y1, y2, h, b0], M(base, { transparent: true, opacity: el.mod === "compresor" ? 0.18 : 0.38, depthWrite: false })); sm.castShadow = false;
       const ed = new THREE.LineSegments(new THREE.EdgesGeometry(sm.geometry), new THREE.LineBasicMaterial({ color: base.clone().multiplyScalar(0.6) })); ed.position.copy(sm.position); g.add(ed); extraSala(g, el); }
     const bb = new THREE.Box3().setFromObject(g), ctr = bb.getCenter(new THREE.Vector3()); top = el.zona ? 0.2 : bb.max.y;
