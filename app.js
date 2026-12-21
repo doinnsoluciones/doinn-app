@@ -692,6 +692,8 @@ async function arrancar(session) {
   // Horas extra: personas que revisa este usuario (Óscar y Said, fábrica; Rubén, Alfonso y Marco)
   try { const { data } = await sb.from("horas_revisores").select("*").eq("revisor_id", perfil.operario_id || -1); S.horasRev = data || []; } catch { S.horasRev = []; }
   try { await cargar(); } catch (e) { $app.innerHTML = `<div class="empty">Error cargando datos: ${esc(e.message)}</div>`; return; }
+  // Pantalla al entrar (sin enlace directo): el operario va a Escanear; oficina y dirección, al Menú
+  if (!location.hash.replace(/^#\/?/, "")) history.replaceState(null, "", miPerfil() === "operario" && can("escaner") ? "#/escanear" : "#/menu");
   route();
 }
 sb.auth.onAuthStateChange((ev, session) => {
