@@ -2,6 +2,7 @@
 // Lo que no cabe en la barra pasa al menú de tres puntos (por CSS, según el ancho de pantalla).
 const V = new URL(import.meta.url).search;
 const { neonOn, setNeon } = await import("./estados.js" + V);
+const { iniciaAvisos } = await import("./avisos.js" + V);
 
 const ROL_TXT = { superadmin: "SuperAdmin", admin: "Admin", taller: "Taller", lectura: "Lectura" };
 const ZOOM_TXT = ["2 sem", "4 sem", "6 sem", "12 sem"];
@@ -13,8 +14,8 @@ const ic = {
   perfil: `<svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg>`,
   sol: `<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>`,
   luna: `<svg viewBox="0 0 24 24"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>`,
-  aviso: `<svg viewBox="0 0 24 24"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9M13.7 21a2 2 0 0 1-3.4 0"/></svg>`,
-  avisoNo: `<svg viewBox="0 0 24 24"><path d="M13.7 21a2 2 0 0 1-3.4 0M18.6 13A17 17 0 0 1 18 8M6.3 6.3A6 6 0 0 0 6 8c0 7-3 9-3 9h14M18 8a6 6 0 0 0-9.3-5M2 2l20 20"/></svg>`,
+  aviso: `<svg viewBox="0 0 24 24"><path d="M13 2L4 14h7l-1 8 9-12h-7z"/></svg>`,
+  avisoNo: `<svg viewBox="0 0 24 24"><path d="M12.4 6.2L13 2l-3.6 4.8M7.2 10.6L4 14h7l-1 8 4.4-5.9M16.4 14L20 10h-5.5M2 2l20 20"/></svg>`,
   ocultar: `<svg viewBox="0 0 24 24"><path d="M4 6h16M8 11l4-4 4 4M12 7v12"/></svg>`,
   salir: `<svg viewBox="0 0 24 24"><path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 16l4-4-4-4M14 12H4"/></svg>`,
 };
@@ -35,6 +36,7 @@ export function iniciaCabecera(a) {
     <div class="hd-sp"></div>
     <div id="hvc" style="display:none"></div>
     <div class="hd-opts" id="hopts"></div>
+    <div class="hd-bellw" id="hbell"></div>
     <div class="me" id="me"></div>
     <button class="hd-more" id="hmore" aria-label="Más opciones" title="Más opciones">${ic.mas}</button>`;
   reloj(); setInterval(reloj, 15000);
@@ -99,6 +101,7 @@ function pintaVerComo() {
 export function pintaUsuario() {
   pintaVerComo();
   const { S, esc, puede } = api;
+  iniciaAvisos(api);
   const me = $("me");
   if (!S.user || !S.perfil) { me.innerHTML = ""; return; }
   const nom = S.perfil.nombre || (S.user.email || "").split("@")[0];
