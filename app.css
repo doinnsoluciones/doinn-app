@@ -2130,3 +2130,17 @@ body.tv .gantt .gd.mes,body.tv .gantt .gr>.bg.mes,[data-theme=dark] .gantt .gd.m
 .av-vacio svg{width:28px;height:28px;color:var(--muted)}
 .av-vacio small{font-size:12px;color:var(--muted);max-width:260px}
 @media (max-width:680px){.av-panel{left:8px;right:8px;width:auto;max-width:none;max-height:calc(100vh - 140px - env(safe-area-inset-top))}}
+.av-franja{display:flex;align-items:center;gap:10px;padding:10px 14px;background:var(--blue-bg);font-size:13px;border-bottom:1px solid var(--line)}
+.av-franja>svg{flex:none;color:#0E7C83}
+.av-franja span{flex:1;line-height:1.3}
+.av-pie{border-top:1px solid var(--line);padding:4px 14px}
+.av-pie .link{display:inline-flex;align-items:center;gap:6px}
+.av-pie svg,.av-guia svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.av-aj .pf-sec{padding:14px 0;border-top:1px solid var(--line);margin-top:12px}
+.av-aj .pf-sec>b{display:block;margin-bottom:4px}
+.av-aj .frm .two{grid-template-columns:1fr 1fr}
+.av-row{padding:9px 0}
+.av-row small{font-weight:400}
+.av-guia{list-style:none;margin:6px 0 0;padding:0;display:flex;flex-direction:column;gap:8px}
+.av-guia li{display:flex;gap:10px;align-items:flex-start;font-size:14px;line-height:1.35}
+.av-guia svg{flex:none;width:20px;height:20px;margin-top:1px;color:var(--muted2)}

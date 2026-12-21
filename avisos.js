@@ -12,6 +12,70 @@ const ic = {
   proyecto: `<svg viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>`,
 };
 ic.tarea = ic.acuerdo;
+ic.ajustes = `<svg viewBox="0 0 24 24"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg>`;
+ic.movil = `<svg viewBox="0 0 24 24"><rect x="6" y="2" width="12" height="20" rx="2"/><path d="M11 18h2"/></svg>`;
+ic.compartir = `<svg viewBox="0 0 24 24"><path d="M12 3v12M8 7l4-4 4 4M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg>`;
+ic.mas = `<svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="4"/><path d="M12 8v8M8 12h8"/></svg>`;
+
+// Tipos de aviso (para las preferencias)
+const TIPOS = [
+  ["asignacion", "Asignaciones a proyectos"], ["planificacion", "Cambios en tu planificación"], ["acuerdo", "Acuerdos del Pulso a tu nombre"],
+  ["tarea", "Tareas que te asignan"], ["vence", "Acuerdos y tareas que vencen mañana"], ["incidencia", "Incidencias que te toca resolver"],
+  ["proyecto", "Proyectos confirmados o cancelados"],
+];
+
+// ---------- Avisos en el móvil (push web) ----------
+const pushSoportado = () => "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
+const esIOS = () => /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+const instalada = () => window.matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
+const b64 = s => { const p = "=".repeat((4 - s.length % 4) % 4), r = atob((s + p).replace(/-/g, "+").replace(/_/g, "/")); return Uint8Array.from(r, c => c.charCodeAt(0)); };
+async function miSuscripcion() {
+  if (!pushSoportado()) return null;
+  const reg = await navigator.serviceWorker.getRegistration("./");
+  return reg ? reg.pushManager.getSubscription() : null;
+}
+// ¿Este dispositivo recibe avisos? "si" · "no" · "bloqueado" · "iphone" (falta instalarla) · "no-soportado"
+async function estadoPush() {
+  if (!pushSoportado()) return esIOS() && !instalada() ? "iphone" : "no-soportado";
+  if (Notification.permission === "denied") return "bloqueado";
+  return Notification.permission === "granted" && await miSuscripcion() ? "si" : "no";
+}
+async function activaPush() {
+  const { sb, toast } = A;
+  try {
+    const perm = await Notification.requestPermission();
+    if (perm !== "granted") { toast(perm === "denied" ? "Has bloqueado los avisos. Actívalos en los ajustes del navegador." : "No se han activado los avisos."); return false; }
+    const reg = await navigator.serviceWorker.register("./sw.js", { scope: "./" });
+    await navigator.serviceWorker.ready;
+    const { data, error } = await sb.functions.invoke("enviar-push", { body: { accion: "clave" } });
+    if (error || !data || !data.clave) { toast("Los avisos en el móvil aún no están configurados. Avisa al administrador."); return false; }
+    let sub = await reg.pushManager.getSubscription();
+    if (!sub) sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64(data.clave) });
+    const j = sub.toJSON();
+    const r = await sb.rpc("push_registrar", { p_endpoint: j.endpoint, p_p256dh: j.keys.p256dh, p_auth: j.keys.auth, p_agente: navigator.userAgent });
+    if (r.error) throw r.error;
+    toast("Avisos activados en este dispositivo"); return true;
+  } catch (e) { toast("No se han podido activar: " + (e.message || e)); return false; }
+}
+async function desactivaPush() {
+  const sub = await miSuscripcion();
+  if (sub) { const ep = sub.endpoint; try { await sub.unsubscribe(); } catch { } await A.sb.from("push_suscripciones").delete().eq("endpoint", ep); }
+  A.toast("Avisos desactivados en este dispositivo");
+}
+// Al entrar: si este dispositivo ya estaba suscrito, se asegura de que quede a nombre del usuario conectado
+async function renuevaPush() {
+  try {
+    if (!pushSoportado() || Notification.permission !== "granted") return;
+    const sub = await miSuscripcion(); if (!sub) return;
+    const j = sub.toJSON();
+    await A.sb.rpc("push_registrar", { p_endpoint: j.endpoint, p_p256dh: j.keys.p256dh, p_auth: j.keys.auth, p_agente: navigator.userAgent });
+  } catch { }
+}
+// Al pulsar un aviso del móvil con la app ya abierta, el service worker pide ir al sitio del aviso
+if ("serviceWorker" in navigator) navigator.serviceWorker.addEventListener("message", e => {
+  const d = e.data || {};
+  if (d.tipo === "ir" && typeof d.url === "string") { const i = d.url.indexOf("#/"); if (i >= 0) location.hash = d.url.slice(i); }
+});
 
 let A = null;            // { sb, S, esc } de la app
 let uid = null, canal = null, sondeo = null, noLeidas = 0, verTodos = false, nombres = null;
@@ -35,6 +99,7 @@ export function iniciaAvisos(api) {
   uid = nuevo;
   if (!uid) return pinta();
   cuenta();
+  renuevaPush();
   // Tiempo real; y por si la conexión se corta, un repaso cada 60 s y al volver a la pestaña
   try {
     canal = A.sb.channel("avisos-" + uid)
@@ -79,9 +144,12 @@ async function abrePanel() {
   cierraPanel();
   const p = document.createElement("div");
   p.className = "av-panel"; p.setAttribute("role", "dialog"); p.setAttribute("aria-label", "Avisos");
-  p.innerHTML = `<div class="av-cab"><b>Avisos</b><span class="av-sp"></span><button class="av-x" aria-label="Cerrar" title="Cerrar"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button><div id="av_acc"></div></div><div class="av-lista" id="av_lista"><div class="av-vacio">Cargando…</div></div>`;
+  p.innerHTML = `<div class="av-cab"><b>Avisos</b><span class="av-sp"></span><button class="av-x" aria-label="Cerrar" title="Cerrar"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button><div id="av_acc"></div></div><div id="av_push"></div><div class="av-lista" id="av_lista"><div class="av-vacio">Cargando…</div></div>
+    <div class="av-pie"><button class="link" id="av_aj">${ic.ajustes} Ajustes de avisos</button></div>`;
   document.body.appendChild(p);
   p.querySelector(".av-x").onclick = cierraPanel;
+  p.querySelector("#av_aj").onclick = e => { e.stopPropagation(); cierraPanel(); ajustes(); };
+  franjaPush();
   setTimeout(() => document.addEventListener("click", fuera), 0);
   await refrescaPanel();
 }
@@ -128,4 +196,63 @@ async function refrescaPanel() {
 async function cargaNombres() {
   const { data } = await A.sb.from("perfiles").select("user_id,nombre,email");
   nombres = new Map((data || []).map(x => [x.user_id, x.nombre || x.email]));
+}
+
+// Franja en el panel para activar los avisos en este dispositivo (solo si aún no están)
+async function franjaPush() {
+  const el = document.getElementById("av_push"); if (!el) return;
+  const st = await estadoPush();
+  if (st === "si" || st === "no-soportado") { el.innerHTML = ""; return; }
+  el.innerHTML = `<div class="av-franja">${ic.movil}<span>${st === "iphone" ? "Para recibir los avisos en el iPhone, añade Roubo a la pantalla de inicio." : st === "bloqueado" ? "Los avisos están bloqueados en este navegador." : "Recibe estos avisos también en este dispositivo."}</span>
+    <button class="btn sm" id="av_act">${st === "iphone" ? "Cómo" : st === "bloqueado" ? "Ayuda" : "Activar"}</button></div>`;
+  el.querySelector("#av_act").onclick = async e => {
+    e.stopPropagation();
+    if (st === "no") { if (await activaPush()) franjaPush(); }
+    else { cierraPanel(); ajustes(); }
+  };
+}
+
+// Ajustes de avisos: este dispositivo, tipos y horario silencioso
+async function ajustes() {
+  const { sb, esc, toast } = A;
+  const m = document.createElement("div"); m.className = "modal";
+  m.innerHTML = `<div class="card mbox av-aj"><div class="row" style="justify-content:space-between"><h2 style="margin:0">Ajustes de avisos</h2><button class="link" id="aj_x">Cerrar</button></div><div class="av-vacio">Cargando…</div></div>`;
+  document.body.appendChild(m);
+  const cierra = () => m.remove();
+  m.onclick = e => { if (e.target === m) cierra(); };
+  m.querySelector("#aj_x").onclick = cierra;
+  const [{ data: pf }, st] = await Promise.all([sb.from("notif_preferencias").select("*").eq("user_id", uid).maybeSingle(), estadoPush()]);
+  const P = pf || { tipos_off: [], silencio: true, silencio_desde: "20:00:00", silencio_hasta: "07:00:00" };
+  const hhmm = t => String(t || "").slice(0, 5);
+  const disp = st === "si" ? `<p class="hint">Este dispositivo <b>recibe</b> los avisos.</p><button class="btn sm red" id="aj_off">Dejar de recibirlos aquí</button>`
+    : st === "no" ? `<p class="hint">Este dispositivo todavía no recibe los avisos.</p><button class="btn sm" id="aj_on">Activar en este dispositivo</button>`
+    : st === "bloqueado" ? `<p class="hint">Has bloqueado los avisos de Roubo en este navegador. Para activarlos: abre los ajustes del navegador, busca <b>Notificaciones</b> y permite las de este sitio. Después vuelve aquí.</p>`
+    : st === "iphone" ? guiaIphone()
+    : `<p class="hint">Este navegador no admite avisos fuera de la app. Seguirás viéndolos en la campana.</p>`;
+  m.querySelector(".mbox").innerHTML = `<div class="row" style="justify-content:space-between"><h2 style="margin:0">Ajustes de avisos</h2><button class="link" id="aj_x">Cerrar</button></div>
+    <div class="pf-sec"><b>En este dispositivo</b>${disp}</div>
+    <div class="pf-sec"><b>Qué avisos quieres en el móvil</b><p class="hint" style="margin:4px 0 6px">En la campana verás siempre todos.</p>
+      ${TIPOS.map(([k, l]) => `<label class="m-row av-row"><span>${esc(l)}</span><input type="checkbox" class="sw" data-t="${k}" ${(P.tipos_off || []).includes(k) ? "" : "checked"}></label>`).join("")}</div>
+    <div class="pf-sec"><label class="m-row av-row"><span><b>Horario silencioso</b><br><small class="code">Sin avisos en el móvil; se quedan en la campana</small></span><input type="checkbox" class="sw" id="aj_sil" ${P.silencio ? "checked" : ""}></label>
+      <div class="frm" style="margin-top:8px"><div class="two"><label>Desde<input type="time" id="aj_de" value="${hhmm(P.silencio_desde)}"></label><label>Hasta<input type="time" id="aj_ha" value="${hhmm(P.silencio_hasta)}"></label></div></div></div>
+    <div class="row" style="justify-content:flex-end;gap:8px"><button class="btn sm" id="aj_ok">Guardar</button></div>`;
+  m.querySelector("#aj_x").onclick = cierra;
+  const on = m.querySelector("#aj_on"); if (on) on.onclick = async () => { if (await activaPush()) { cierra(); ajustes(); } };
+  const off = m.querySelector("#aj_off"); if (off) off.onclick = async () => { await desactivaPush(); cierra(); ajustes(); };
+  m.querySelector("#aj_ok").onclick = async () => {
+    const fila = { user_id: uid, tipos_off: [...m.querySelectorAll("[data-t]")].filter(x => !x.checked).map(x => x.dataset.t),
+      silencio: m.querySelector("#aj_sil").checked, silencio_desde: m.querySelector("#aj_de").value || "20:00", silencio_hasta: m.querySelector("#aj_ha").value || "07:00", actualizada: new Date().toISOString() };
+    const { error } = await sb.from("notif_preferencias").upsert(fila);
+    toast(error ? error.message : "Ajustes guardados"); if (!error) cierra();
+  };
+}
+
+// Guía corta para iPhone: el push solo funciona con Roubo instalada en la pantalla de inicio (iOS 16.4 o posterior)
+function guiaIphone() {
+  return `<p class="hint">En el iPhone, los avisos solo llegan si Roubo está en la pantalla de inicio. Es un momento:</p>
+    <ol class="av-guia">
+      <li>${ic.compartir}<span>Abre Roubo en <b>Safari</b> y pulsa el botón <b>Compartir</b> (abajo).</span></li>
+      <li>${ic.mas}<span>Elige <b>Añadir a pantalla de inicio</b> y pulsa <b>Añadir</b>.</span></li>
+      <li>${ic.movil}<span>Abre Roubo desde el <b>icono nuevo</b>, entra en la campana y pulsa <b>Activar</b>.</span></li>
+    </ol>`;
 }
