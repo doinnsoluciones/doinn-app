@@ -54,7 +54,7 @@ const CAP = {
   cargar: ["encargado", "team_leader", "logistica", "ot"], cargaExtras: ["front"], retorno: ["front"], equipo: ["front"],
   incidencias: "*", escaner: "*", marcarProd: ["front", "encargado", "team_leader"],
   panel: "-op", muelleVer: "-op", invVer: "-op", invEditar: ["front", "ot", "encargado", "team_leader", "logistica", "administracion"], invForzar: ["front", "encargado", "team_leader"],
-  cartera: ["front", "administracion"], compras: ["front", "administracion"], comprasEditar: ["administracion"], presupuestos: ["front", "administracion"], calculadora: ["front", "administracion", "ot", "encargado", "team_leader"],
+  cartera: ["front", "administracion"], contactos: ["front", "administracion"], compras: ["front", "administracion"], comprasEditar: ["administracion"], presupuestos: ["front", "administracion"], calculadora: ["front", "administracion", "ot", "encargado", "team_leader"],
   capacidad: ["encargado", "team_leader"], incidVer: "-op", incidReg: ["front"], usuarios: [], stats: [], horasExtra: ["encargado", "team_leader"], mant: ["encargado", "team_leader"],
   historial: ["ot", "encargado", "team_leader"],
   pedidos: ["front", "administracion", "encargado", "team_leader"], recibir: ["logistica", "encargado", "team_leader"],
@@ -64,8 +64,8 @@ const can = k => { const p = miPerfil(); if (!p) return false; if (p === "supera
 const puede = (...roles) => !!(S.perfil && S.perfil.aprobado && (roles.includes(S.perfil.rol) || (S.perfil.rol === "superadmin" && roles.includes("admin"))));
 // Pestañas y páginas según el perfil
 const TODAS = ["proyectos", "plan", "escanear", "muelle", "panel", "ficha", "elementos", "despiece", "carga", "retorno", "equipo", "incidencias"];
-const VER = { incidencias: "incidVer", escanear: "escaner", panel: "panel", muelle: "muelleVer", despiece: "despiece", retorno: "panel", equipo: "panel", cartera: "cartera", compras: "compras", presupuestos: "presupuestos", melamina: "calculadora", historial: "historial", inventario: "invVer", inv: "invVer", usuarios: "usuarios" };
-const NOM_PAG = { incidencias: "Incidencias", escanear: "Escanear", panel: "Panel", despiece: "Despiece", retorno: "Retorno", equipo: "Equipo", cartera: "Cartera", compras: "Compras", presupuestos: "Presupuestador", melamina: "Calculadora de paneles", historial: "Historial de producción", inventario: "Inventario", inv: "Inventario" };
+const VER = { incidencias: "incidVer", escanear: "escaner", panel: "panel", muelle: "muelleVer", despiece: "despiece", retorno: "panel", equipo: "panel", cartera: "cartera", contactos: "contactos", compras: "compras", presupuestos: "presupuestos", melamina: "calculadora", historial: "historial", inventario: "invVer", inv: "invVer", usuarios: "usuarios" };
+const NOM_PAG = { incidencias: "Incidencias", escanear: "Escanear", panel: "Panel", despiece: "Despiece", retorno: "Retorno", equipo: "Equipo", cartera: "Cartera", contactos: "Contactos", compras: "Compras", presupuestos: "Presupuestador", melamina: "Calculadora de paneles", historial: "Historial de producción", inventario: "Inventario", inv: "Inventario" };
 const ver = pg => !!miPerfil() && (VER[pg] ? can(VER[pg]) : true);
 const verCartera = () => can("cartera"), verHerr = () => can("calculadora"), verInv = () => can("invVer"), verPres = () => can("presupuestos");
 // Proyectos en producción: confirmados o pre-confirmados (o con trabajo ya hecho); el resto solo se ve en Cartera y Planificación
@@ -490,7 +490,7 @@ function fichaLectura(p) {
     <dt>Front</dt><dd>${esc(p.front_nombre || "—")}</dd>
     <dt>Coordinación</dt><dd class="coord">${p.coordinacion_ok ? `<span class="pill ok">✓ Coordinado</span> <span class="code">${esc(p.coordinacion_por || "")}${p.fecha_coordinacion ? " · " + new Date(p.fecha_coordinacion).toLocaleString("es-ES", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }) : ""}</span>` : `<span class="pill warn">Sin coordinar</span>`}
       ${can("coord") ? `<button class="btn sm ${p.coordinacion_ok ? "ghost" : "lime"}" id="bcoord">${p.coordinacion_ok ? "Quitar coordinación OK" : "Marcar coordinación OK"}</button>` : ""}</dd>
-    <dt>Cliente</dt><dd>${esc(p.cliente || "—")}</dd>
+    <dt>Cliente</dt><dd>${p.cliente && can("contactos") ? `<a href="#/contactos/buscar/${encodeURIComponent(p.cliente)}" style="color:var(--lime-d)" title="Ver la ficha de contacto">${esc(p.cliente)}</a>` : esc(p.cliente || "—")}</dd>
     <dt>Ubicación</dt><dd>${esc(p.ubicacion || "—")}</dd>
     <dt>Vehículos carga</dt><dd>${esc(p.transporte_ida || "—")}</dd>
     <dt>Vehículos desmontaje</dt><dd>${esc(p.transporte_vuelta || (Array.isArray(p.vehiculos) && p.vehiculos.length ? "" : p.transporte_ida) || "—")}</dd>
@@ -655,6 +655,7 @@ async function route() {
   if (h[0] === "p" && h[2] === "el") { const p = S.proyectos.find(x => x.id === +h[1]); S.dirty = true; return p ? vElemento(ctx(), p, h[3]) : vProyectos(); }
   if (h[0] === "p") return vProyecto(h[1], h[2] || "");
   if (h[0] === "menu") return (await import("./menu.js" + V)).vMenu(ctx());
+  if (h[0] === "contactos") return (await import("./contactos.js" + V)).vContactos(ctx(), h[1] || "", h[2] || "");
   if (h[0] === "tareas") return (await import("./tareas.js" + V)).vTareas(ctx());
   if (h[0] === "usuarios") return vUsuarios();
   if (h[0] === "cartera") return vCartera(ctx());

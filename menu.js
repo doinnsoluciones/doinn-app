@@ -7,6 +7,7 @@ const T = await import("./tareas-lib.js" + V);
 // Iconos de línea (mismo estilo que la barra inferior)
 const P = {
   escanear: '<path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3M7 12h10"/>',
+  contactos: '<rect x="4" y="3" width="16" height="18" rx="2"/><circle cx="12" cy="10" r="3"/><path d="M7.5 17c.8-2 2.5-3 4.5-3s3.7 1 4.5 3M2 7h2M2 12h2M2 17h2"/>',
   tareas: '<path d="M10 6h10M10 12h10M10 18h10"/><path d="M3.5 6l1.5 1.5L7.5 5M3.5 12l1.5 1.5L7.5 11"/><circle cx="5" cy="18" r="1.6"/>',
   acuerdos: '<path d="M9 11l3 3 8-8"/><path d="M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h9"/>',
   proyectos: '<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',
@@ -54,6 +55,7 @@ export function vMenu(ctx) {
     ]],
     ["Administración", [
       ["compras", "Compras", "Facturas de proveedores, revisión e imputación a proyectos.", "#/compras", can("compras")],
+      ["contactos", "Contactos", "Clientes y proveedores: datos de empresa y personas de contacto.", "#/contactos", can("contactos")],
       ["cartera", "Cartera", "Venta y coste por proyecto, sincronizada con el Excel de planificación.", "#/cartera", can("cartera")],
     ]],
     ["Dirección", [
