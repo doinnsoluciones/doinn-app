@@ -3,14 +3,14 @@
 // Distribución actual según el croquis de Rafa (21/12/2026): pilares H1-H18 como referencia. Alturas: muros 7,88 m,
 // cumbrera 9,33 m, naves de 14,5 m. Lo que no sale ni en el plano ni en el croquis va marcado como aproximado (f: "a").
 // Las máquinas se enlazan con la tabla maquinas por su código (MAQ-NN): color según su estado y botón a su ficha.
-// Versión clásica (window.THREE + THREE.OrbitControls): así ambos usan la misma copia de three
-const THREE_URL = "https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js";
-const ORBIT_URL = "https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js";
-const script = src => new Promise((ok, ko) => { const s = document.createElement("script"); s.src = src; s.onload = ok; s.onerror = () => ko(new Error("No se pudo cargar " + src)); document.head.appendChild(s); });
+// three.js r170 en módulos ES (jsDelivr +esm: todos los complementos importan la misma copia de three).
+// Acabado realista: entorno de estudio para reflejos del metal, sombras suaves y oclusión ambiental (GTAO).
+const T3 = "https://cdn.jsdelivr.net/npm/three@0.170.0/";
+const add = p => import(T3 + "examples/jsm/" + p + ".js/+esm");
 async function cargaThree() {
-  if (!window.THREE) await script(THREE_URL);
-  if (!window.THREE.OrbitControls) await script(ORBIT_URL);
-  return window.THREE;
+  const [THREE, oc, ec, rp, gt, op, re] = await Promise.all([import(T3 + "+esm"), add("controls/OrbitControls"), add("postprocessing/EffectComposer"),
+    add("postprocessing/RenderPass"), add("postprocessing/GTAOPass"), add("postprocessing/OutputPass"), add("environments/RoomEnvironment")]);
+  return { THREE, OrbitControls: oc.OrbitControls, EffectComposer: ec.EffectComposer, RenderPass: rp.RenderPass, GTAOPass: gt.GTAOPass, OutputPass: op.OutputPass, RoomEnvironment: re.RoomEnvironment };
 }
 
 const H = 7.88, CUMBRE = 9.33; // croquis de Rafa: altura a muros/pilares y a cumbrera (pórticos IPN 300)
@@ -93,7 +93,7 @@ export function htmlNave() {
     <div class="n3d-bar">
       <span class="n3d-ley"><i style="background:#E62643"></i>Avería abierta <i style="background:#E8A33D"></i>Toca limpieza o preventivo <i style="background:#C9CED3;outline:1px dashed #8E9C9C"></i>Posición aproximada</span>
       <span class="n3d-sp"></span>
-      <button type="button" class="btn ghost sm" id="n3d_pl">Planta</button><button type="button" class="btn ghost sm" id="n3d_cu">Ocultar cubierta</button><button type="button" class="btn ghost sm" id="n3d_et">Ocultar rótulos</button><button type="button" class="btn ghost sm" id="n3d_in">Vista inicial</button>
+      <button type="button" class="btn sm" id="n3d_tr">Recorrido</button><button type="button" class="btn ghost sm" id="n3d_pl">Planta</button><button type="button" class="btn ghost sm" id="n3d_cu">Ocultar cubierta</button><button type="button" class="btn ghost sm" id="n3d_et">Ocultar rótulos</button><button type="button" class="btn ghost sm" id="n3d_in">Vista inicial</button>
     </div>
     <p class="code n3d-nota">Nave de Getafe (116 × 30 m) según el plano y el croquis de Rafa. Toca una máquina para ver su estado y abrir su ficha.</p>
   </div>`;
@@ -103,29 +103,36 @@ export function htmlNave() {
 export async function montaNave(root, ctx, d, estadoDe) {
   const { esc } = ctx;
   const v = root.querySelector("#n3d_v"), cv = root.querySelector("#n3d_c"), aviso = root.querySelector("#n3d_l"), ficha = root.querySelector("#n3d_f");
-  let THREE, OrbitControls;
-  try { THREE = await cargaThree(); OrbitControls = THREE.OrbitControls; }
+  let THREE, OrbitControls, K;
+  try { K = await cargaThree(); THREE = K.THREE; OrbitControls = K.OrbitControls; }
   catch (e) { aviso.textContent = "No se pudo cargar el visor 3D. Comprueba la conexión y vuelve a entrar."; return; }
   aviso.remove();
   const porCod = new Map(d.maq.map(m => [String(m.codigo || "").toUpperCase(), m]));
   const CX = 58, CY = 15.2, P = (x, y) => [x - CX, CY - y];
   const R = new THREE.WebGLRenderer({ canvas: cv, antialias: true });
-  R.setPixelRatio(Math.min(devicePixelRatio, 2)); R.shadowMap.enabled = true;
+  R.setPixelRatio(Math.min(devicePixelRatio, 1.5)); R.shadowMap.enabled = true; R.shadowMap.type = THREE.PCFSoftShadowMap;
+  R.shadowMap.autoUpdate = false; R.shadowMap.needsUpdate = true; // el sol no se mueve: las sombras se calculan una vez
+  R.toneMapping = THREE.ACESFilmicToneMapping; R.toneMappingExposure = 0.9;
   const S = new THREE.Scene(); S.background = new THREE.Color(0xe9eded);
+  { const pm = new THREE.PMREMGenerator(R); S.environment = pm.fromScene(new K.RoomEnvironment(), 0.04).texture; S.environmentIntensity = 0.3; pm.dispose(); }
+  let sucio = true; const pinta = () => { sucio = true; }; // se dibuja solo cuando algo cambia
   const cam = new THREE.PerspectiveCamera(38, 1, 0.5, 600);
   const INI0 = [40, 70, 85];
   const ini = () => { const k = Math.max(1, 1.3 / (cam.aspect || 1)); return INI0.map(x => x * k); };
   cam.position.set(...INI0);
   const ctl = new OrbitControls(cam, cv);
   ctl.enableDamping = true; ctl.maxPolarAngle = Math.PI / 2.05; ctl.minDistance = 6; ctl.maxDistance = 220;
-  S.add(new THREE.HemisphereLight(0xffffff, 0x8a97a5, 0.8));
-  const sol = new THREE.DirectionalLight(0xffffff, 0.6);
-  sol.position.set(30, 60, 25); sol.castShadow = true; sol.shadow.mapSize.set(2048, 2048);
+  S.add(new THREE.HemisphereLight(0xffffff, 0x8a97a5, 0.9));
+  const sol = new THREE.DirectionalLight(0xfff4e6, 1.9);
+  sol.position.set(30, 60, 25); sol.castShadow = true; sol.shadow.mapSize.set(4096, 4096); sol.shadow.bias = -0.0004; sol.shadow.normalBias = 0.03;
   Object.assign(sol.shadow.camera, { left: -65, right: 65, top: 25, bottom: -25, far: 200 }); S.add(sol);
+  const hormigon = () => { const c = document.createElement("canvas"); c.width = c.height = 256; const g = c.getContext("2d"), im = g.createImageData(256, 256);
+    for (let i = 0; i < im.data.length; i += 4) { const n = 158 + (Math.random() * 18 | 0) + (Math.random() < 0.01 ? -22 : 0); im.data[i] = n; im.data[i + 1] = n + 2; im.data[i + 2] = n + 4; im.data[i + 3] = 255; }
+    g.putImageData(im, 0, 0); const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(0.25, 0.25); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t; };
   const M = (c, o) => new THREE.MeshStandardMaterial(Object.assign({ color: c, roughness: 0.7 }, o || {}));
 
   const shp = new THREE.Shape([[-0.2,0],[116.1,0],[110.9,30.4],[-0.6,30.4]].map(([x, y]) => new THREE.Vector2(x - CX, y - CY)));
-  const suelo = new THREE.Mesh(new THREE.ShapeGeometry(shp), M(0xa3a7aa)); // hormigón gris
+  const suelo = new THREE.Mesh(new THREE.ShapeGeometry(shp), M(0xb4b8bb, { map: hormigon(), roughness: 0.85 })); // hormigón gris
   suelo.rotation.x = -Math.PI / 2; suelo.receiveShadow = true; S.add(suelo);
   const franja = (x1, x2, y1, y2, col, op, yy) => { const [a, b] = P(x1, y1), [c, e] = P(x2, y2); const m = new THREE.Mesh(new THREE.PlaneGeometry(Math.abs(c - a), Math.abs(e - b)), M(col, { transparent: true, opacity: op })); m.rotation.x = -Math.PI / 2; m.position.set((a + c) / 2, yy || 0.015, (b + e) / 2); m.receiveShadow = true; return m; };
   // Pasillos como en las fotos: azul con bordes amarillos en la nave sur; delimitados en amarillo en la nave norte y el de emergencia
@@ -151,7 +158,7 @@ export async function montaNave(root, ctx, d, estadoDe) {
   const IPN = { 300: [0.300, 0.125, 0.0108, 0.0162], 120: [0.120, 0.058, 0.0051, 0.0077] }; // canto, ala, alma, espesor de ala (m)
   const formaI = ([h, b, tw, tf]) => { const sh = new THREE.Shape(); [[-b/2,-h/2],[b/2,-h/2],[b/2,-h/2+tf],[tw/2,-h/2+tf],[tw/2,h/2-tf],[b/2,h/2-tf],[b/2,h/2],[-b/2,h/2],[-b/2,h/2-tf],[-tw/2,h/2-tf],[-tw/2,-h/2+tf],[-b/2,-h/2+tf]].forEach(([x, y], i) => i ? sh.lineTo(x, y) : sh.moveTo(x, y)); sh.closePath(); return sh; };
   const FORMA = { 300: formaI(IPN[300]), 120: formaI(IPN[120]) };
-  const aceroM = M(0xdfe3e6, { metalness: 0.2, roughness: 0.6 }), cruzM = M(0x6d7a86, { metalness: 0.2 });
+  const aceroM = M(0xcfd5da, { metalness: 0.7, roughness: 0.38 }), cruzM = M(0x5d6873, { metalness: 0.7, roughness: 0.42 });
   // Perfil I de p1 a p2; el alma queda en el plano perpendicular a N (N = eje X para pórticos, eje Z para cruces)
   const cubierta = []; // dinteles y correas: se pueden ocultar
   const perfil = (p1, p2, tipo, N, mat) => {
@@ -178,8 +185,8 @@ export async function montaNave(root, ctx, d, estadoDe) {
     const c = document.createElement("canvas"), g = c.getContext("2d"), f = big ? 44 : 32, font = `600 ${f}px "Source Sans 3", Arial, sans-serif`;
     g.font = font; c.width = Math.ceil(g.measureText(txt).width) + 24; c.height = f + 18; g.font = font;
     g.fillStyle = col; g.fillRect(0, 0, c.width, c.height); g.fillStyle = "#fff"; g.textBaseline = "middle"; g.fillText(txt, 12, c.height / 2 + 1);
-    const t = new THREE.CanvasTexture(c); t.minFilter = THREE.LinearFilter;
-    const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, depthTest: false, sizeAttenuation: false }));
+    const t = new THREE.CanvasTexture(c); t.minFilter = THREE.LinearFilter; t.colorSpace = THREE.SRGBColorSpace;
+    const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, depthTest: false, sizeAttenuation: false, toneMapped: false }));
     sp.userData = { wh: [c.width, c.height], big: !!big, cerca: 48 }; sp.renderOrder = 10; etqs.push(sp); return sp;
   }
   const escala = () => { const h = v.clientHeight || 600; etqs.forEach(s => { const [w, hh] = s.userData.wh, k = (s.userData.big ? 0.4 : 0.34) / h; s.scale.set(w * k, hh * k, 1); }); };
@@ -190,7 +197,7 @@ export async function montaNave(root, ctx, d, estadoDe) {
   const objs = [];
   const caja = (g, [x1, x2, y1, y2, h, b0], mat, y0) => { const [a, b] = P(x1, y1), [c, e] = P(x2, y2); const m = new THREE.Mesh(new THREE.BoxGeometry(Math.abs(c - a), h, Math.abs(e - b)), mat); m.position.set((a + c) / 2, (y0 || b0 || 0) + h / 2, (b + e) / 2); m.castShadow = m.receiveShadow = true; g.add(m); return m; };
   // ---- Modelos sencillos de máquina, en metros. Coordenadas locales: u a lo largo (x de planta), v hacia el muro (y de planta), h arriba; origen en el centro.
-  const MAT = { gris: M(0xa7aeb3), osc: M(0x4a5258), blanco: M(0xeeeeea), verde: M(0x4caf50), rojo: M(0xc8102e), azul: M(0x2f7fc1), naranja: M(0xf0a020), amarillo: M(0xf2c200), madera: M(0xc8a06a), negro: M(0x222222), crema: M(0xe8e4d8), mesa: M(0xd9d4c7) };
+  const MAT = { gris: M(0xa7aeb3, { metalness: 0.55, roughness: 0.38 }), osc: M(0x4a5258, { metalness: 0.4, roughness: 0.5 }), blanco: M(0xeeeeea), verde: M(0x4caf50), rojo: M(0xc8102e), azul: M(0x2f7fc1), naranja: M(0xf0a020), amarillo: M(0xf2c200), madera: M(0xc8a06a), negro: M(0x222222), crema: M(0xe8e4d8), mesa: M(0xd9d4c7) };
   const bx = (g, mat, u, v, h, L, D, Hh) => { const m = new THREE.Mesh(new THREE.BoxGeometry(L, Hh, D), mat); m.position.set(u, h + Hh / 2, -v); m.castShadow = m.receiveShadow = true; g.add(m); return m; };
   const cy = (g, mat, u, v, h, r, Hh, eje) => { const m = new THREE.Mesh(new THREE.CylinderGeometry(r, r, Hh, 20), mat); if (eje === "u") { m.rotation.z = Math.PI / 2; m.position.set(u, h, -v); } else if (eje === "v") { m.rotation.x = Math.PI / 2; m.position.set(u, h, -v); } else m.position.set(u, h + Hh / 2, -v); m.castShadow = true; g.add(m); return m; };
   const patas = (g, u, v, L, D, Hh, mat) => [[-1, -1], [-1, 1], [1, -1], [1, 1]].forEach(([a, b]) => bx(g, mat || MAT.osc, u + a * (L / 2 - 0.05), v + b * (D / 2 - 0.05), 0, 0.06, 0.06, Hh));
@@ -286,14 +293,24 @@ export async function montaNave(root, ctx, d, estadoDe) {
   });
   const calle = etiqueta("CALLE HERREROS", "#55606B", true); { const [a, b] = P(4, -5); calle.position.set(a, 0.5, b); } S.add(calle);
 
-  const resize = () => { const w = v.clientWidth, h = v.clientHeight; if (!w || !h) return; R.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); escala(); };
+  // Postproceso: oclusión ambiental (sombras de contacto en rincones y bajo las máquinas). Si falla, se dibuja sin él.
+  let comp = null;
+  try { comp = new K.EffectComposer(R); comp.addPass(new K.RenderPass(S, cam)); const ao = new K.GTAOPass(S, cam, 2, 2);
+    ao.blendIntensity = 0.85; ao.updateGtaoMaterial({ radius: 0.9, distanceExponent: 1.4, thickness: 1.2, scale: 1 }); comp.addPass(ao); comp.addPass(new K.OutputPass()); }
+  catch (e) { comp = null; }
+  // Calidad automática: si el equipo va lento al mover, baja la resolución y, si hace falta, quita la oclusión
+  let quieto = 0, ao = true, nivel = 0, tf = [], tAnt = 0, movAnt = false;
+  const NIV = [Math.min(devicePixelRatio, 1.5), 1, 0.75];
+  const mide = ms => { tf.push(ms); if (tf.length < 20) return; tf.sort((a, b) => a - b); const med = tf[10]; tf = [];
+    if (med > 28 && nivel < NIV.length - 1) { nivel++; R.setPixelRatio(NIV[nivel]); if (comp) comp.setPixelRatio(NIV[nivel]); resize(); if (nivel === NIV.length - 1) ao = false; } };
+  const resize = () => { const w = v.clientWidth, h = v.clientHeight; if (!w || !h) return; R.setSize(w, h, false); if (comp) comp.setSize(w, h); cam.aspect = w / h; cam.updateProjectionMatrix(); escala(); pinta(); };
   const ro = new ResizeObserver(resize); ro.observe(v);
 
   const ray = new THREE.Raycaster(), pv = new THREE.Vector2(); let sel = null;
   const marca = (g, on) => g.userData.hit.forEach(x => x.material.emissive && x.material.emissive.setHex(on ? 0x2a1400 : 0));
   const TXT_EST = { bad: "Avería abierta", warn: "Toca limpieza o preventivo", ok: "En servicio" };
   const elegir = g => {
-    if (sel) marca(sel, false); sel = g;
+    pinta(); if (sel) marca(sel, false); sel = g;
     if (!g) { ficha.hidden = true; return; }
     marca(g, true);
     const { el, m, est } = g.userData;
@@ -315,17 +332,49 @@ export async function montaNave(root, ctx, d, estadoDe) {
     const h0 = hits.find(h => !h.object.material.transparent || h.object.material.opacity > 0.5) || hits[0];
     elegir(h0 ? objs.find(o => o.userData.hit.includes(h0.object)) : null);
   });
-  const vuela = (p, t) => { cam.position.set(...p); ctl.target.set(...(t || [0, 0, 0])); };
+  // Movimiento de cámara suave (1,4 s) hacia una posición y un punto de mira
+  let viaje = null;
+  const suave = k => k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2;
+  const vuela = (p, t) => { viaje = { t0: performance.now(), p0: cam.position.clone(), q0: ctl.target.clone(), p1: new THREE.Vector3(...p), q1: new THREE.Vector3(...(t || [0, 0, 0])) }; pinta(); };
   root.querySelector("#n3d_in").onclick = () => { vuela(ini()); elegir(null); };
   root.querySelector("#n3d_pl").onclick = () => vuela([0, 115, 0.01]);
-  const bEt = root.querySelector("#n3d_et"); bEt.onclick = () => { etqOn = !etqOn; bEt.textContent = etqOn ? "Ocultar rótulos" : "Mostrar rótulos"; };
+  const bEt = root.querySelector("#n3d_et"); bEt.onclick = () => { etqOn = !etqOn; pinta(); bEt.textContent = etqOn ? "Ocultar rótulos" : "Mostrar rótulos"; };
   const bCu = root.querySelector("#n3d_cu"); let cuOn = true;
-  bCu.onclick = () => { cuOn = !cuOn; cubierta.forEach(o => o.visible = cuOn); bCu.textContent = cuOn ? "Ocultar cubierta" : "Mostrar cubierta"; };
+  bCu.onclick = () => { cuOn = !cuOn; R.shadowMap.needsUpdate = true; pinta(); cubierta.forEach(o => o.visible = cuOn); bCu.textContent = cuOn ? "Ocultar cubierta" : "Mostrar cubierta"; };
+  // Recorrido guiado: paradas con la cámara en movimiento suave. o = desplazamiento de la cámara respecto al punto (escena)
+  const PARADAS = [
+    { t: "La nave", x: 58, y: 15, o: null, d: "Nave de la calle Herreros: 116 × 30 m, dos naves de 14,5 m y pórticos de IPN 300 de H1 a H18 (dobles en H7 y H13)." },
+    { t: "Fachada y oficinas", x: 6, y: 15, o: [-12, 12, 16], d: "Entrada por la calle Herreros y oficinas junto a la fachada." },
+    { t: "Cerrajería", x: 31, y: 5, o: [12, 7.5, -8], d: "Zona de metal entre H3 y H6: soldadura, curvadora, taladro, sierra de cinta y mesas de trabajo. Posiciones aproximadas." },
+    { t: "Bancos de carpintería", x: 47, y: 5, o: [12, 7.5, -8], d: "Seis bancos de montaje con las ingletadoras en el lateral. Pasillo central azul delante." },
+    { t: "CNC y polipasto", x: 46, y: 25, o: [-12, 7.5, 9], d: "Centro de mecanizado CNC Biesse entre H6 y H7. Polipasto con ventosa de vacío para mover tableros entre la CNC y la seccionadora." },
+    { t: "Seccionadora y escuadradora", x: 64, y: 26, o: [-12, 7.5, 9], d: "Selco SK3 entre H8 y H10, banco de trabajo y SCM si400 class. Aquí se une el pasillo de la nave de corte con el central (H9-H10)." },
+    { t: "Canteadora, tupí y Si400e", x: 84, y: 26, o: [-12, 7.5, 9], d: "Canteadora Cehisa Flexy, tupí y escuadradora SCM Si400e." },
+    { t: "Pintura y secado", x: 76, y: 5, o: [-14, 7.5, -8], d: "Oficina de taller, almacén de pinturas, cabina de pintura y cabina de secado (H13-H15)." },
+    { t: "Compresor", x: 91.5, y: 26.5, o: [-11, 7, 9], d: "Compresor Boge en su sala, entre H14 y H15." },
+    { t: "Almacén", x: 104, y: 15, o: [-16, 14, 6], d: "Almacén detrás del tabique de H15, con la carretilla elevadora. Las estanterías están pendientes del croquis." },
+  ];
+  const tour = document.createElement("div"); tour.className = "n3d-tour"; tour.hidden = true; v.appendChild(tour);
+  let paso = 0;
+  const parada = i => { paso = (i + PARADAS.length) % PARADAS.length; const s = PARADAS[paso]; elegir(null);
+    if (!s.o) vuela(ini()); else { const [a, b] = P(s.x, s.y); vuela([a + s.o[0], s.o[1], b + s.o[2]], [a, 0, b]); }
+    tour.innerHTML = `<div class="n3d-tour-h"><b>${esc(s.t)}</b><span class="code">${paso + 1} / ${PARADAS.length}</span></div><p>${esc(s.d)}</p>
+      <div class="row" style="gap:6px"><button type="button" class="btn ghost sm" data-k="-1">Anterior</button><button type="button" class="btn sm" data-k="1">${paso === PARADAS.length - 1 ? "Volver al inicio" : "Siguiente"}</button><span class="n3d-sp"></span><button type="button" class="btn ghost sm" data-k="0">Salir</button></div>`; };
+  tour.addEventListener("click", e => { const b = e.target.closest("button[data-k]"); if (!b) return; const k = +b.dataset.k; if (!k) { tour.hidden = true; return; } parada(paso + k); });
+  root.querySelector("#n3d_tr").onclick = () => { const ya = !tour.hidden; tour.hidden = false; parada(ya ? paso : 0); };
   // Ir a una máquina desde fuera (p. ej. #/mant/nave/MAQ-05)
   const enfoca = cod => { const g = objs.find(o => o.userData.el.c === cod); if (!g) return; const c = g.userData.ctr; elegir(g); vuela([c.x + 9, 13, c.z + 16], [c.x, 0, c.z]); };
   const loop = () => {
     if (!cv.isConnected) { ro.disconnect(); ctl.dispose(); R.dispose(); return; } // se salió de la pantalla
-    ctl.update(); verEtq(); R.render(S, cam); requestAnimationFrame(loop);
+    if (viaje) { const k = Math.min(1, (performance.now() - viaje.t0) / 1400), e = suave(k);
+      cam.position.lerpVectors(viaje.p0, viaje.p1, e); ctl.target.lerpVectors(viaje.q0, viaje.q1, e); sucio = true; if (k === 1) viaje = null; }
+    const mueve = ctl.update() || !!viaje;
+    // En movimiento se dibuja sin oclusión ambiental; al parar, un fotograma con todo el acabado
+    const ahora = performance.now(), dt = ahora - tAnt; tAnt = ahora;
+    if (mueve) { verEtq(); R.render(S, cam); if (movAnt) mide(dt); quieto = 0; sucio = true; }
+    else if (sucio && ++quieto > 2) { sucio = false; verEtq(); if (comp && ao) comp.render(); else R.render(S, cam); }
+    movAnt = mueve;
+    requestAnimationFrame(loop);
   };
   resize(); cam.position.set(...ini()); loop();
   return { enfoca };
