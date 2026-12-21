@@ -2144,3 +2144,7 @@ body.tv .gantt .gd.mes,body.tv .gantt .gr>.bg.mes,[data-theme=dark] .gantt .gd.m
 .av-guia{list-style:none;margin:6px 0 0;padding:0;display:flex;flex-direction:column;gap:8px}
 .av-guia li{display:flex;gap:10px;align-items:flex-start;font-size:14px;line-height:1.35}
 .av-guia svg{flex:none;width:20px;height:20px;margin-top:1px;color:var(--muted2)}
+.cf-k{display:block;margin-top:8px}
+.cf-v{display:flex;gap:6px;margin-top:2px}
+.cf-v input{flex:1;min-width:0;height:34px;border:1px solid var(--line);border-radius:10px;padding:0 8px;font:12px ui-monospace,monospace;background:var(--field);color:var(--ink)}
+.cf-pasos{margin-top:10px}

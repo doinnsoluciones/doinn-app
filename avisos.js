@@ -235,10 +235,12 @@ async function ajustes() {
       ${TIPOS.map(([k, l]) => `<label class="m-row av-row"><span>${esc(l)}</span><input type="checkbox" class="sw" data-t="${k}" ${(P.tipos_off || []).includes(k) ? "" : "checked"}></label>`).join("")}</div>
     <div class="pf-sec"><label class="m-row av-row"><span><b>Horario silencioso</b><br><small class="code">Sin avisos en el móvil; se quedan en la campana</small></span><input type="checkbox" class="sw" id="aj_sil" ${P.silencio ? "checked" : ""}></label>
       <div class="frm" style="margin-top:8px"><div class="two"><label>Desde<input type="time" id="aj_de" value="${hhmm(P.silencio_desde)}"></label><label>Hasta<input type="time" id="aj_ha" value="${hhmm(P.silencio_hasta)}"></label></div></div></div>
-    <div class="row" style="justify-content:flex-end;gap:8px"><button class="btn sm" id="aj_ok">Guardar</button></div>`;
+    <div class="row" style="justify-content:flex-end;gap:8px"><button class="btn sm" id="aj_ok">Guardar</button></div>
+    <div id="aj_conf"></div>`;
   m.querySelector("#aj_x").onclick = cierra;
   const on = m.querySelector("#aj_on"); if (on) on.onclick = async () => { if (await activaPush()) { cierra(); ajustes(); } };
   const off = m.querySelector("#aj_off"); if (off) off.onclick = async () => { await desactivaPush(); cierra(); ajustes(); };
+  if (esSuper()) configuracion(m.querySelector("#aj_conf"));
   m.querySelector("#aj_ok").onclick = async () => {
     const fila = { user_id: uid, tipos_off: [...m.querySelectorAll("[data-t]")].filter(x => !x.checked).map(x => x.dataset.t),
       silencio: m.querySelector("#aj_sil").checked, silencio_desde: m.querySelector("#aj_de").value || "20:00", silencio_hasta: m.querySelector("#aj_ha").value || "07:00", actualizada: new Date().toISOString() };
@@ -255,4 +257,28 @@ function guiaIphone() {
       <li>${ic.mas}<span>Elige <b>Añadir a pantalla de inicio</b> y pulsa <b>Añadir</b>.</span></li>
       <li>${ic.movil}<span>Abre Roubo desde el <b>icono nuevo</b>, entra en la campana y pulsa <b>Activar</b>.</span></li>
     </ol>`;
+}
+
+// Solo SuperAdmin y solo mientras falten: generar las claves VAPID en este navegador para guardarlas como secretos en Supabase.
+// Las claves se crean aquí (WebCrypto) y no se envían a ningún sitio: se copian a mano en Supabase.
+async function configuracion(el) {
+  const { data } = await A.sb.functions.invoke("enviar-push", { body: { accion: "clave" } }).catch(() => ({ data: null }));
+  if (data && data.clave) { el.innerHTML = ""; return; }
+  el.innerHTML = `<div class="pf-sec"><b>Configurar los avisos en el móvil (solo SuperAdmin)</b>
+    <p class="hint">Falta un paso único: crear dos claves y guardarlas en Supabase. Se crean en este navegador y no se envían a ningún sitio.</p>
+    <button class="btn sm" id="cf_gen">Generar claves</button><div id="cf_out"></div></div>`;
+  el.querySelector("#cf_gen").onclick = async () => {
+    const k = await crypto.subtle.generateKey({ name: "ECDSA", namedCurve: "P-256" }, true, ["sign", "verify"]);
+    const raw = new Uint8Array(await crypto.subtle.exportKey("raw", k.publicKey));
+    const pub = btoa(String.fromCharCode(...raw)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+    const priv = (await crypto.subtle.exportKey("jwk", k.privateKey)).d;
+    const fila = (n, v) => `<label class="cf-k"><span class="code">${n}</span><span class="cf-v"><input readonly value="${v}"><button class="btn sm" data-c="${v}">Copiar</button></span></label>`;
+    el.querySelector("#cf_out").innerHTML = `<ol class="av-guia cf-pasos">
+      <li><span>En Supabase, abre <b>Edge Functions › Secrets</b>.</span></li>
+      <li><span>Añade estos dos secretos con su nombre exacto y pulsa <b>Save</b>:</span></li></ol>
+      ${fila("VAPID_PUBLIC_KEY", pub)}${fila("VAPID_PRIVATE_KEY", priv)}
+      <p class="hint">No cierres esta ventana hasta guardarlos. Si la cierras, vuelve a generar otras.</p>`;
+    el.querySelectorAll("[data-c]").forEach(b => b.onclick = async () => { try { await navigator.clipboard.writeText(b.dataset.c); A.toast("Copiada"); } catch { A.toast("Selecciónala y cópiala a mano"); } });
+    el.querySelector("#cf_gen").remove();
+  };
 }
