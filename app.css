@@ -2200,3 +2200,26 @@ table.cart td.cn small,table.cart td.cn small a{display:inline}
 .chi-l span{color:var(--muted2)}
 .chi-l s{color:var(--muted)}
 .chi .btn{margin-top:6px}
+
+/* ---------- Barra de menú arriba (opción de cada usuario en ⋮): va pegada bajo la cabecera; --nb es su alto ---------- */
+body.menu-arriba{--nb:54px;--cab:calc(52px + env(safe-area-inset-top) + var(--nb))}
+body.menu-arriba.autohide{--cab:calc(env(safe-area-inset-top) + var(--nb))}
+body.menu-arriba .tabs{position:sticky;top:calc(var(--cab) - var(--nb));bottom:auto;z-index:9;height:var(--nb);box-sizing:border-box;align-items:center;padding-top:0;padding-bottom:0;border-top:0;border-bottom:1px solid var(--line)}
+body.menu-arriba.autohide .tabs{margin-top:env(safe-area-inset-top)}
+body.menu-arriba .tabs a.prim .ic{width:26px;height:26px;padding:4px;margin-top:0;border-radius:8px;box-shadow:none}
+body.menu-arriba .tabs a[data-t=menu]{padding-bottom:0}
+body.menu-arriba:not(.tv) main:not(:has(.acc)){padding-bottom:calc(28px + env(safe-area-inset-bottom))}
+body.menu-arriba .toast{top:calc(var(--cab) + 10px)}
+body.menu-arriba .search.fija{top:var(--cab)}
+body.menu-arriba .pjt-h{top:calc(var(--cab) + 60px)}
+body.menu-arriba .ordhead{top:calc(var(--cab) + 8px)}
+body.menu-arriba .mc-side{top:calc(var(--cab) + 12px)}
+body.menu-arriba .hx-tot{bottom:calc(12px + env(safe-area-inset-bottom))}
+@media (max-width:760px){body.menu-arriba .cbatch{bottom:calc(12px + env(safe-area-inset-bottom))}}
+@media (min-width:761px){
+  body.menu-arriba{--nb:46px}
+  body.menu-arriba .cbatch{top:calc(var(--cab) + 4px)}
+  body.menu-arriba .tabs a{flex-direction:row;justify-content:center;gap:8px;font-size:14px;height:100%}
+  body.menu-arriba .tabs:has(a[data-t=menu]:not([hidden])){padding-left:110px;padding-right:110px}
+  body.menu-arriba .tabs a[data-t=menu]{width:110px}
+}

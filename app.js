@@ -14,7 +14,7 @@ const { vHistorial } = await import("./historial.js" + V);
 const { vInventario } = await import("./inventario.js" + V);
 const { vPresupuestos } = await import("./presupuestos.js" + V);
 const { COL_COM, estadoCom, confirmado, riesgos, neonOn, ordenProyectos, ESTADOS_OP, COL_OP, estadoAuto, estadoOp, avanceFab, semaforo, rutaProyecto } = await import("./estados.js" + V);
-const { iniciaCabecera, pintaUsuario, pintaNav } = await import("./cabecera.js" + V);
+const { iniciaCabecera, aplicaMenu, pintaUsuario, pintaNav } = await import("./cabecera.js" + V);
 const { vCartera } = await import("./cartera.js" + V);
 
 const sb = createClient(CONFIG.url, CONFIG.anonKey, { auth: { persistSession: true, detectSessionInUrl: true } });
@@ -690,6 +690,8 @@ async function arrancar(session) {
   pintaUsuario();
   if (!perfil || !perfil.aprobado) return vPendiente();
   registraConexion();
+  // Preferencias de la cuenta cambiadas en otro dispositivo (la sesión guardada puede ir con retraso)
+  sb.auth.getUser().then(({ data }) => { if (data?.user && data.user.id === S.user?.id) { S.user = data.user; aplicaMenu(); } }).catch(() => { });
   // Horas extra: personas que revisa este usuario (Óscar y Said, fábrica; Rubén, Alfonso y Marco)
   try { const { data } = await sb.from("horas_revisores").select("*").eq("revisor_id", perfil.operario_id || -1); S.horasRev = data || []; } catch { S.horasRev = []; }
   try { await cargar(); } catch (e) { $app.innerHTML = `<div class="empty">Error cargando datos: ${esc(e.message)}</div>`; return; }
