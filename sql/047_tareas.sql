@@ -78,7 +78,7 @@ create policy tarea_notas_ver on public.tarea_notas for select to authenticated
   using (exists (select 1 from public.acuerdos a where a.id = acuerdo_id));
 drop policy if exists tarea_notas_alta on public.tarea_notas;
 create policy tarea_notas_alta on public.tarea_notas for insert to authenticated
-  with check (autor_uid = auth.uid() and not es_perfil(variadic array['lectura']) and exists (select 1 from public.acuerdos a where a.id = acuerdo_id));
+  with check (autor_uid = auth.uid() and es_perfil(variadic array['superadmin','front','ot','encargado','team_leader','logistica','administracion','operario']) and exists (select 1 from public.acuerdos a where a.id = acuerdo_id));
 drop policy if exists tarea_notas_borrar on public.tarea_notas;
 create policy tarea_notas_borrar on public.tarea_notas for delete to authenticated
   using (autor_uid = auth.uid() or es_perfil(variadic array['superadmin']));
