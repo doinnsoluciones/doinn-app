@@ -1,5 +1,5 @@
 // Menú general: todas las secciones de Roubo agrupadas por área. Cada perfil ve solo las suyas.
-// Tablero compacto: todo cabe en una pantalla (en móvil, cuadrícula de iconos) y hay un buscador de secciones.
+// Tablero por áreas: cada sección es una tarjeta con su descripción (en móvil, cuadrícula de iconos sin descripción) y hay un buscador.
 // Algunas secciones muestran un dato vivo: solo el más urgente (vencidos, en riesgo, por revisar…).
 const V = new URL(import.meta.url).search;
 const { semaforo } = await import("./estados.js" + V);
@@ -79,7 +79,7 @@ export function vMenu(ctx) {
   const nRiesgo = act.filter(p => semaforo(p, stats(p.id)).n === "rojo").length;
 
   const dato = (n, txt, tono = "") => `<i class="${tono}"><b>${n.toLocaleString("es-ES")}</b><span> ${txt}</span></i>`;
-  const fila = ([k, t, d, h]) => `<a class="mn-it" href="${h}" data-k="${k}" title="${esc(d)}">${icon(k)}<span class="mn-n">${CORTO[k] ? `<span class="mn-l">${esc(t)}</span><span class="mn-c">${esc(CORTO[k])}</span>` : esc(t)}</span><span class="mn-dato" id="mn_${k}">${k === "proyectos" && nRiesgo ? dato(nRiesgo, "en riesgo", "rojo") : ""}</span></a>`;
+  const fila = ([k, t, d, h]) => `<a class="mn-it" href="${h}" data-k="${k}">${icon(k)}<span class="mn-n">${CORTO[k] ? `<span class="mn-l">${esc(t)}</span><span class="mn-c">${esc(CORTO[k])}</span>` : esc(t)}</span><span class="mn-dato" id="mn_${k}">${k === "proyectos" && nRiesgo ? dato(nRiesgo, "en riesgo", "rojo") : ""}</span><span class="mn-d">${esc(d)}</span></a>`;
   const area = ([t, it]) => `<section class="mn-area${t === "Ajustes" ? " mn-tira" : ""}" style="order:${AREAS.findIndex(a => a[0] === t)}"><h2>${esc(t)}</h2><div class="mn-its">${it.map(fila).join("")}</div></section>`;
   const cols = COLS.map(c => AREAS.filter(([t]) => c.includes(t))).filter(c => c.length);
   $app.innerHTML = `<div class="mn">
