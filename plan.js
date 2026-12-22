@@ -1,6 +1,7 @@
 // Planificación (proyectos, personal con pincel, estadísticas, pantalla de taller), ausencias y pestaña Equipo
 const V = new URL(import.meta.url).search;
 const { ESTADOS_COM, COL_COM, GRUPOS_COM, estadoCom, confirmado, caido, riesgos, neonOn, setNeon, ordenProyectos, avanceFab } = await import("./estados.js" + V);
+const { aplicaTema } = await import("./cabecera.js" + V);
 const { ventana, desplaza, sigueVisible } = await import("./plan-lib.js" + V);
 
 const FASES = ["Montaje", "Desmontaje", "Carga", "Descarga", "Fábrica"];
@@ -342,7 +343,7 @@ export async function vPlan(ctx, modo, ini, opt = {}) {
   const ajustes = "";
   if (!tv && ctx.cabNav) ctx.cabNav({ label: rotuloMeses(d0, d1), prev: `#/plan/${modo}/${suma(d0, -paso)}`, next: `#/plan/${modo}/${suma(d0, paso)}`, hoy: `#/plan/${modo}`, zoom: true });
   const cols = tv ? `${NW}px repeat(14,${COLW}px)` : `${NW}px repeat(${dias.length},${COLW}px)`;
-  $app.innerHTML = `${tv ? `<div class="tvhead"><b>Planificación · ${modo === "proyectos" ? "Proyectos" : "Recursos"}</b><span>${new Date().toLocaleString("es-ES", { weekday: "long", day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" })}</span><a href="#/plan" class="btn sm ghost">Salir</a></div>` : ""}
+  $app.innerHTML = `${tv ? `<div class="tvhead"><b>Planificación · ${modo === "proyectos" ? "Proyectos" : "Recursos"}</b><span>${new Date().toLocaleString("es-ES", { weekday: "long", day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" })}</span><button type="button" class="btn sm ghost tvtema" id="tvtema">${tvOscura() ? "Modo claro" : "Modo oscuro"}</button><a href="#/plan" class="btn sm ghost">Salir</a></div>` : ""}
   ${tv ? "" : navDe(filtros)}${S.planMin && !tv ? "" : `<div class="pinfo ver">${ayuda}<div class="ley">${leyenda}${ajustes}</div></div>`}
   <div class="gwrap"><div class="gantt z${tv ? 1 : S.zoom} ${marca ? "marcable" : ""} ${modo === "personal" && !tv ? "celdas" : ""}" style="--cols:${cols};--nw:${NW}px">${cabecera(dias, D.fest, modo === "proyectos" ? (NW < 200 ? "PROYECTO" : "PROYECTO · FRONT · TRANSPORTE") : "RECURSO")}${filas}${!tv && dias.includes(iso(new Date())) ? `<div class="hoyline" style="left:${NW + dias.indexOf(iso(new Date())) * COLW}px;width:${COLW}px"></div>` : ""}</div></div>`;
 
@@ -383,6 +384,7 @@ export async function vPlan(ctx, modo, ini, opt = {}) {
   const bmn = $("bmin"); if (bmn) bmn.onclick = () => { S.planMin = !S.planMin; lsSet("doinn_plan_min", S.planMin); re({ scroll: w.scrollLeft, scrollTop: w.scrollTop, silencioso: true }); };
   const bm = $("bmas"); if (bm) bm.onclick = () => { S.verInfo = !S.verInfo; const pi = $app.querySelector(".pinfo"); if (pi) pi.classList.toggle("ver", S.verInfo); ajustaAlto(); };
   if (tv) {
+    $("tvtema").onclick = e => { lsSet("doinn_tv_tema", tvOscura() ? "claro" : "oscuro"); temaTv(); e.target.textContent = tvOscura() ? "Modo claro" : "Modo oscuro"; };
     // Se ajusta al alto de la pantalla para que se vea a todo el personal sin hacer scroll
     const gt = w.querySelector(".gantt"); w.style.maxHeight = "none"; w.style.overflow = "hidden";
     const disp = innerHeight - w.getBoundingClientRect().top - 8, alto = gt.scrollHeight;
@@ -683,8 +685,12 @@ async function vStats(ctx, anio) {
 }
 
 // ---------- Pantalla de taller (TV) ----------
+// La TV tiene su propio tema (blanco por defecto), independiente del tema general de la app; se guarda en cada pantalla
+const tvOscura = () => lsGet("doinn_tv_tema", "claro") === "oscuro";
+const temaTv = () => { document.documentElement.dataset.theme = tvOscura() ? "dark" : "light"; };
 export function vTv(ctx) {
   document.body.classList.add("tv");
+  temaTv();
   // Pantalla del taller: alterna cada 15 s la planificación de Proyectos y la de Personal. Datos frescos cada minuto.
   const SEC = ["proyectos", "personal"];
   let t = 0, k = 0;
@@ -708,7 +714,7 @@ export function vTv(ctx) {
     if (t % 4 === 0) { try { await ctx.recargar(); } catch { } }
     pinta();
   }, 15000);
-  const fin = () => { clearInterval(id); document.body.classList.remove("tv"); const b = document.getElementById("tvrota"); if (b) b.remove(); window.removeEventListener("hashchange", sal); };
+  const fin = () => { clearInterval(id); document.body.classList.remove("tv"); aplicaTema(); const b = document.getElementById("tvrota"); if (b) b.remove(); window.removeEventListener("hashchange", sal); };
   const sal = () => { if (location.hash !== "#/tv") fin(); };
   window.addEventListener("hashchange", sal);
 }

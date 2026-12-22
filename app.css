@@ -328,21 +328,24 @@ table.stats th{font-size:11px;color:var(--muted2);text-transform:uppercase;lette
 table.stats tfoot td{font-weight:700;border-top:2px solid var(--ink)}
 td.fzt{color:var(--red);font-weight:600}
 /* pantalla de taller */
-body.tv{background:#0E161E}
+/* fondo blanco por defecto; los colores del modo oscuro solo se aplican con data-theme=dark (lo pone vTv) */
+body.tv,html:has(body.tv){background:var(--card)}
+:where([data-theme=dark]) body.tv{background:#0E161E}
 body.tv .top,body.tv .tabs{display:none}
 body.tv main{max-width:none;padding:12px 16px}
-body.tv .tvhead{display:flex;align-items:center;gap:16px;color:#fff;margin-bottom:10px;font-size:20px}
-body.tv .tvhead span{color:#93D500;font-size:16px;text-transform:capitalize}
-body.tv .tvhead a{margin-left:auto;color:#fff;background:transparent;border:1px solid #3B4955}
-html:has(body.tv){background:#0E161E}
-body.tv .ley{color:#AEB9B9;font-size:14px}
-body.tv .gwrap{background:#131E29}
-body.tv .gn{background:#131E29;color:#fff;border-color:#24323f;min-height:52px}
-body.tv .gn b{font-size:16px}body.tv .gn span{font-size:13px}
-body.tv .gd,body.tv .gmes{color:#AEB9B9;border-color:#24323f;font-size:13px}
-body.tv .gd.we,body.tv .gr>.bg.we{background:#1b2733}body.tv .gr>.bg{border-color:#24323f}body.tv .gd{color:#E6ECEC}body.tv .gmes>div{background:#1b2733;border-color:#24323f;color:#AEB9B9}body.tv .pl{height:32px;max-width:48px;font-size:13px;border-radius:16px}
-body.tv .gr{border-color:#24323f;min-height:52px}
-body.tv .gg{background:#0E161E;color:#93D500;border-color:#24323f}
+body.tv .tvhead{display:flex;align-items:center;gap:16px;color:var(--ink);margin-bottom:10px;font-size:20px}
+body.tv .tvhead span{color:var(--lime-d);font-size:16px;text-transform:capitalize}
+body.tv .tvhead .tvtema{margin-left:auto}
+:where([data-theme=dark]) body.tv .tvhead .btn{color:#fff;background:transparent;border:1px solid #3B4955}
+html:where([data-theme=dark]):has(body.tv){background:#0E161E}
+body.tv .ley{font-size:14px}:where([data-theme=dark]) body.tv .ley{color:#AEB9B9}
+:where([data-theme=dark]) body.tv .gwrap{background:#131E29}
+body.tv .gn{min-height:52px}:where([data-theme=dark]) body.tv .gn{background:#131E29;color:#fff;border-color:#24323f}
+body.tv .gn b{font-size:16px}body.tv .gn span{font-size:13px;color:var(--muted2)}
+body.tv .gd,body.tv .gmes{font-size:13px}:where([data-theme=dark]) body.tv .gd,:where([data-theme=dark]) body.tv .gmes{color:#AEB9B9;border-color:#24323f}
+:where([data-theme=dark]) body.tv .gd.we,:where([data-theme=dark]) body.tv .gr>.bg.we{background:#1b2733}:where([data-theme=dark]) body.tv .gr>.bg{border-color:#24323f}:where([data-theme=dark]) body.tv .gd{color:#E6ECEC}:where([data-theme=dark]) body.tv .gmes>div{background:#1b2733;border-color:#24323f;color:#AEB9B9}body.tv .pl{height:32px;max-width:48px;font-size:13px;border-radius:16px}
+body.tv .gr{min-height:52px}:where([data-theme=dark]) body.tv .gr{border-color:#24323f}
+:where([data-theme=dark]) body.tv .gg{background:#0E161E;color:#93D500;border-color:#24323f}
 body.tv .bar2,body.tv .cx{height:30px;font-size:13px}
 /* planificación v3: zoom, marcado, separadores menú */
 .tabs a+a{border-left:1px solid var(--line)}
@@ -734,14 +737,14 @@ body.tv .pl.l2 span{font-size:13px;font-weight:600}
 body.tv .pl.l2 small{font-size:11px}
 body.tv .gh .gn{min-height:0}
 
-/* Pantalla de taller (oscura): cabeceras y huecos sin blancos, cabecera fija */
-body.tv .gm,body.tv .gdias,body.tv .gh .gn,body.tv .gd{background:#131E29}
-body.tv .gd.we{background:#1b2733}
-body.tv .gd.hoy{background:#1a2b40}
-body.tv .gr>.bg{background:#131E29}body.tv .gr>.bg.we{background:#1b2733}body.tv .gr>.bg.hoy{background:#182638}
-body.tv .gg span{color:#93D500}
+/* Pantalla de taller en modo oscuro: cabeceras y huecos sin blancos */
+:where([data-theme=dark]) body.tv .gm,:where([data-theme=dark]) body.tv .gdias,:where([data-theme=dark]) body.tv .gh .gn,:where([data-theme=dark]) body.tv .gd{background:#131E29}
+:where([data-theme=dark]) body.tv .gd.we{background:#1b2733}
+:where([data-theme=dark]) body.tv .gd.hoy{background:#1a2b40}
+:where([data-theme=dark]) body.tv .gr>.bg{background:#131E29}:where([data-theme=dark]) body.tv .gr>.bg.we{background:#1b2733}:where([data-theme=dark]) body.tv .gr>.bg.hoy{background:#182638}
+:where([data-theme=dark]) body.tv .gg span{color:#93D500}
 body.tv .gwrap.fija{overflow:auto}
-body.tv .ley span{color:#E6ECEC}
+:where([data-theme=dark]) body.tv .ley span{color:#E6ECEC}
 
 /* Móvil: sin zoom con dos dedos y sin zoom automático al escribir */
 html{touch-action:manipulation}
@@ -956,8 +959,8 @@ table.cart tr.cro td{padding-top:9px;padding-bottom:9px}
 .tvt{font-weight:600;opacity:.85}
 .tvn{padding:6px 16px;border-radius:999px;font-size:26px;font-weight:600;white-space:nowrap}.tvn.ok{background:#2E4A16;color:#CFF29A}.tvn.ko{background:#4A2A12;color:#FFC98A}
 .tvv{font-size:34px;opacity:.7;padding:40px 0;text-align:center}
-.tvrota{position:fixed;right:14px;bottom:14px;z-index:50;display:flex;align-items:center;gap:6px;padding:8px 14px;border-radius:999px;border:0;background:#1B2630;color:#C9D2D8;font:inherit;font-size:14px;cursor:pointer;opacity:.75}
-.tvrota i{width:9px;height:9px;border-radius:50%;background:#4E5D68}.tvrota i.on{background:#9ED10F}
+.tvrota{position:fixed;right:14px;bottom:14px;z-index:50;display:flex;align-items:center;gap:6px;padding:8px 14px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--muted2);font:inherit;font-size:14px;cursor:pointer;opacity:.85}
+.tvrota i{width:9px;height:9px;border-radius:50%;background:var(--muted)}.tvrota i.on{background:#9ED10F}
 body:not(.tv) .tvrota{display:none}
 .codrow{display:flex;gap:8px;align-items:center}.codrow input{flex:1}
 .ferr{margin-top:4px;color:var(--red);font-size:12.5px;font-weight:500}
@@ -1019,7 +1022,7 @@ body::before{content:"";position:fixed;top:0;left:0;right:0;height:env(safe-area
 .cfl{font-size:12px;color:var(--muted);font-weight:500;align-self:center;margin-right:2px}
 .invok,.invko{font-size:13px;margin:-4px 0 8px;font-weight:500}.invok{color:var(--ok-t)}.invko{color:#B42318}
 /* Pantalla de taller · Personal ajustado al alto: todas las filas caben */
-body.tv .gantt.fit .gr:not(.gmov),body.tv .gantt.fit .gr:not(.gmov) .gn{min-height:var(--tvh);height:var(--tvh)}body.tv .gmov,body.tv .gmov .gn{background:#131E29;color:#AEB9B9;border-color:#24323f}
+body.tv .gantt.fit .gr:not(.gmov),body.tv .gantt.fit .gr:not(.gmov) .gn{min-height:var(--tvh);height:var(--tvh)}:where([data-theme=dark]) body.tv .gmov,:where([data-theme=dark]) body.tv .gmov .gn{background:#131E29;color:#AEB9B9;border-color:#24323f}
 body.tv .gantt.fit .gr .gn{padding-top:0;padding-bottom:0}
 body.tv .gantt.comp .gn b{font-size:12px}body.tv .gantt.comp .gn span{display:none}
 body.tv .gantt.comp .pl{height:calc(var(--tvh) - 6px);min-height:0;max-height:none;font-size:11px;line-height:1;padding-top:0;padding-bottom:0;display:flex;align-items:center}body.tv .gantt.comp .pl.l2 small{display:none}body.tv .gantt.comp .pc{align-self:center}
@@ -1150,7 +1153,7 @@ body.plan-min #tabs{display:none}
 /* Recursos: en fábrica (día laborable sin marcar), fila "En taller" y bocadillo */
 .gr>.bg.fab{background:color-mix(in srgb,#8CC63F 30%,var(--card))}
 .gr>.bg.fab.hoy{background:color-mix(in srgb,#8CC63F 30%,color-mix(in srgb,#2F7FD8 12%,var(--card)))}
-body.tv .gr>.bg.fab{background:#22361c}
+:where([data-theme=dark]) body.tv .gr>.bg.fab{background:#22361c}
 .mv.tl{background:color-mix(in srgb,#8CC63F 30%,var(--card));color:var(--ink);min-width:24px}
 .mv.tl.cero{background:#D9342B;color:#fff}
 #gtip{position:fixed;z-index:1000;display:none;pointer-events:none;max-width:300px;background:#131E29;color:#fff;border-radius:8px;padding:8px 10px;font-size:12px;line-height:1.35;box-shadow:0 6px 20px rgba(0,0,0,.25)}
@@ -1954,7 +1957,7 @@ main[data-w=ancho]:has(.inc-nav){max-width:1880px}
 .gr>.rayas.txt{padding:4px 6px;-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0)}
 [data-theme=dark] .gd.fes{color:#F2C200;background:#3a3417}
 [data-theme=dark] .gr>.bg.fes{background:#2e2a16}
-body.tv .gd.fes{color:#F2C200;background:#3a3417}body.tv .gr>.bg.fes{background:#2e2a16}
+:where([data-theme=dark]) body.tv .gd.fes{color:#F2C200;background:#3a3417}:where([data-theme=dark]) body.tv .gr>.bg.fes{background:#2e2a16}
 /* Casillas marcadas: las dos esquinas antes redondeadas (arriba-derecha y abajo-izquierda) pasan a achaflanadas; las otras dos siguen rectas */
 .pl,.gr>.rayas{--ch:6px;border-radius:0!important;clip-path:polygon(0 0,calc(100% - var(--ch)) 0,100% var(--ch),100% 100%,var(--ch) 100%,0 calc(100% - var(--ch)))}
 .gantt.z3 .pl{--ch:5px}
@@ -1962,13 +1965,13 @@ body.tv .gd.fes{color:#F2C200;background:#3a3417}body.tv .gr>.bg.fes{background:
 .pl .tx{padding:1px 4px;position:relative;z-index:1}
 /* Columnas de festivo (vista de celdas): tono ámbar propio, distinto del gris de los fines de semana */
 .gantt.celdas .gr>.bg.fes{background:color-mix(in srgb,#F2C200 32%,var(--card))}
-[data-theme=dark] .gantt.celdas .gr>.bg.fes,body.tv .gantt.celdas .gr>.bg.fes{background:#3a3417}
+[data-theme=dark] .gantt.celdas .gr>.bg.fes{background:#3a3417}
 /* Cambio de mes: línea vertical gris más gruesa y oscura al inicio de cada mes */
 .gantt .gd.mes,.gantt .gr>.bg.mes{box-shadow:inset 3px 0 0 #6B7878}
-body.tv .gantt .gd.mes,body.tv .gantt .gr>.bg.mes,[data-theme=dark] .gantt .gd.mes,[data-theme=dark] .gantt .gr>.bg.mes{box-shadow:inset 3px 0 0 #AEB9B9}
+[data-theme=dark] .gantt .gd.mes,[data-theme=dark] .gantt .gr>.bg.mes{box-shadow:inset 3px 0 0 #AEB9B9}
 /* Cambio de mes (borde): misma línea, mismo ancho y misma posición en cabecera y columnas */
 .gantt .gd.mes,.gantt .gr>.bg.mes{box-shadow:none!important;border-left:3px solid #6B7878!important}
-body.tv .gantt .gd.mes,body.tv .gantt .gr>.bg.mes,[data-theme=dark] .gantt .gd.mes,[data-theme=dark] .gantt .gr>.bg.mes{border-left-color:#AEB9B9!important}
+[data-theme=dark] .gantt .gd.mes,[data-theme=dark] .gantt .gr>.bg.mes{border-left-color:#AEB9B9!important}
 /* Leyenda: cuadros como las casillas reales (arriba-izquierda y abajo-derecha en vértice; arriba-derecha y abajo-izquierda achaflanadas). Los de calendario son columnas y quedan rectos */
 .ley i{border-radius:0!important;clip-path:polygon(0 0,calc(100% - 4px) 0,100% 4px,100% 100%,4px 100%,0 calc(100% - 4px))}
 .ley i[style*="border"]{clip-path:none}
