@@ -34,6 +34,7 @@ export function iniciaCabecera(a) {
     <div class="hd-clock" id="hclock"></div>
     <div class="hd-nav" id="hnav"></div>
     <div class="hd-sp"></div>
+    <div class="hd-pres" id="hpres"></div>
     <div id="hvc" style="display:none"></div>
     <div class="hd-opts" id="hopts"></div>
     <div class="hd-bellw" id="hbell"></div>
