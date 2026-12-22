@@ -69,6 +69,9 @@ table.f tr.ev td{background:var(--lime-bg);font-weight:600}
 .empty{padding:30px;text-align:center;color:var(--muted)}
 .toast{position:fixed;left:50%;top:62px;transform:translateX(-50%);background:var(--ink);color:var(--on-ink);padding:10px 16px;border-radius:12px;font-size:14px;opacity:0;pointer-events:none;transition:opacity .2s;z-index:50}
 .toast.on{opacity:1}
+.toast.conbot{z-index:70;display:flex;align-items:center;gap:14px}
+.toast.conbot.on{pointer-events:auto}
+.toast button{border:0;background:none;padding:4px 2px;font:inherit;font-weight:600;color:inherit;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
 /* login */
 .auth{max-width:380px;margin:40px auto;text-align:center}
 .auth .logo-b{height:34px;display:block;margin:0 auto 18px}
@@ -2185,6 +2188,18 @@ main[data-w=ancho]:has(.inc-nav){max-width:1880px}
 .cf-v{display:flex;gap:6px;margin-top:2px}
 .cf-v input{flex:1;min-width:0;height:34px;border:1px solid var(--line);border-radius:10px;padding:0 8px;font:12px ui-monospace,monospace;background:var(--field);color:var(--ink)}
 .cf-pasos{margin-top:10px}
+
+/* Cartera: historial de cambios */
+table.cart td.cn small,table.cart td.cn small a{display:inline}
+.chb{border:0;background:none;padding:2px 4px;margin-left:4px;color:var(--muted);cursor:pointer;vertical-align:middle;line-height:0;border-radius:6px}
+.chb:hover,.chb:focus-visible{color:var(--ink);background:var(--bg)}
+.mbox.chist{max-width:560px}
+.chi{padding:10px 0;border-top:1px solid var(--line);font-size:14px}
+.chi-q{font-size:13px;color:var(--muted2);margin-bottom:2px}
+.chi-p{font-weight:500;color:var(--ink)}
+.chi-l span{color:var(--muted2)}
+.chi-l s{color:var(--muted)}
+.chi .btn{margin-top:6px}
 
 /* ---------- Barra de menú arriba (opción de cada usuario en ⋮): va pegada bajo la cabecera; --nb es su alto ---------- */
 body.menu-arriba{--nb:54px;--cab:calc(52px + env(safe-area-inset-top) + var(--nb))}
