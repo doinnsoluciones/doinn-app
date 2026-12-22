@@ -212,7 +212,8 @@ export async function vPlan(ctx, modo, ini, opt = {}) {
   // La pantalla de taller recuerda sus propios grupos plegados (por defecto solo se ven Taller y montaje y Externos)
   const CERR = tv ? (S.planCerrTv = S.planCerrTv || { Fronts: true, "Oficina técnica": true, Subcontratas: true }) : S.planCerr;
   S.ocultos = S.ocultos || lsGet("doinn_plan_ocultos", []);
-  S.perGrupo = S.perGrupo || ""; S.perQ = S.perQ || ""; S.perProy = S.perProy || "";
+  S.perGrupos = S.perGrupos || []; // grupos elegidos en Recursos; vacío = todos
+  S.perQ = S.perQ || ""; S.perProy = S.perProy || "";
   if (S.planMin == null) S.planMin = lsGet("doinn_plan_min", false);
   const admin = puede("admin"), superA = puede("superadmin"), taller = puede("taller");
   const nElem = id => S.elementos.filter(e => e.proyecto_id === id).length;
@@ -289,7 +290,7 @@ export async function vPlan(ctx, modo, ini, opt = {}) {
     if (!tv) filtros = `<div class="pfil">
       <input id="perq" class="perq" placeholder="Buscar persona o vehículo…" value="${esc(S.perQ)}">
       <select id="perp" class="perp"><option value="">Todos los proyectos</option>${proysFil.map(p => `<option value="${p.id}" ${p.id === pid ? "selected" : ""}>${esc(p.codigo || "")} · ${esc(p.nombre)}</option>`).join("")}</select>
-      <div class="ests"><button class="chip sm ${!S.perGrupo ? "on" : ""}" data-pg="">Todos</button>${GRUPOS_PER.map(([g]) => `<button class="chip sm ${S.perGrupo === g ? "on" : ""}" data-pg="${g}">${g}</button>`).join("")}</div>
+      <div class="ests"><button class="chip sm ${!S.perGrupos.length ? "on" : ""}" aria-pressed="${!S.perGrupos.length}" data-pg="">Todos</button>${GRUPOS_PER.map(([g]) => `<button class="chip sm ${S.perGrupos.includes(g) ? "on" : ""}" aria-pressed="${S.perGrupos.includes(g)}" data-pg="${g}">${g}</button>`).join("")}</div>
       ${superA || ctx.can("equipo") ? `<button class="chip sm" id="bsub">+ Subcontrata</button>` : ""}
     </div>`;
     const lg = cs => cs.map(k => `<span><i style="background:${COD[k][1]}"></i>${COD[k][0]}</span>`).join("");
@@ -302,7 +303,7 @@ export async function vPlan(ctx, modo, ini, opt = {}) {
     const libres = dias.map(d => esFestivo(d, D.fest) ? null : enTaller.filter(o => { const x = dia(o, d); return !x || x.cod === "FA"; }));
     TIP.tl = libres.map((l, i) => l ? `En taller · ${diaTip(dias[i])}: ${l.length} de ${enTaller.length}\n${l.map(o => o.nombre).join(", ") || "Nadie"}` : "");
     const filaTaller = `<div class="gr gmov" data-tip="tl"><div class="gn glab">EN TALLER</div>${fondo(dias, D.fest)}${libres.map((l, i) => `<div class="mv tl ${!l ? "we" : !l.length ? "cero" : ""}" style="grid-column:${i + 2}">${l ? l.length : "·"}</div>`).join("")}</div>`;
-    filas = filaTaller + GRUPOS_PER.filter(([g]) => tv ? ["Taller y montaje", "Externos"].includes(g) : !S.perGrupo || S.perGrupo === g).map(([g, fn]) => {
+    filas = filaTaller + GRUPOS_PER.filter(([g]) => tv ? ["Taller y montaje", "Externos"].includes(g) : !S.perGrupos.length || S.perGrupos.includes(g)).map(([g, fn]) => {
       const ops = activos.filter(fn).sort(orden);
       if (!ops.length) return "";
       const cerr = !tv && CERR[g] && !q && !pid;
@@ -404,7 +405,14 @@ export async function vPlan(ctx, modo, ini, opt = {}) {
     $app.querySelectorAll("[data-pid]").forEach(el => el.onclick = () => panelProyecto(ctx, S.proyectos.find(p => p.id === +el.dataset.pid), D, () => re({ scroll: w.scrollLeft })));
   } else {
     $app.querySelectorAll(".gg").forEach(g => g.onclick = () => { CERR[g.dataset.g] = !CERR[g.dataset.g]; re({ scroll: w.scrollLeft, silencioso: true }); });
-    $app.querySelectorAll("[data-pg]").forEach(b => b.onclick = () => { S.perGrupo = b.dataset.pg; re({ scroll: w.scrollLeft, silencioso: true }); });
+    $app.querySelectorAll("[data-pg]").forEach(b => b.onclick = () => {
+      // Cada grupo se suma o se quita; «Todos», o tenerlos todos marcados, deja el filtro vacío
+      const g = b.dataset.pg, sel = !g ? [] : S.perGrupos.includes(g) ? S.perGrupos.filter(x => x !== g) : [...S.perGrupos, g];
+      S.perGrupos = sel.length === GRUPOS_PER.length ? [] : sel;
+      // Al repintar, la barra de filtros conserva su posición (en móvil se desplaza en horizontal)
+      const x = b.closest(".pfil").scrollLeft;
+      re({ scroll: w.scrollLeft, silencioso: true }).then(() => { const f = $app.querySelector(".pfil"); if (f) f.scrollLeft = x; });
+    });
     const pp = $("perp"); if (pp) pp.onchange = e => { S.perProy = e.target.value; re({ scroll: w.scrollLeft, silencioso: true }); };
     let tq; if ($("perq")) $("perq").oninput = e => { clearTimeout(tq); tq = setTimeout(() => { S.perQ = e.target.value; re({ scroll: w.scrollLeft, silencioso: true }).then(() => { const i = $("perq"); if (i) { i.focus(); i.setSelectionRange(i.value.length, i.value.length); } }); }, 250); };
     if (marca) activaMarcado(ctx, D, misCodigos, () => re({ scroll: w.scrollLeft, silencioso: true }));
