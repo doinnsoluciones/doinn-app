@@ -233,7 +233,7 @@ export async function vPlan(ctx, modo, ini, opt = {}) {
     <div class="seg2"><a href="#/plan/proyectos/${d0}" class="${modo === "proyectos" ? "on" : ""}">Proyectos</a><a href="#/plan/personal/${d0}" class="${modo === "personal" ? "on" : ""}">Recursos</a>${ctx.can("horasExtra") ? `<a href="#/plan/horas">Horas</a>` : ""}${verStats ? `<a href="#/plan/stats">Estadísticas</a>` : ""}</div>
     ${f}
     <div class="row">
-      <button class="btn sm ghost" id="bmin" type="button" title="${S.planMin ? "Mostrar leyenda y barra inferior" : "Ocultar leyenda y barra inferior para ver más filas"}">${S.planMin ? "▾ Mostrar leyenda" : "▴ Ocultar leyenda"}</button>
+      <button class="btn sm ghost" id="bmin" type="button" title="${S.planMin ? "Mostrar leyenda y barra de menú" : "Ocultar leyenda y barra de menú para ver más filas"}">${S.planMin ? "▾ Mostrar leyenda" : "▴ Ocultar leyenda"}</button>
       <a class="btn sm ghost" href="#/tv" title="Pantalla de taller: a pantalla completa y se actualiza sola">📺</a></div>
   </div>`;
 
@@ -370,7 +370,7 @@ export async function vPlan(ctx, modo, ini, opt = {}) {
   }
   // La rejilla ocupa el alto disponible y hace scroll dentro: meses, días y movimientos quedan fijos arriba
   document.body.classList.toggle("plan-min", !!S.planMin && !tv);
-  const ajustaAlto = () => { const g = document.querySelector(".gwrap.fija"); if (!g) return; const tb = document.getElementById("tabs"); g.style.maxHeight = Math.max(260, innerHeight - g.getBoundingClientRect().top - (tb ? tb.offsetHeight : 0) - 10) + "px"; };
+  const ajustaAlto = () => { const g = document.querySelector(".gwrap.fija"); if (!g) return; const tb = document.getElementById("tabs"); g.style.maxHeight = Math.max(260, innerHeight - g.getBoundingClientRect().top - (tb && !document.body.classList.contains("menu-arriba") ? tb.offsetHeight : 0) - 10) + "px"; };
   { w.classList.add("fija"); ajustaAlto(); if (!window.__altoPlan) { window.__altoPlan = 1; addEventListener("resize", () => { const g = document.querySelector(".gwrap.fija"); if (g) { ajustaAlto(); } }); } }
   if (opt.scrollTop) w.scrollTop = opt.scrollTop;
   if (scroll0 != null) w.scrollLeft = scroll0;
@@ -672,7 +672,7 @@ async function vStats(ctx, anio) {
   <tbody>${grupos.map(({ g, filas }) => { const cerr = S.statCerr[g], st = suma0(filas); return `<tr class="sgr" data-sg="${g}"><td>${cerr ? "▸" : "▾"} ${g} <small class="code">${filas.length}</small></td>${celdas(st)}</tr>` + (cerr ? "" : filas.map(f => `<tr><td class="spn">${esc(f.o.nombre)}</td>${celdas(f.c)}</tr>`).join("")); }).join("") || `<tr><td colspan="${COLS.length + 1}" class="code">Sin datos en ${y}.</td></tr>`}</tbody>
   <tfoot><tr><td>Total</td>${celdas(tot)}</tr></tfoot></table></div>`;
     // Cabecera fija: la tabla hace scroll dentro de su caja, que ocupa el alto disponible
-    const sw = document.getElementById("swrap"), alto = () => { const tb = document.getElementById("tabs"); sw.style.maxHeight = Math.max(260, innerHeight - sw.getBoundingClientRect().top - (tb ? tb.offsetHeight : 0) - 10) + "px"; };
+    const sw = document.getElementById("swrap"), alto = () => { const tb = document.getElementById("tabs"); sw.style.maxHeight = Math.max(260, innerHeight - sw.getBoundingClientRect().top - (tb && !document.body.classList.contains("menu-arriba") ? tb.offsetHeight : 0) - 10) + "px"; };
     alto(); if (!window.__altoStats) { window.__altoStats = 1; addEventListener("resize", () => { const w = document.getElementById("swrap"); if (w) w.dispatchEvent(new Event("alto")); }); }
     sw.addEventListener("alto", alto);
     $app.querySelectorAll("[data-sg]").forEach(tr => tr.onclick = () => { S.statCerr[tr.dataset.sg] = !S.statCerr[tr.dataset.sg]; pinta(); });
