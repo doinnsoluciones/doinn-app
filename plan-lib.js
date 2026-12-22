@@ -1,0 +1,30 @@
+// Planificación: qué días y qué proyectos se ven. Funciones puras (sin DOM ni base de datos); pruebas en tests/plan.test.mjs.
+// Norma: la planificación enseña como mucho DIAS_ATRAS días antes de hoy. Lo anterior se consulta con la flecha ‹ de la cabecera.
+export const DIAS_ATRAS = 3;
+
+const pd = s => new Date(s + "T12:00:00Z");
+export const suma = (s, n) => { const d = pd(s); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
+const dif = (a, b) => Math.round((pd(b) - pd(a)) / 864e5);
+
+// Ventana de días que se pinta. d0 = primer día de la ventana; ext = días de más a cada lado (scroll horizontal).
+//  · limite: primer día permitido (hoy − DIAS_ATRAS), o null si se está consultando el pasado (d0 anterior al límite).
+//  · izq: días pintados antes de d0, sin pasar del límite.
+//  · tope: true si ya no hay más días hacia la izquierda con el scroll.
+export function ventana(d0, hoy, ext) {
+  const lim = suma(hoy, -DIAS_ATRAS);
+  if (d0 < lim) return { limite: null, izq: ext, primero: suma(d0, -ext), tope: false };
+  const izq = Math.min(ext, dif(lim, d0));
+  const primero = suma(d0, -izq);
+  return { limite: lim, izq, primero, tope: primero === lim };
+}
+
+// Al llegar con el scroll a un extremo: nueva ventana (n = −ext o +ext días) y columnas que hay que compensar para no perder la posición
+export function desplaza(d0, hoy, ext, n) {
+  const v = ventana(d0, hoy, ext);
+  let nuevo = suma(d0, n);
+  if (n < 0 && v.limite && nuevo < hoy) nuevo = hoy < d0 ? hoy : d0;
+  return { d0: nuevo, cols: dif(ventana(nuevo, hoy, ext).primero, v.primero) };
+}
+
+// Un proyecto se lista si aún no tiene fechas o si alguna de sus fases ([fase, inicio, fin]) termina en el primer día visible o después
+export const sigueVisible = (fases, primero) => !fases.length || fases.some(([, , fin]) => fin >= primero);

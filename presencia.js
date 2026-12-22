@@ -1,4 +1,5 @@
 // Presencia en tiempo real (solo oficina): quién tiene abierto el mismo proyecto o la planificación.
+// Se muestra en la cabecera (hueco #hpres de cabecera.js); en móvil no aparece (por CSS).
 // No guarda nada en la base de datos: al cerrar la pestaña desaparece.
 const OFICINA = ["superadmin", "front", "ot", "administracion"];
 let CH = null, YO = null, SITIO = null, ESC = s => s;
@@ -6,7 +7,7 @@ let CH = null, YO = null, SITIO = null, ESC = s => s;
 const iniciales = n => String(n || "?").trim().split(/\s+/).slice(0, 2).map(x => x[0] || "").join("").toUpperCase() || "?";
 
 function pinta() {
-  let el = document.getElementById("pres");
+  const el = document.getElementById("hpres"); if (!el) return;
   const otros = [];
   if (CH && SITIO) {
     const st = CH.presenceState(), vistos = new Set();
@@ -16,13 +17,10 @@ function pinta() {
       if (m) { vistos.add(uid); otros.push(m); }
     }
   }
-  if (!otros.length) { if (el) el.remove(); return; }
-  if (!el) { el = document.createElement("div"); el.id = "pres"; document.body.appendChild(el); }
-  const top = document.getElementById("top");
-  el.style.top = ((top ? top.getBoundingClientRect().bottom : 56) + 8) + "px";
+  if (!otros.length) { el.innerHTML = ""; el.removeAttribute("title"); return; }
   const txt = otros.length === 1 ? `${otros[0].nombre} también está aquí` : `${otros.map(o => o.nombre.split(" ")[0]).join(", ")} también están aquí`;
   el.title = txt;
-  el.innerHTML = `${otros.slice(0, 4).map(o => `<span class="av" title="${ESC(o.nombre)}">${ESC(iniciales(o.nombre))}</span>`).join("")}${otros.length > 4 ? `<span class="av">+${otros.length - 4}</span>` : ""}<span class="pres-t">${ESC(txt)}</span>`;
+  el.innerHTML = `${otros.slice(0, 4).map(o => `<span class="av" title="${ESC(o.nombre)}">${ESC(iniciales(o.nombre))}</span>`).join("")}${otros.length > 4 ? `<span class="av">+${otros.length - 4}</span>` : ""}<span class="av pres-n">${otros.length === 1 ? ESC(iniciales(otros[0].nombre)) : otros.length}</span><span class="pres-t">${ESC(txt)}</span>`;
 }
 
 // Se llama en cada cambio de página. sitio: "p:123", "plan" o null.

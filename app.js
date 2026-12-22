@@ -37,7 +37,7 @@ const PERFILES = [
   ["encargado", "Encargado de taller", "Fabricación, carga, inventario y producción del personal de taller"],
   ["team_leader", "Team leader", "Mismos permisos que el encargado"],
   ["logistica", "Logística", "Carga (escanear, camiones, ubicación) e inventario"],
-  ["administracion", "Administración", "Cartera, presupuestador, calculadora e inventario"],
+  ["administracion", "Administración", "Edita la cartera; mantenimiento, compras, contactos, presupuestador, calculadora e inventario"],
   ["operario", "Operario de taller", "Marca su fabricación y sus vacaciones o bajas"],
   ["lectura", "Lectura", "Solo consulta"],
 ];
@@ -54,8 +54,8 @@ const CAP = {
   cargar: ["encargado", "team_leader", "logistica", "ot"], cargaExtras: ["front"], retorno: ["front"], equipo: ["front"],
   incidencias: "*", escaner: "*", marcarProd: ["front", "encargado", "team_leader"],
   panel: "-op", muelleVer: "-op", invVer: "-op", invEditar: ["front", "ot", "encargado", "team_leader", "logistica", "administracion"], invForzar: ["front", "encargado", "team_leader"],
-  cartera: ["front", "administracion"], carteraEditar: ["front"], contactos: ["front", "administracion"], compras: ["front", "administracion"], comprasEditar: ["administracion"], presupuestos: ["front", "administracion"], calculadora: ["front", "administracion", "ot", "encargado", "team_leader"],
-  capacidad: ["encargado", "team_leader"], incidVer: "-op", incidReg: ["front"], usuarios: [], stats: [], horasExtra: ["encargado", "team_leader"], mant: ["encargado", "team_leader"],
+  cartera: ["front", "administracion"], carteraEditar: ["front", "administracion"], contactos: ["front", "administracion"], compras: ["front", "administracion"], comprasEditar: ["administracion"], presupuestos: ["front", "administracion"], calculadora: ["front", "administracion", "ot", "encargado", "team_leader"],
+  capacidad: ["encargado", "team_leader"], incidVer: "-op", incidReg: ["front"], usuarios: [], stats: [], horasExtra: ["encargado", "team_leader"], mant: ["encargado", "team_leader", "administracion"],
   historial: ["ot", "encargado", "team_leader"],
   pedidos: ["front", "administracion", "encargado", "team_leader"], recibir: ["logistica", "encargado", "team_leader"],
 };
@@ -280,8 +280,8 @@ function vProyectos() {
     return S.fP === "mios" ? p.front_id === yo : S.fP === "riesgo" ? x.sem.n === "rojo" : S.fP === "sincoord" ? !p.coordinacion_ok && x.g !== "carg" && x.g !== "term" : S.fP === "semana" ? x.g === "urg" || x.g === "sem" : true; };
   const cuenta = k => { const o = S.fP; S.fP = k; const n = ps.filter(pasa).length; S.fP = o; return n; };
   const vis0 = ps.filter(pasa).sort(ordenProyectos);
-  // Filtros del panel superior (nivel del semáforo y día de carga); se suman a los de arriba
-  const vis = vis0.filter(p => (!S.fSem || info.get(p.id).sem.n === S.fSem) && (!S.fDia || p.fecha_carga === S.fDia));
+  // Filtro del panel superior (día de carga); se suma a los de arriba
+  const vis = vis0.filter(p => !S.fDia || p.fecha_carga === S.fDia);
   const nCerr = S.proyectos.filter(p => p.estado === "Cerrado" && !p.archivado && enProduccion(p)).length, nArch = S.proyectos.filter(p => p.archivado).length;
   const vivo = p => !p.archivado && (S.verCerrados || p.estado !== "Cerrado");
   const nCom = e => S.proyectos.filter(p => vivo(p) && estadoCom(p) === e && true).length;
@@ -292,22 +292,16 @@ function vProyectos() {
     const plegado = k === "carg" && !S.verCarg && !q;
     return `<div class="pjt-g ${k}"><b>${t}</b><span class="mono">· ${l.length}</span>${k === "carg" ? `<button class="link" id="vcarg">${plegado ? "Mostrar ▾" : "Ocultar ▴"}</button>` : ""}</div>
       ${plegado ? "" : l.map(p => filaP(p, info.get(p.id))).join("")}`; }).join("");
-  // Panel superior: estado de los proyectos (semáforo) y cargas de los próximos 14 días
-  const vivos = vis0.filter(p => !["term", "carg"].includes(info.get(p.id).g));
-  const nSem = k => vivos.filter(p => info.get(p.id).sem.n === k).length;
-  const SEMS = [["rojo", "No llegan"], ["ambar", "Van justos"], ["verde", "A tiempo"], ["gris", "Sin empezar"]];
+  // Panel superior: cargas de los próximos 14 días
   const d0 = hoy(), dias14 = Array.from({ length: 14 }, (_, i) => { const x = new Date(d0); x.setDate(x.getDate() + i); return x; });
   const isoD = x => x.toLocaleDateString("sv-SE"), DS = ["D", "L", "M", "X", "J", "V", "S"];
   const scl = sinCargarLista();
   const panelSup = S.verArch ? "" : `<div class="pjtop">
-    <div class="card pjk"><div class="pjk-h"><span>Estado de los proyectos</span><span class="mono">${vivos.length} proy.</span></div>
-      <div class="pjk-bar">${SEMS.map(([k]) => nSem(k) ? `<i class="s-${k}" style="flex:${nSem(k)}"></i>` : "").join("")}</div>
-      <div class="pjk-n">${SEMS.map(([k, t]) => `<button class="${S.fSem === k ? "on" : ""}" data-fsem="${k}"><b class="mono t-${k}">${nSem(k)}</b><span>${t}</span></button>`).join("")}</div></div>
     <div class="card pjk"><div class="pjk-h"><span>Cargas · próximos 14 días</span>${scl.length ? `<button class="link pjk-al" id="vscar">⚠ ${scl.length} sin cargar tras la fecha ${S.verSinCar ? "▴" : "▾"}</button>` : ""}</div>
       <div class="pjk-d">${dias14.map((x, i) => { const di = isoD(x), l = ps.filter(p => p.fecha_carga === di && !caidoP(p)).sort(ordenProyectos);
         return `<button class="${i === 0 ? "hoy" : ""} ${S.fDia === di ? "on" : ""}" data-fdia="${di}" title="${esc(l.map(p => p.nombre).join(" · ") || "Sin cargas")}"><span class="mono">${DS[x.getDay()]}${x.getDate()}</span><em>${l.slice(0, 4).map(p => `<i class="s-${info.has(p.id) ? info.get(p.id).sem.n : "gris"}"></i>`).join("")}${l.length > 4 ? `<small>+${l.length - 4}</small>` : ""}</em></button>`; }).join("")}</div></div>
   </div>
-  ${S.fSem || S.fDia ? `<div class="pjk-f">Filtrando: ${S.fSem ? esc(SEMS.find(x => x[0] === S.fSem)[1]) : ""}${S.fSem && S.fDia ? " · " : ""}${S.fDia ? "carga el " + fd(S.fDia) : ""} <button class="link" id="qsem">✕ Quitar</button></div>` : ""}`;
+  ${S.fDia ? `<div class="pjk-f">Filtrando: carga el ${fd(S.fDia)} <button class="link" id="qsem">✕ Quitar</button></div>` : ""}`;
   $app.innerHTML = `
   <div class="search fija"><input id="q" placeholder="Buscar por código, proyecto, cliente o Front…" value="${esc(S.q)}">
   ${can("proyCrear") ? `<button class="btn lime" id="nuevo">+ Nuevo</button>` : ""}</div>
@@ -328,9 +322,8 @@ function vProyectos() {
   $app.querySelectorAll("[data-fcom]").forEach(b => b.onclick = () => { const e = b.dataset.fcom, on = S.fCom.includes(e);
     if (on && S.fCom.length === 1) return toast("Deja al menos un estado comercial marcado");
     S.fCom = on ? S.fCom.filter(x => x !== e) : COMS.filter(x => x === e || S.fCom.includes(x)); lsP.set("doinn_fcom2", JSON.stringify(S.fCom)); vProyectos(); });
-  $app.querySelectorAll("[data-fsem]").forEach(b => b.onclick = () => { S.fSem = S.fSem === b.dataset.fsem ? "" : b.dataset.fsem; vProyectos(); });
   $app.querySelectorAll("[data-fdia]").forEach(b => b.onclick = () => { S.fDia = S.fDia === b.dataset.fdia ? "" : b.dataset.fdia; vProyectos(); });
-  const qs = document.getElementById("qsem"); if (qs) qs.onclick = () => { S.fSem = ""; S.fDia = ""; vProyectos(); };
+  const qs = document.getElementById("qsem"); if (qs) qs.onclick = () => { S.fDia = ""; vProyectos(); };
   const vsc = document.getElementById("vscar"); if (vsc) vsc.onclick = () => { S.verSinCar = !S.verSinCar; vProyectos(); };
   const vg = document.getElementById("vcarg"); if (vg) vg.onclick = () => { S.verCarg = !S.verCarg; lsP.set("doinn_vcarg", S.verCarg ? "1" : "0"); vProyectos(); };
   const vcb = document.getElementById("vc"); if (vcb) vcb.onclick = () => { S.verCerrados = !S.verCerrados; vProyectos(); };

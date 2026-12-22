@@ -28,7 +28,7 @@ export async function vCartera(ctx) {
   const ultReal = L.find(l => l.modo !== "prueba" && l.ok);
   const vivo = !!ultReal;
   const esSuper = S.perfil.rol === "superadmin";
-  // Fronts y superadmin pueden editar todos los campos aunque la sincronización con el Excel esté activa
+  // Fronts, Administración y superadmin pueden editar todos los campos aunque la sincronización con el Excel esté activa
   const editaTodo = esSuper || (ctx.can && ctx.can("carteraEditar"));
   const ult = L.find(l => l.fin) || null;
   const fronts = S.operarios.filter(o => o.grupo === "Fronts" && o.activo !== false).sort((a, b) => a.nombre.localeCompare(b.nombre));
