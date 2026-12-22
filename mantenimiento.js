@@ -142,7 +142,7 @@ const tabsZona = (esc, zonas, z, cuenta) => `<div class="ftabs mzt" role="tablis
 let N3 = null; // módulo de la vista 3D de la nave (se carga al abrir la pestaña Nave)
 export async function vMant(ctx, sub, id) {
   const { $app, esc, can, sb } = ctx;
-  if (!can("mant")) { $app.innerHTML = `<div class="empty">Mantenimiento lo gestionan el encargado y el team leader. Para registrar una limpieza o avería, escanea el QR de la máquina.</div>`; return; }
+  if (!can("mant")) { $app.innerHTML = `<div class="empty">Mantenimiento lo gestionan el encargado, el team leader y Administración. Para registrar una limpieza o avería, escanea el QR de la máquina.</div>`; return; }
   $app.innerHTML = `<div class="loading">Cargando…</div>`;
   let d; try { d = await datos(sb); } catch (e) { $app.innerHTML = `<div class="empty">${esc(e.message)}</div>`; return; }
   if (sub === "m" && id) return fichaMaq(ctx, d, +id);
