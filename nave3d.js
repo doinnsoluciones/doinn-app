@@ -24,9 +24,9 @@ export const GRUPOS = { "Madera": "#C98A3C", "Metal": "#5F7389", "Bancos de carp
 export const ELEMENTOS = [
   // Madera (lado norte, contra el muro). mod: modelo sencillo · x, y: centro en planta · r: giro en grados
   { c: "MAQ-01", n: "Centro de mecanizado CNC Biesse Skill 2243 G FT · mesa 2,2 × 4,3 m · huella 7,8 × 6,2 m", g: "Madera", f: "c", mod: "cnc", x: 43.5, y: 26.7 },
-  { c: "PUESTO CNC", n: "Puesto del operario de CNC", g: "Madera", f: "a", mod: "puesto", x: 38.6, y: 24.6 },
+  { c: "PUESTO CNC", n: "Puesto del operario de CNC", g: "Madera", f: "a", mod: "puesto", x: 38.6, y: 24.6, r: -90 },
   { c: "MAQ-18", n: "Polipasto (pluma giratoria)", g: "Madera", f: "c", mod: "pluma", x: 49.4, y: 26.6 },
-  { c: "MAQ-17", n: "Succionadora: ventosa de vacío colgada del polipasto", g: "Madera", f: "a", mod: "ventosa", x: 49.4, y: 21.2 },
+  { c: "MAQ-17", n: "Succionadora: ventosa de vacío colgada del polipasto", g: "Madera", f: "a", mod: "ventosa", x: 49.4, y: 23.3 },
   { c: "ASPIRACIÓN", n: "Aspiración (filtro de mangas)", g: "Instalaciones", f: "c", mod: "aspiracion", x: 52, y: 29.05 },
   { c: "MAQ-02", n: "Seccionadora SELCO SK3 · línea de corte 3,2 m", g: "Madera", f: "c", mod: "seccionadora", x: 58.6, y: 27.25 },
   { c: "BANCO SELCO", n: "Banco de trabajo entre la seccionadora y la escuadradora", g: "Bancos de carpintería", f: "c", mod: "bancoMadera", x: 65.6, y: 26.6 },
@@ -59,23 +59,47 @@ export const ELEMENTOS = [
   { c: "CABINA SECADO", n: "Cabina de secado", g: "Pintura y secado", f: "c", mod: "secado", sala: [82,93.2,0.6,7.7,3.4] },
   // Almacén y oficinas
   { c: "ALMACÉN", n: "Almacén (tras el tabique de H15)", g: "Almacén y logística", f: "c", zona: [93.5,114.5,0.6,29.8], grande: 1 },
-  { c: "MAQ-15", n: "Carretilla Jungheinrich EFG 425k · 2.400 kg", g: "Almacén y logística", f: "a", mod: "carretilla", x: 99, y: 8.6, r: 90 },
-  { c: "RACKS ALMACÉN", n: "Estanterías de palés del almacén", g: "Almacén y logística", f: "a", mod: "racks", x: 102, y: 29.05, lista: [[102,29.05,16,1.1,5.4,4],[103.5,1.3,19,1.1,5.4,4],[102,14.75,15,1.1,5.4,4],[102,15.95,15,1.1,5.4,4]] },
+  { c: "MAQ-15", n: "Carretilla Jungheinrich EFG 425k · 2.400 kg", g: "Almacén y logística", f: "a", mod: "carretilla", x: 96.8, y: 8.6, r: 90 },
+  { c: "RACKS ALMACÉN", n: "Estanterías de palés del almacén", g: "Almacén y logística", f: "a", mod: "racks", x: 102, y: 29.05, lista: [[102,29.05,16,1.1,5.4,4],[103.5,1.3,19,1.1,5.4,4]] },
+  // Estanterías del almacén según el croquis de Rafa (22/12): una transversal en cada nave hacia H17 y una longitudinal junto al eje hasta el fondo; medidas aproximadas
+  { c: "RACKS CENTRALES", n: "Estanterías de palés: una transversal en cada nave y una longitudinal junto al eje", g: "Almacén y logística", f: "a", mod: "racks", x: 105, y: 24, lista: [[105,24,7.6,1.1,5.4,4,90],[105,10.4,7.6,1.1,5.4,4,90],[108.9,16,5.8,1.1,5.4,4,0]] },
   { c: "RACK FONDO", n: "Estanterías de palés en el muro del fondo del almacén", g: "Almacén y logística", f: "a", mod: "rack", x: 113, y: 15.2, L: 26, D: 1.1, H: 5.4, niveles: 4, r: 99.7 },
-  { c: "PT ALMACÉN", n: "Producto terminado en el almacén", g: "Almacén y logística", f: "a", mod: "pt", x: 101, y: 22, L: 10, D: 4, sem: 7 },
   // Delante, junto a la entrada (plano antiguo y fotos)
   { c: "ESTANTERÍAS", n: "Estanterías de palés junto al muro norte", g: "Almacén y logística", f: "p", mod: "rack", x: 19.7, y: 28.25, L: 17, D: 1.1, H: 4.5, niveles: 3, col: 0xd2552b },
   { c: "TABLEROS", n: "Estantería de tableros (cantilever)", g: "Almacén y logística", f: "a", mod: "cantilever", carga: "tableros", x: 33, y: 28.6, L: 7, D: 1.6, H: 3.4, col: 0x2f5fa8 },
-  { c: "PILAS TABLEROS", n: "Pilas de tableros", g: "Almacén y logística", f: "a", mod: "tableros", x: 31, y: 20.3 },
-  { c: "STOCK SELCO", n: "Stock de tableros junto a la seccionadora", g: "Almacén y logística", f: "a", mod: "tableros", x: 54.5, y: 20.4 },
-  { c: "STOCK CENTRAL", n: "Stock de tableros y material junto al pasillo central", g: "Almacén y logística", f: "a", mod: "stock", x: 69, y: 13.5 },
-  { c: "TUBOS Y EMBALAJE", n: "Tubos de cartón y material de embalaje", g: "Almacén y logística", f: "a", mod: "tubos", x: 11.5, y: 26.5 },
-  { c: "CONTENEDOR", n: "Contenedor (plano: 30 m²)", g: "Almacén y logística", f: "p", mod: "contenedor", x: 23.9, y: 17.5 },
-  { c: "CONTENEDOR RESIDUOS", n: "Contenedor de residuos junto a la entrada", g: "Almacén y logística", f: "a", mod: "residuos", x: 11.2, y: 22 },
+  { c: "PILAS TABLEROS", n: "Pilas de tableros", g: "Almacén y logística", f: "a", mod: "tableros", x: 31, y: 23.4 },
+  { c: "STOCK SELCO", n: "Stock de tableros junto a la seccionadora", g: "Almacén y logística", f: "a", mod: "tableros", x: 53.8, y: 23.4 },
+  { c: "STOCK CENTRAL", n: "Stock de tableros y material junto al pasillo central", g: "Almacén y logística", f: "a", mod: "stock", x: 70.6, y: 13.5 },
+  { c: "TUBOS Y EMBALAJE", n: "Tubos de cartón y material de embalaje", g: "Almacén y logística", f: "a", mod: "tubos", x: 11.5, y: 27.1 },
+  { c: "CONTENEDOR", n: "Contenedor (plano: 30 m²)", g: "Almacén y logística", f: "p", mod: "contenedor", x: 17.9, y: 17.5 },
+  { c: "CONTENEDOR RESIDUOS", n: "Contenedor de residuos junto a la entrada", g: "Almacén y logística", f: "a", mod: "residuos", x: 11.2, y: 18.3 },
   { c: "PT-1", n: "Producto terminado 1", g: "Almacén y logística", f: "p", mod: "pt", x: 21.3, y: 4.75, L: 7.4, D: 4.5, sem: 1 },
   { c: "PT-2", n: "Producto terminado 2", g: "Almacén y logística", f: "p", mod: "pt", x: 13.7, y: 4.65, L: 6.4, D: 4.5, sem: 2 },
   { c: "PT-3", n: "Producto terminado (junto al eje)", g: "Almacén y logística", f: "a", mod: "pt", x: 18, y: 13.4, L: 8, D: 2.6, sem: 3 },
   { c: "OFICINAS", n: "Oficinas en planta superior, acceso abajo", g: "Oficinas", f: "c", grande: 1, sala: [0.2,8.2,0.6,29.8,3,3.2] }
+];
+// Propuesta de flujos de trabajo y zonas de estocaje (21/12/2026, pendiente de validar con Rafa).
+// Zonas: rectángulos en planta [x1, x2, y1, y2]. Flujos: tramos (polilíneas en planta) por los pasillos; carriles del pasillo central en y 9,3-11.
+export const ZONAS = [
+  { c: "Z1", n: "RECEPCIÓN", r: [[21, 27, 22.2, 27.5]], d: "Material recién descargado del camión, pendiente de revisar y ubicar." },
+  { c: "Z2", n: "STOCK TABLERO", r: [[27, 37.5, 22.2, 29.8]], d: "Tablero en cantilever y en pilas, entre la entrada y la CNC." },
+  { c: "Z3", n: "STOCK METAL", r: [[25.7, 33.5, 1.8, 3.2]], d: "Perfiles y chapa en la estantería de la calderería." },
+  { c: "Z4", n: "PIEZAS CORTADAS", r: [[62, 70, 22.2, 24.9]], d: "Piezas cortadas, mecanizadas y canteadas que esperan montaje." },
+  { c: "Z5", n: "PENDIENTE DE PINTURA", r: [[63.2, 80, 12, 15]], d: "Muebles montados y piezas de calderería listas para pintar." },
+  { c: "Z6", n: "SECADO", r: [[82, 93.2, 0.6, 7.7]], d: "Piezas pintadas secando en la cabina de secado." },
+  { c: "Z7", n: "PRODUCTO TERMINADO", r: [[10.4, 25, 2.4, 7], [14, 22, 12.1, 14.7]], d: "Palés embalados esperando camión, junto a la entrada." },
+  { c: "Z8", n: "ALMACÉN", r: [[93.5, 114.5, 0.6, 29.8]], d: "Inventario reutilizable: bastidores, mesas, tarimas, barandillas, etc." }
+];
+// Camiones: entran por la puerta izquierda de la fachada (vista desde la calle), en la nave norte (Rafa, 21/12). Posición exacta aproximada.
+export const PUERTA = { y1: 20.5, y2: 25.5 };
+export const FLUJOS = [
+  { n: "Recepción y stock", col: 0x5f6b78, t: [[[0.5, 23], [22, 23]], [[25, 25.8], [29.5, 25.8]], [[23, 22.2], [23, 20.6], [30, 20.6], [30, 10.4], [28, 10.4], [28, 3.4]]] },
+  { n: "Corte y mecanizado", col: 0xe8781e, t: [[[33, 22.4], [33, 20.6], [50, 20.6], [50, 23.6], [58.6, 23.6], [58.6, 25]], [[50, 20.6], [43.5, 20.6], [43.5, 23.5]], [[58.6, 24.6], [58.6, 21.8], [72.4, 21.8], [72.4, 26.6]], [[72.4, 21.8], [80, 21.8], [80, 27.6]], [[80, 21.8], [84, 21.8], [84, 20.2], [66, 20.2], [66, 22.2]]] },
+  { n: "Carpintería", col: 0x3c9a3c, t: [[[62.2, 23.5], [60.15, 23.5], [60.15, 9.3], [47, 9.3], [47, 6.5]], [[50.5, 6.5], [50.5, 9.3], [64.5, 9.3], [64.5, 11.9]]] },
+  { n: "Calderería", col: 0x17a2b8, t: [[[29.5, 3.4], [32.6, 4.4], [34.6, 6.2], [35.2, 4.6], [37.2, 4.6], [37.2, 9.9], [66, 9.9], [66, 11.9]]] },
+  { n: "Pintura y secado", col: 0x8a5cc2, t: [[[69, 12], [69, 7.9]], [[73, 7.9], [73, 10.4], [86, 10.4], [86, 7.9]]] },
+  { n: "Expedición y carga", col: 0xd6332b, t: [[[89, 7.9], [89, 11.1], [18, 11.1], [18, 7.2]], [[13, 7.2], [13, 12], [9, 12], [9, 24.2], [0.5, 24.2]]] },
+  { n: "Inventario reutilizable", col: 0x9c6b30, t: [[[95, 21.6], [13.6, 21.6], [13.6, 25], [0.5, 25]], [[0.5, 21], [8.8, 21], [8.8, 19.6], [95, 19.6]]] }
 ];
 const ORIGEN = { c: "Posición tomada del croquis de Rafa.", p: "Posición tomada del plano.", a: "Posición aproximada: por confirmar." };
 
@@ -93,7 +117,7 @@ export function htmlNave() {
     <div class="n3d-bar">
       <span class="n3d-ley"><i style="background:#E62643"></i>Avería abierta <i style="background:#E8A33D"></i>Toca limpieza o preventivo <i style="background:#C9CED3;outline:1px dashed #8E9C9C"></i>Posición aproximada</span>
       <span class="n3d-sp"></span>
-      <button type="button" class="btn sm" id="n3d_tr">Recorrido</button><button type="button" class="btn ghost sm" id="n3d_pl">Planta</button><button type="button" class="btn ghost sm" id="n3d_cu">Ocultar cubierta</button><button type="button" class="btn ghost sm" id="n3d_et">Ocultar rótulos</button><button type="button" class="btn ghost sm" id="n3d_in">Vista inicial</button>
+      <button type="button" class="btn sm" id="n3d_tr">Recorrido</button><button type="button" class="btn sm" id="n3d_vf">Visita de flujos</button><button type="button" class="btn ghost sm" id="n3d_fl">Flujos</button><button type="button" class="btn ghost sm" id="n3d_pl">Planta</button><button type="button" class="btn ghost sm" id="n3d_cu">Ocultar cubierta</button><button type="button" class="btn ghost sm" id="n3d_et">Ocultar rótulos</button><button type="button" class="btn ghost sm" id="n3d_in">Vista inicial</button>
     </div>
     <p class="code n3d-nota">Nave de Getafe (116 × 30 m) según el plano y el croquis de Rafa. Toca una máquina para ver su estado y abrir su ficha.</p>
   </div>`;
@@ -138,19 +162,34 @@ export async function montaNave(root, ctx, d, estadoDe) {
   // Pasillos como en las fotos: azul con bordes amarillos en la nave sur; delimitados en amarillo en la nave norte y el de emergencia
   const linea = (x1, y1, x2, y2) => { const [a, b] = P(x1, y1), [c, e] = P(x2, y2), L = Math.hypot(c - a, e - b); const m = new THREE.Mesh(new THREE.PlaneGeometry(L, 0.1), M(0xf2c200)); m.rotation.set(-Math.PI / 2, 0, Math.atan2(-(e - b), c - a)); m.position.set((a + c) / 2, 0.03, (b + e) / 2); S.add(m); };
   // hueco = [xa, xb]: tramo sin línea en un borde (donde se une con el pasillo de enlace)
-  const borde = (x1, x2, y, hueco) => { if (hueco) { linea(x1, y, hueco[0], y); linea(hueco[1], y, x2, y); } else linea(x1, y, x2, y); };
+  // huecos = [[xa, xb], ...]: tramos sin línea en un borde (donde se une con un pasillo de enlace)
+  const borde = (x1, x2, y, huecos) => { let a = x1; (huecos || []).forEach(([h0, h1]) => { if (h0 > a) linea(a, y, h0, y); a = h1; }); if (x2 > a) linea(a, y, x2, y); };
   const pasillo = (x1, x2, y1, y2, col, h1, h2) => { if (col) S.add(franja(x1, x2, y1, y2, col, 0.95, 0.018)); borde(x1, x2, y1, h1); borde(x1, x2, y2, h2); };
-  const AZUL = 0x2f6db3, ENL = [57.6, 62.7]; // enlace entre H9 y H10
-  pasillo(8.6, 82, 8.6, 11.6, AZUL, null, ENL); // pasillo central de la nave sur
-  pasillo(28, 93, 16.1, 18.9, AZUL, ENL);       // pasillo de la nave norte (máquinas de corte)
-  S.add(franja(ENL[0], ENL[1], 11.6, 16.1, AZUL, 0.95, 0.018)); linea(ENL[0], 11.6, ENL[0], 16.1); linea(ENL[1], 11.6, ENL[1], 16.1);
+  // Enlaces entre las dos naves (Rafa): entre H4 y H5 y entre H9 y H10
+  const AZUL = 0x2f6db3, ENLS = [[27.6, 32.3], [57.6, 62.7]];
+  pasillo(8.6, 82, 8.6, 11.6, AZUL, null, ENLS);  // pasillo central de la nave sur
+  pasillo(27.6, 93, 19.1, 22.1, AZUL, ENLS);      // pasillo de la nave norte (máquinas de corte), en espejo con el sur
+  ENLS.forEach(([e0, e1]) => { S.add(franja(e0, e1, 11.6, 19.1, AZUL, 0.95, 0.018)); linea(e0, 11.6, e0, 19.1); linea(e1, 11.6, e1, 19.1); });
   pasillo(8.6, 74.5, 0.6, 1.8, 0);       // salida de emergencia junto al muro sur
   const contorno = [[-0.2,0],[116.1,0],[110.9,30.4],[-0.6,30.4],[-0.2,0]].map(([x, y]) => { const [a, b] = P(x, y); return new THREE.Vector3(a, 0.03, b); });
   S.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(contorno), new THREE.LineBasicMaterial({ color: 0x222222 })));
   const muroM = M(0xf2efe9, { transparent: true, opacity: 0.32, side: THREE.DoubleSide, depthWrite: false });
-  [[-0.2,0,116.1,0],[116.1,0,110.9,30.4],[110.9,30.4,-0.6,30.4],[-0.6,30.4,-0.2,0],[8.4,0.5,8.4,29.9],[93.25,0.5,93.25,29.9]].forEach(([x1, y1, x2, y2]) => {
+  [[-0.2,0,116.1,0],[116.1,0,110.9,30.4],[110.9,30.4,-0.6,30.4],[-0.6,30.4,-0.2,0],[8.4,0.5,8.4,29.9]].forEach(([x1, y1, x2, y2]) => {
     const [a, b] = P(x1, y1), [c, e] = P(x2, y2); const m = new THREE.Mesh(new THREE.PlaneGeometry(Math.hypot(c - a, e - b), H), muroM);
     m.position.set((a + c) / 2, H / 2, (b + e) / 2); m.rotation.y = -Math.atan2(e - b, c - a); S.add(m); });
+  // Tabique que separa almacén y fabricación en H15, en la nave sur (croquis de Rafa, 22/12). Altura: la mitad de la de los pilares (Rafa, 22/12)
+  { const ht = H / 2, [a, b1] = P(93.25, 0.6), [, b2] = P(93.25, 15.2); const t = new THREE.Mesh(new THREE.BoxGeometry(0.2, ht, Math.abs(b2 - b1)), M(0xd6d9dc, { roughness: 0.8 })); t.position.set(a, ht / 2, (b1 + b2) / 2); t.castShadow = t.receiveShadow = true; S.add(t); }
+  // Zona de carga y descarga de camiones pintada en el suelo, desde la puerta izquierda de la fachada hasta el pilar H3 (Rafa, 22/12)
+  { const ZX = [0.3, 20.6], ZY = [20.5, 25.5], L = ZX[1] - ZX[0], D = ZY[1] - ZY[0], k = 80;
+    const c = document.createElement("canvas"); c.width = L * k; c.height = D * k; const g = c.getContext("2d");
+    g.fillStyle = "rgba(242,194,0,0.32)"; g.fillRect(0, 0, c.width, c.height);
+    g.save(); g.beginPath(); g.rect(0, 0, c.width, c.height); g.rect(40, 40, c.width - 80, c.height - 80); g.clip("evenodd");
+    for (let x = -c.height; x < c.width; x += 48) { g.fillStyle = (x / 48) % 2 ? "#1d1d1b" : "#f2c200"; g.beginPath(); g.moveTo(x, 0); g.lineTo(x + 24, 0); g.lineTo(x + 24 + c.height, c.height); g.lineTo(x + c.height, c.height); g.fill(); }
+    g.restore(); g.fillStyle = "#1d1d1b"; g.font = "800 96px Arial, sans-serif"; g.textAlign = "center"; g.textBaseline = "middle";
+    g.fillText("CARGA Y DESCARGA", c.width / 2, c.height / 2 - 34); g.font = "700 46px Arial, sans-serif"; g.fillText("CAMIONES", c.width / 2, c.height / 2 + 40);
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(L, D), new THREE.MeshStandardMaterial({ map: t, transparent: true, roughness: 0.8 }));
+    const [a, b] = P((ZX[0] + ZX[1]) / 2, (ZY[0] + ZY[1]) / 2); m.rotation.x = -Math.PI / 2; m.position.set(a, 0.025, b); m.receiveShadow = true; S.add(m); }
   const etqs = []; let etqOn = true;
   const pilM = M(0xeeeeee);
   // Estructura: pórticos de perfil IPN 300 en cada eje H1-H18 (pilar de muro, dintel hasta cumbrera, pilar central y
@@ -191,7 +230,7 @@ export async function montaNave(root, ctx, d, estadoDe) {
   }
   const escala = () => { const h = v.clientHeight || 600; etqs.forEach(s => { const [w, hh] = s.userData.wh, k = (s.userData.big ? 0.4 : 0.34) / h; s.scale.set(w * k, hh * k, 1); }); };
   const tmp = new THREE.Vector3();
-  const verEtq = () => etqs.forEach(s => { s.visible = etqOn && (s.userData.big || cam.position.distanceTo(s.getWorldPosition(tmp)) < s.userData.cerca); });
+  const verEtq = () => etqs.forEach(s => { s.visible = etqOn && !(s.userData.area && capa.visible) && (s.userData.big || cam.position.distanceTo(s.getWorldPosition(tmp)) < s.userData.cerca); });
 
   const COL_EST = { bad: 0xe62643, warn: 0xe8a33d };
   const objs = [];
@@ -244,7 +283,7 @@ export async function montaNave(root, ctx, d, estadoDe) {
       for (let i = 1; i <= n; i++) { const h = i * H / (n + 0.4); [-1, 1].forEach(k => bx(g, col, 0, k * (D / 2 - 0.04), h, L, 0.06, 0.12)); }
       for (let i = 0; i <= n; i++) { const h0 = i ? i * H / (n + 0.4) + 0.12 : 0, alto = H / (n + 0.4) - 0.35;
         for (let u = -L / 2 + 0.7; u < L / 2 - 0.5; u += 1.35) if (r() > 0.15) carga(g, u, 0, h0, 1.2, D - 0.1, Math.max(0.3, alto * (0.5 + 0.5 * r())), r); } },
-    racks: (g, el) => el.lista.forEach(([x, y, L, D, H, n]) => { const q = new THREE.Group(); MOD.rack(q, { x, y, L, D, H, niveles: n }); const [a, b] = P(x, y), [a0, b0] = P(el.lista[0][0], el.lista[0][1]); q.position.set(a - a0, 0, b - b0); g.add(q); }),
+    racks: (g, el) => el.lista.forEach(([x, y, L, D, H, n, giro]) => { const q = new THREE.Group(); MOD.rack(q, { x, y, L, D, H, niveles: n }); q.rotation.y = (giro || 0) * Math.PI / 180; const [a, b] = P(x, y), [a0, b0] = P(el.lista[0][0], el.lista[0][1]); q.position.set(a - a0, 0, b - b0); g.add(q); }),
     cantilever: (g, el) => { const L = el.L, D = el.D, H = el.H, col = M(el.col || 0x2f5fa8), r = rnd(el.x);
       for (let u = -L / 2 + 0.3; u <= L / 2; u += 1.6) { bx(g, col, u, D / 2 - 0.1, 0, 0.15, 0.2, H); bx(g, col, u, 0, 0, 0.15, D, 0.1); [0.9, 1.8, 2.7].filter(h => h < H).forEach(h => bx(g, col, u, 0, h, 0.1, D, 0.08)); }
       [0.1, 0.98, 1.88, 2.78].filter(h => h < H).forEach(h => { const k = 0.15 + 0.5 * r();
@@ -288,10 +327,42 @@ export async function montaNave(root, ctx, d, estadoDe) {
     // Estado: placa de color en el suelo bajo la máquina
     if (est !== "ok") { const sz = bb.getSize(new THREE.Vector3()); const pl = new THREE.Mesh(new THREE.PlaneGeometry(sz.x + 0.8, sz.z + 0.8), M(COL_EST[est], { transparent: true, opacity: 0.6 })); pl.rotation.x = -Math.PI / 2; pl.position.set(ctr.x, 0.025, ctr.z); g.add(pl); }
     const hit = []; g.traverse(o => { if (o.isMesh) { if (o.material.emissive) o.material = o.material.clone(); hit.push(o); } });
-    const l = etiqueta(el.c, est === "bad" ? "#E62643" : est === "warn" ? "#B87A12" : aprox ? "#55606B" : "#131E29", !!el.grande); l.position.set(ctr.x, Math.max(top, 0.3) + 0.9, ctr.z); if (!m && !el.grande) l.userData.cerca = 24; g.add(l);
+    const l = etiqueta(el.c, est === "bad" ? "#E62643" : est === "warn" ? "#B87A12" : aprox ? "#55606B" : "#131E29", !!el.grande); l.position.set(ctr.x, Math.max(top, 0.3) + 0.9, ctr.z); if (!m && !el.grande) l.userData.cerca = 24; l.userData.area = !!el.grande; g.add(l);
     g.userData = { el, m, est, hit, ctr }; S.add(g); objs.push(g);
   });
   const calle = etiqueta("CALLE HERREROS", "#55606B", true); { const [a, b] = P(4, -5); calle.position.set(a, 0.5, b); } S.add(calle);
+
+  // ---- Capa de flujos y zonas de estocaje (botón "Flujos")
+  const capa = new THREE.Group(); capa.visible = false; S.add(capa);
+  { const pm = M(0xf2c200), [, z1] = P(0, PUERTA.y1), [, z2] = P(0, PUERTA.y2), [x0] = P(-0.2, 0), hp = 4.5;
+    [z1, z2].forEach(z => { const m = new THREE.Mesh(new THREE.BoxGeometry(0.25, hp, 0.25), pm); m.position.set(x0, hp / 2, z); capa.add(m); });
+    const d = new THREE.Mesh(new THREE.BoxGeometry(0.25, 0.25, Math.abs(z2 - z1)), pm); d.position.set(x0, hp, (z1 + z2) / 2); capa.add(d);
+    const l = etiqueta("PUERTA CAMIONES", "#8A6400"); l.position.set(x0 - 1, hp + 1, (z1 + z2) / 2); l.userData.cerca = 140; capa.add(l); }
+  const hex = c => "#" + c.toString(16).padStart(6, "0");
+  ZONAS.forEach(z => z.r.forEach(([x1, x2, y1, y2], i) => {
+    capa.add(franja(x1, x2, y1, y2, 0xf2b632, z.c === "Z8" ? 0.08 : 0.22, 0.035));
+    const pts = [[x1, y1], [x2, y1], [x2, y2], [x1, y2], [x1, y1]].map(([x, y]) => { const [a, b] = P(x, y); return new THREE.Vector3(a, 0.06, b); });
+    const ln = new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), new THREE.LineDashedMaterial({ color: 0xb07d00, dashSize: 0.6, gapSize: 0.35 })); ln.computeLineDistances(); capa.add(ln);
+    if (!i) { const l = etiqueta(z.c + " " + z.n, "#8A6400"); const [a, b] = P((x1 + x2) / 2, (y1 + y2) / 2); l.position.set(a, 0.9, b); l.userData.cerca = 140; capa.add(l); } }));
+  const hilos = []; // por flujo: materiales de cinta y puntos que avanzan
+  const bola = new THREE.SphereGeometry(0.22, 10, 8), punta = new THREE.ConeGeometry(0.45, 1.1, 3);
+  FLUJOS.forEach((f, fi) => {
+    const mat = M(f.col, { transparent: true, opacity: 0.9, emissive: f.col, emissiveIntensity: 0.25 }), h = { mat, tr: [], pts: null };
+    f.t.forEach(t => {
+      const v3 = t.map(([x, y]) => { const [a, b] = P(x, y); return new THREE.Vector3(a, 0.07 + fi * 0.004, b); });
+      let L = 0; const seg = [];
+      for (let i = 1; i < v3.length; i++) { const a = v3[i - 1], b = v3[i], d = a.distanceTo(b); seg.push([a, b, L, d]); L += d;
+        const m = new THREE.Mesh(new THREE.PlaneGeometry(d + 0.45, 0.45), mat); m.rotation.set(-Math.PI / 2, 0, Math.atan2(-(b.z - a.z), b.x - a.x)); m.position.copy(a).lerp(b, 0.5); capa.add(m); }
+      const [a, b] = seg.at(-1), cn = new THREE.Mesh(punta, mat); cn.position.copy(b); cn.position.y = 0.3; cn.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), b.clone().sub(a).normalize()); capa.add(cn);
+      const n = Math.max(1, Math.floor(L / 4)), im = new THREE.InstancedMesh(bola, mat, n); capa.add(im); h.tr.push({ seg, L, n, im }); });
+    hilos.push(h); });
+  const m4 = new THREE.Matrix4(), pos = new THREE.Vector3();
+  const mueveFlujos = t => hilos.forEach(h => h.tr.forEach(({ seg, L, n, im }) => { for (let k = 0; k < n; k++) { const s = ((t * 2.2 + k * L / n) % L);
+    const g = seg.find(q => s <= q[2] + q[3]) || seg.at(-1); pos.copy(g[0]).lerp(g[1], Math.min(1, (s - g[2]) / g[3])); pos.y = 0.3; im.setMatrixAt(k, m4.makeTranslation(pos.x, pos.y, pos.z)); } im.instanceMatrix.needsUpdate = true; }));
+  const resalta = fi => hilos.forEach((h, i) => { const on = fi == null || fi < 0 || fi === i; h.mat.opacity = on ? 0.9 : 0.12; h.tr.forEach(q => q.im.visible = on); });
+  const leyenda = document.createElement("div"); leyenda.className = "n3d-flu"; leyenda.hidden = true; v.appendChild(leyenda);
+  leyenda.innerHTML = `<b>Propuesta de flujos</b><span class="code">pendiente de validar</span>` + FLUJOS.map((f, i) => `<div><i style="background:${hex(f.col)}"></i>${i + 1}. ${esc(f.n)}</div>`).join("") + `<div><i style="background:#F2B632;outline:1px dashed #B07D00"></i>Zonas de estocaje Z1-Z8</div>`;
+  const verFlujos = on => { capa.visible = on; leyenda.hidden = !on; bFl.textContent = on ? "Ocultar flujos" : "Flujos"; if (!on) resalta(null); pinta(); };
 
   // Postproceso: oclusión ambiental (sombras de contacto en rincones y bajo las máquinas). Si falla, se dibuja sin él.
   let comp = null;
@@ -355,13 +426,28 @@ export async function montaNave(root, ctx, d, estadoDe) {
     { t: "Almacén", x: 104, y: 15, o: [-16, 14, 6], d: "Almacén detrás del tabique de H15, con la carretilla elevadora. Las estanterías están pendientes del croquis." },
   ];
   const tour = document.createElement("div"); tour.className = "n3d-tour"; tour.hidden = true; v.appendChild(tour);
-  let paso = 0;
-  const parada = i => { paso = (i + PARADAS.length) % PARADAS.length; const s = PARADAS[paso]; elegir(null);
-    if (!s.o) vuela(ini()); else { const [a, b] = P(s.x, s.y); vuela([a + s.o[0], s.o[1], b + s.o[2]], [a, 0, b]); }
-    tour.innerHTML = `<div class="n3d-tour-h"><b>${esc(s.t)}</b><span class="code">${paso + 1} / ${PARADAS.length}</span></div><p>${esc(s.d)}</p>
-      <div class="row" style="gap:6px"><button type="button" class="btn ghost sm" data-k="-1">Anterior</button><button type="button" class="btn sm" data-k="1">${paso === PARADAS.length - 1 ? "Volver al inicio" : "Siguiente"}</button><span class="n3d-sp"></span><button type="button" class="btn ghost sm" data-k="0">Salir</button></div>`; };
-  tour.addEventListener("click", e => { const b = e.target.closest("button[data-k]"); if (!b) return; const k = +b.dataset.k; if (!k) { tour.hidden = true; return; } parada(paso + k); });
-  root.querySelector("#n3d_tr").onclick = () => { const ya = !tour.hidden; tour.hidden = false; parada(ya ? paso : 0); };
+  const VISITA = [
+    { t: "Flujos de la nave", f: -1, x: 58, y: 15, o: null, d: "Propuesta: el camión entra por la puerta izquierda de la fachada. El material se corta en la nave norte, se monta en la sur, se pinta y se seca al fondo y vuelve a la entrada para cargar. Las bolas avanzan en el sentido del flujo." },
+    { t: "1. Recepción y stock", f: 0, x: 16, y: 16, o: [-12, 22, 18], d: "El camión entra por la puerta izquierda de la fachada y descarga en Z1. El tablero va a Z2 (nave norte) y los perfiles a Z3 (calderería)." },
+    { t: "2. Corte y mecanizado", f: 1, x: 60, y: 22, o: [-14, 18, 16], d: "De Z2 al polipasto con ventosa y a la Selco. Después CNC o escuadradoras, canteadora y tupí. Las piezas esperan en Z4, junto al enlace de pasillos." },
+    { t: "3. Carpintería", f: 2, x: 55, y: 10, o: [-6, 18, 18], d: "De Z4 bajan por el enlace H9-H10 y el pasillo central a los 6 bancos. Lo montado espera en Z5, delante de la cabina de pintura." },
+    { t: "4. Calderería", f: 3, x: 40, y: 7, o: [-8, 16, 16], d: "Perfil de Z3 a la sierra de cinta, curvadora y taladro, soldadura y, por el pasillo central, a Z5." },
+    { t: "5. Pintura y secado", f: 4, x: 76, y: 8, o: [-8, 16, 16], d: "De Z5 a la cabina de pintura y a la cabina de secado (Z6)." },
+    { t: "6. Expedición y carga", f: 5, x: 50, y: 10, o: [0, 30, 26], d: "Del secado, por el pasillo central, al producto terminado (Z7) junto a la fachada, y de ahí al camión en la puerta de la nave norte." },
+    { t: "7. Inventario reutilizable", f: 6, x: 55, y: 20.6, o: [0, 32, 24], d: "Bastidores, mesas, tarimas y barandillas salen del almacén por el pasillo de la nave norte hasta el camión, y a la vuelta del montaje regresan por el mismo pasillo al almacén (Z8)." },
+    { t: "Zonas de estocaje", f: -1, planta: 1, d: "Ocho zonas marcadas en el suelo: Z1 recepción, Z2 tablero, Z3 metal, Z4 piezas cortadas, Z5 pendiente de pintura, Z6 secado, Z7 producto terminado y Z8 almacén de inventario reutilizable." },
+  ];
+  let paso = 0, LISTA = PARADAS;
+  const parada = i => { paso = (i + LISTA.length) % LISTA.length; const s = LISTA[paso]; elegir(null);
+    if (s.f != null) resalta(s.f);
+    if (s.planta) vuela([0, 115, 0.01]); else if (!s.o) vuela(ini()); else { const [a, b] = P(s.x, s.y); vuela([a + s.o[0], s.o[1], b + s.o[2]], [a, 0, b]); }
+    tour.innerHTML = `<div class="n3d-tour-h"><b>${esc(s.t)}</b><span class="code">${paso + 1} / ${LISTA.length}</span></div><p>${esc(s.d)}</p>
+      <div class="row" style="gap:6px"><button type="button" class="btn ghost sm" data-k="-1">Anterior</button><button type="button" class="btn sm" data-k="1">${paso === LISTA.length - 1 ? "Volver al inicio" : "Siguiente"}</button><span class="n3d-sp"></span><button type="button" class="btn ghost sm" data-k="0">Salir</button></div>`; };
+  tour.addEventListener("click", e => { const b = e.target.closest("button[data-k]"); if (!b) return; const k = +b.dataset.k; if (!k) { tour.hidden = true; resalta(null); pinta(); return; } parada(paso + k); });
+  const abre = lista => { const ya = !tour.hidden && LISTA === lista; LISTA = lista; tour.hidden = false; parada(ya ? paso : 0); };
+  root.querySelector("#n3d_tr").onclick = () => { resalta(null); abre(PARADAS); };
+  const bFl = root.querySelector("#n3d_fl"); bFl.onclick = () => verFlujos(!capa.visible);
+  root.querySelector("#n3d_vf").onclick = () => { verFlujos(true); abre(VISITA); };
   // Ir a una máquina desde fuera (p. ej. #/mant/nave/MAQ-05)
   const enfoca = cod => { const g = objs.find(o => o.userData.el.c === cod); if (!g) return; const c = g.userData.ctr; elegir(g); vuela([c.x + 9, 13, c.z + 16], [c.x, 0, c.z]); };
   const loop = () => {
@@ -369,6 +455,7 @@ export async function montaNave(root, ctx, d, estadoDe) {
     if (viaje) { const k = Math.min(1, (performance.now() - viaje.t0) / 1400), e = suave(k);
       cam.position.lerpVectors(viaje.p0, viaje.p1, e); ctl.target.lerpVectors(viaje.q0, viaje.q1, e); sucio = true; if (k === 1) viaje = null; }
     const mueve = ctl.update() || !!viaje;
+    if (capa.visible) { mueveFlujos(performance.now() / 1000); sucio = true; if (!mueve) { verEtq(); R.render(S, cam); sucio = false; } }
     // En movimiento se dibuja sin oclusión ambiental; al parar, un fotograma con todo el acabado
     const ahora = performance.now(), dt = ahora - tAnt; tAnt = ahora;
     if (mueve) { verEtq(); R.render(S, cam); if (movAnt) mide(dt); quieto = 0; sucio = true; }
