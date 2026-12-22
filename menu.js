@@ -56,7 +56,7 @@ export function vMenu(ctx) {
     ["Administración", [
       ["compras", "Compras", "Facturas de proveedores, revisión e imputación a proyectos.", "#/compras", can("compras")],
       ["contactos", "Contactos", "Clientes y proveedores: datos de empresa y personas de contacto.", "#/contactos", can("contactos")],
-      ["cartera", "Cartera", "Venta y coste por proyecto, sincronizada con el Excel de planificación.", "#/cartera", can("cartera")],
+      ["cartera", "Cartera", "Venta y coste por proyecto.", "#/cartera", can("cartera")],
     ]],
     ["Dirección", [
       ["indicadores", "Indicadores", "Proyectos activos, saturación del taller y próximas cargas.", "#/panel", can("panel")],
