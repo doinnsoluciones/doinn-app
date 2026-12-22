@@ -1,6 +1,7 @@
 // Planificación (proyectos, personal con pincel, estadísticas, pantalla de taller), ausencias y pestaña Equipo
 const V = new URL(import.meta.url).search;
 const { ESTADOS_COM, COL_COM, GRUPOS_COM, estadoCom, confirmado, caido, riesgos, neonOn, setNeon, ordenProyectos, avanceFab } = await import("./estados.js" + V);
+const { ventana, desplaza, sigueVisible } = await import("./plan-lib.js" + V);
 
 const FASES = ["Montaje", "Desmontaje", "Carga", "Descarga", "Fábrica"];
 // Colores y abreviaturas del Gantt (los mismos que en Power Apps)
@@ -191,9 +192,11 @@ export async function vPlan(ctx, modo, ini, opt = {}) {
   // Empieza en el día actual; la pantalla de taller muestra dos semanas completas desde el lunes
   const base = ini ? pd(ini) : (() => { const t = new Date(); t.setHours(0, 0, 0, 0); if (tv) t.setDate(t.getDate() - ((t.getDay() + 6) % 7)); return t; })();
   // Se pintan días de más a cada lado (se llega con el scroll horizontal); d0/d1 son los extremos de la ventana visible
-  const EXT = tv ? 0 : Math.min(NDIAS, 28);
-  const dias = Array.from({ length: NDIAS + 2 * EXT }, (_, i) => { const d = new Date(base); d.setDate(d.getDate() + i - EXT); return iso(d); });
-  const d0 = dias[EXT], d1 = dias[EXT + NDIAS - 1], dd0 = dias[0];
+  // Hacia atrás, como mucho 3 días antes de hoy (plan-lib.js); el pasado se consulta con la flecha ‹
+  const EXT = tv ? 0 : Math.min(NDIAS, 28), d0 = iso(base), hoy = iso(new Date());
+  const VEN = tv ? { izq: 0, tope: true } : ventana(d0, hoy, EXT), IZQ = VEN.izq;
+  const dias = Array.from({ length: IZQ + NDIAS + EXT }, (_, i) => suma(d0, i - IZQ));
+  const d1 = dias[IZQ + NDIAS - 1], dd0 = dias[0];
   const movil = ($app.clientWidth || 1000) < 600;
   const NW = tv ? 300 : modo === "proyectos" ? (movil ? 130 : 300) : (movil ? 110 : 220);
   const COLW = tv ? Math.floor((($app.clientWidth || 1600) - NW - 4) / 14) : Math.max(ANCHO, Math.floor((($app.clientWidth || 1000) - NW - 2) / NDIAS));
@@ -239,8 +242,8 @@ export async function vPlan(ctx, modo, ini, opt = {}) {
     const visibles = S.proyectos.filter(p => !p.archivado).filter(p => p.estado !== "Cerrado" || (p.fecha_descarga && p.fecha_descarga >= dd0))
       .filter(p => { if (!S.planFront) return true; const f = fronts.find(o => o.nombre === S.planFront); return f ? p.front_id === f.id : p.front_nombre === S.planFront; })
       .filter(p => S.planEst.includes(estadoCom(p)))
-      // Se listan todos los proyectos que no han terminado antes del periodo visible, aunque no tengan fases en estas fechas
-      .map(p => ({ p, f: fasesProyecto(p) })).filter(x => !x.f.length || x.f.some(([, , b]) => b >= dd0));
+      // Los proyectos desaparecen cuando su última fase sale de los días visibles; los futuros se listan aunque no tengan fases en estas fechas
+      .map(p => ({ p, f: fasesProyecto(p) })).filter(x => sigueVisible(x.f, dd0));
     const ocultosAqui = visibles.filter(x => S.ocultos.includes(x.p.id));
     const ps = visibles.filter(x => !S.ocultos.includes(x.p.id)).sort((a, b) => ordenProyectos(a.p, b.p));
     if (!tv) filtros = `<div class="pfil">
@@ -370,10 +373,13 @@ export async function vPlan(ctx, modo, ini, opt = {}) {
   { w.classList.add("fija"); ajustaAlto(); if (!window.__altoPlan) { window.__altoPlan = 1; addEventListener("resize", () => { const g = document.querySelector(".gwrap.fija"); if (g) { ajustaAlto(); } }); } }
   if (opt.scrollTop) w.scrollTop = opt.scrollTop;
   if (scroll0 != null) w.scrollLeft = scroll0;
-  else if (ini && EXT) w.scrollLeft = EXT * COLW;
+  else if (ini && EXT && d0 !== hoy) w.scrollLeft = IZQ * COLW;
   else { const h = $app.querySelector(".gd.hoy"); if (w && h && !tv && w.scrollWidth - w.clientWidth > COLW * 4) w.scrollLeft = Math.min(w.scrollWidth - w.clientWidth, Math.max(0, h.offsetLeft - NW - (COLW * 3))); }
   // Scroll horizontal continuo: al acercarse a un extremo se desplaza la ventana de días sin perder la posición
-  if (EXT) { let te; w.addEventListener("scroll", () => { clearTimeout(te); te = setTimeout(() => { const x = w.scrollLeft, m = w.scrollWidth - w.clientWidth; if (m <= 0) return; if (x < COLW * 2) vPlan(ctx, modo, suma(d0, -EXT), { ...opt, scroll: x + EXT * COLW, scrollTop: w.scrollTop, silencioso: true }); else if (x > m - COLW * 2) vPlan(ctx, modo, suma(d0, EXT), { ...opt, scroll: x - EXT * COLW, scrollTop: w.scrollTop, silencioso: true }); }, 150); }); }
+  if (EXT) {
+    const mueve = (n, x) => { const v = desplaza(d0, hoy, EXT, n); vPlan(ctx, modo, v.d0, { ...opt, scroll: Math.max(0, x + v.cols * COLW), scrollTop: w.scrollTop, silencioso: true }); };
+    let te; w.addEventListener("scroll", () => { clearTimeout(te); te = setTimeout(() => { const x = w.scrollLeft, m = w.scrollWidth - w.clientWidth; if (m <= 0) return; if (x < COLW * 2 && !VEN.tope) mueve(-EXT, x); else if (x > m - COLW * 2) mueve(EXT, x); }, 150); });
+  }
   const bmn = $("bmin"); if (bmn) bmn.onclick = () => { S.planMin = !S.planMin; lsSet("doinn_plan_min", S.planMin); re({ scroll: w.scrollLeft, scrollTop: w.scrollTop, silencioso: true }); };
   const bm = $("bmas"); if (bm) bm.onclick = () => { S.verInfo = !S.verInfo; const pi = $app.querySelector(".pinfo"); if (pi) pi.classList.toggle("ver", S.verInfo); ajustaAlto(); };
   if (tv) {

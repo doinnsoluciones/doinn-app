@@ -1,0 +1,44 @@
+// Pruebas de la ventana de la planificación: node --test tests/plan.test.mjs
+import test from "node:test";
+import assert from "node:assert/strict";
+import { ventana, desplaza, sigueVisible, suma } from "../plan-lib.js";
+
+const HOY = "2026-12-22";
+
+test("al abrir se ven como mucho 3 días antes de hoy", () => {
+  assert.deepEqual(ventana(HOY, HOY, 28), { limite: "2026-12-19", izq: 3, primero: "2026-12-19", tope: true });
+});
+
+test("avanzando, el scroll a la izquierda se para en el límite", () => {
+  assert.equal(ventana("2027-01-05", HOY, 28).primero, "2026-12-19");
+  const lejos = ventana("2027-03-01", HOY, 28);
+  assert.equal(lejos.izq, 28);
+  assert.equal(lejos.tope, false);
+});
+
+test("con la flecha atrás se consulta el pasado sin límite", () => {
+  const v = ventana("2026-12-08", HOY, 28);
+  assert.equal(v.limite, null);
+  assert.equal(v.primero, "2026-11-10");
+});
+
+test("al desplazar la ventana, un mismo día queda en la misma posición", () => {
+  for (const [d0, n] of [[HOY, 28], ["2027-01-19", 28], ["2027-03-01", -28], ["2027-01-25", -28], ["2026-10-01", -28], ["2026-10-01", 28]]) {
+    const r = desplaza(d0, HOY, 28, n);
+    assert.equal(suma(ventana(r.d0, HOY, 28).primero, r.cols), ventana(d0, HOY, 28).primero);
+  }
+});
+
+test("el scroll a la izquierda desde el futuro nunca pasa del límite", () => {
+  const r = desplaza("2027-01-25", HOY, 28, -28);
+  assert.ok(r.d0 >= HOY);
+  assert.equal(ventana(r.d0, HOY, 28).primero, "2026-12-19");
+});
+
+test("un proyecto desaparece cuando su última fase sale de los días visibles", () => {
+  const f = fin => [["Carga", "2026-12-01", "2026-12-01"], ["Descarga", fin, fin]];
+  assert.equal(sigueVisible(f("2026-12-18"), "2026-12-19"), false);
+  assert.equal(sigueVisible(f("2026-12-19"), "2026-12-19"), true);
+  assert.equal(sigueVisible(f("2027-01-10"), "2026-12-19"), true);
+  assert.equal(sigueVisible([], "2026-12-19"), true);
+});
