@@ -254,6 +254,7 @@ export function vFicha(ctx, p) {
         if (conRango && f && ini && (f < ini || f > fin)) return err(`${pf}_f_${i}`, `Vehículo ${n + 1} de ${fase.toLowerCase()}: la fecha queda fuera de la ${fase.toLowerCase()} (${ddmm(ini)}${fin !== ini ? "–" + ddmm(fin) : ""}). Amplía «Hasta» o cambia la fecha.`);
       }
     }
+    if (!nuevo && row.estado_com === "Cancelado" && p.estado_com !== "Cancelado" && !confirm(`¿Pasar «${p.nombre || p.codigo}» a Cancelado?\n\nDeja de sumar en la cartera y de salir en Proyectos y Planificación.`)) return;
     $("bsave").disabled = true;
     const r = nuevo ? await sb.from("proyectos").insert(row).select().single() : await sb.from("proyectos").update(row).eq("id", p.id).select().single();
     $("bsave").disabled = false;

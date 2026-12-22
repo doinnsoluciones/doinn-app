@@ -2,6 +2,7 @@
 // Los importes viven en «proyectos_comercial», protegida en la base de datos: OT y taller no la pueden leer.
 const V = new URL(import.meta.url).search;
 const { COL_COM } = await import("./estados.js" + V);
+const { COMERCIAL, reparte, actuales, iguales, lineas, delicado } = await import("./cartera-lib.js" + V);
 
 const MESES = ["Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio", "Julio", "Agosto", "Septiembre", "Octubre", "Noviembre", "Diciembre"];
 const ESTADOS = ["Pendiente", "Confirmado", "Cancelado"];
@@ -15,6 +16,25 @@ const leeNum = t => { t = String(t).replace(/[€\s]/g, ""); if (!t) return null
 const eurK = n => { n = Number(n) || 0; const a = Math.abs(n); return a >= 1e6 ? (n / 1e6).toLocaleString("es-ES", { maximumFractionDigits: 1 }) + " M€" : a >= 1e3 ? Math.round(n / 1e3).toLocaleString("es-ES") + " k€" : Math.round(n) + " €"; };
 const pct = n => n == null || !isFinite(n) ? "" : Math.round(n * 100) + " %";
 const ls = { get: (k, d) => { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch { return d; } }, set: (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { } } };
+
+const ICO_HIST = `<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>`;
+// valor de un campo tal como se lee en pantalla
+const verValor = (campo, x) => x == null || x === "" ? "vacío" : COMERCIAL.includes(campo) ? eur(x) : campo.startsWith("evento_") ? new Date(x + "T00:00").toLocaleDateString("es-ES", { day: "2-digit", month: "2-digit", year: "numeric" }) : String(x);
+
+// Pregunta con botones propios; devuelve true solo si se pulsa el botón de aceptar
+function confirma(esc, titulo, texto, si) {
+  return new Promise(ok => {
+    const m = document.createElement("div"); m.className = "modal";
+    m.innerHTML = `<div class="card mbox" role="alertdialog" aria-modal="true" aria-label="${esc(titulo)}"><h2 style="margin:0 0 8px">${esc(titulo)}</h2><p style="margin:0 0 16px">${esc(texto)}</p>
+      <div class="row" style="gap:8px;justify-content:flex-end"><button class="btn ghost" data-r="">No, dejarlo como estaba</button><button class="btn lime" data-r="1">${esc(si)}</button></div></div>`;
+    const fin = v => { removeEventListener("keydown", tecla); m.remove(); ok(v); };
+    const tecla = e => { if (e.key === "Escape") fin(false); };
+    addEventListener("keydown", tecla);
+    m.onclick = e => { if (e.target === m) fin(false); };
+    m.querySelectorAll("[data-r]").forEach(b => b.onclick = () => fin(!!b.dataset.r));
+    document.body.appendChild(m); m.querySelector("[data-r='']").focus();
+  });
+}
 
 export async function vCartera(ctx) {
   const { $app, S, sb, esc, toast } = ctx;
@@ -180,7 +200,7 @@ export async function vCartera(ctx) {
         const fr = fronts.find(f => f.id === p.front_id);
         return `<tr class="cro ${p.estado_com === "Cancelado" ? "canc" : ""}" style="--fc:${cF(p)}">
         <td>${fdc(p.evento_inicio)}</td>
-        <td class="cn"><a href="#/p/${p.id}">${esc(p.nombre || p.codigo)}</a><small class="code">${esc(p.codigo)}</small></td>
+        <td class="cn"><a href="#/p/${p.id}">${esc(p.nombre || p.codigo)}</a><small class="code">${esc(p.codigo)}</small><button class="chb" data-hist="${p.id}" type="button" title="Historial de cambios" aria-label="Historial de cambios de ${esc(p.nombre || p.codigo)}">${ICO_HIST}</button></td>
         <td>${esc(p.cliente || "—")}</td>
         <td><span class="cfr-ro"><i style="background:${cF(p)}"></i>${esc(fr ? fr.nombre : p.front_nombre || "—")}</span></td>
         <td><span class="pill" style="background:${COL_COM[p.estado_com] || "#ccc"}26;color:var(--ink)">${esc(p.estado_com || "—")}</span></td>
@@ -189,7 +209,7 @@ export async function vCartera(ctx) {
       }
       return `<tr class="${p.estado_com === "Cancelado" ? "canc" : ""}" style="--fc:${cF(p)}">
         <td><input type="date" data-f="fecha" data-id="${p.id}" value="${p.evento_inicio || ""}"></td>
-        <td class="cn"><input data-f="nombre" data-id="${p.id}" value="${esc(p.nombre || "")}" aria-label="Nombre del proyecto"><small class="code"><a href="#/p/${p.id}">${esc(p.codigo)}</a></small></td>
+        <td class="cn"><input data-f="nombre" data-id="${p.id}" value="${esc(p.nombre || "")}" aria-label="Nombre del proyecto"><small class="code"><a href="#/p/${p.id}">${esc(p.codigo)}</a></small><button class="chb" data-hist="${p.id}" type="button" title="Historial de cambios" aria-label="Historial de cambios de ${esc(p.nombre || p.codigo)}">${ICO_HIST}</button></td>
         <td><input data-f="cliente" data-id="${p.id}" value="${esc(p.cliente || "")}"></td>
         <td>${selFront(p)}</td>
         <td><select data-f="estado" data-id="${p.id}" class="cest" style="--c:${COL_COM[p.estado_com] || "#ccc"}">${ESTADOS.map(e => `<option ${e === p.estado_com ? "selected" : ""}>${e}</option>`).join("")}</select></td>
@@ -206,7 +226,7 @@ export async function vCartera(ctx) {
       const cerr = st.pleg.includes(g.m), cf = g.ps.filter(p => p.estado_com === "Confirmado"), pe = g.ps.filter(p => p.estado_com === "Pendiente"), sm = g.ps.filter(suma_);
       return `<tr class="mes" data-g="${g.m}"><td colspan="5"><span class="tg">${cerr ? "▸" : "▾"}</span> ${rot(g.m)} <small class="code">${g.ps.length} proyecto${g.ps.length > 1 ? "s" : ""}${EST_SUMA.length === 2 && cf.length && pe.length ? ` · confirmado ${eur(suma(cf, v))} · pendiente ${eur(suma(pe, v))}` : ""}</small></td><td class="nr">${eur(suma(sm, v))}</td><td class="nr">${sumaK(g.ps)}</td><td colspan="2"></td></tr>${cerr ? "" : g.ps.map(fila).join("")}`;
     };
-    $app.innerHTML = `<div class="cart-top">${barraSync()}<div class="row" style="gap:8px;margin-left:auto"><button class="btn sm ghost" id="ccsv">Descargar Excel (CSV)</button>${vivo && !editaTodo ? "" : `<button class="btn sm ${st.editar ? "" : "lime"}" id="cedit">${st.editar ? "Terminar edición" : `<svg class="ico" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;margin-right:4px"><path d="M4 20h4L19 9l-4-4L4 16v4z"/><path d="M13.5 6.5l4 4"/></svg>Editar`}</button>`}${vivo ? "" : `<button class="btn sm lime" id="cnew">+ Oportunidad</button>`}</div></div>
+    $app.innerHTML = `<div class="cart-top">${barraSync()}<div class="row" style="gap:8px;margin-left:auto"><button class="btn sm ghost" id="chist" title="Quién cambió qué y cuándo">Historial</button><button class="btn sm ghost" id="ccsv">Descargar Excel (CSV)</button>${vivo && !editaTodo ? "" : `<button class="btn sm ${st.editar ? "" : "lime"}" id="cedit">${st.editar ? "Terminar edición" : `<svg class="ico" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;margin-right:4px"><path d="M4 20h4L19 9l-4-4L4 16v4z"/><path d="M13.5 6.5l4 4"/></svg>Editar`}</button>`}${vivo ? "" : `<button class="btn sm lime" id="cnew">+ Oportunidad</button>`}</div></div>
     <div class="kpis">
       <div class="kpi"><span>Venta ${txtSuma || "(marca Confirmado o Pendiente)"}</span><b>${eur(suma(vis.filter(suma_), v))}</b><small>${EST_SUMA.length === 2 ? `${eur(suma(conf, v))} confirmado · ${eur(suma(pend, v))} pendiente` : `${vis.filter(suma_).length} proyectos`}</small></div>
       <div class="kpi"><span>Eventos realizados</span><b>${real.length}</b><small>${eur(suma(real, v))} · ${conf.length - real.length} previstos</small></div>
@@ -262,30 +282,101 @@ export async function vCartera(ctx) {
     $("ccsv").onclick = () => csv(vis, v, k);
     if ($("cnew")) $("cnew").onclick = () => nueva(ctx, fronts, yo, C, pinta);
     if ($("cedit")) $("cedit").onclick = () => { st.editar = !st.editar; pinta(); };
+    if ($("chist")) $("chist").onclick = () => historial();
+    $app.querySelectorAll("[data-hist]").forEach(b => b.onclick = () => historial(+b.dataset.hist));
     // edición en la tabla
     $app.querySelectorAll("[data-f]").forEach(el => el.onchange = async () => {
       const p = S.proyectos.find(x => x.id === +el.dataset.id), f = el.dataset.f, val = el.value;
-      let r;
+      let cambios;
       if (f === "venta" || f === "coste") {
-        const c = C.get(p.id) || { proyecto_id: p.id }, nv = leeNum(val);
-        if (Number.isNaN(nv)) { toast("Importe no válido: usa 1.234,56"); el.value = num(f === "venta" ? c.venta : c.coste_est); return; }
-        const fila = { proyecto_id: p.id, venta: f === "venta" ? nv : c.venta ?? null, coste_est: f === "coste" ? nv : c.coste_est ?? null, updated_at: new Date().toISOString(), updated_por: S.perfil.nombre || S.user.email };
-        r = await sb.from("proyectos_comercial").upsert(fila);
-        if (!r.error) C.set(p.id, { ...c, ...fila });
+        const nv = leeNum(val);
+        if (Number.isNaN(nv)) { toast("Importe no válido: usa 1.234,56"); el.value = num(f === "venta" ? v(p) : k(p)); return; }
+        cambios = { [f === "venta" ? "venta" : "coste_est"]: nv };
       } else {
-        const cambios = f === "estado" ? { estado_com: val }
+        cambios = f === "estado" ? { estado_com: val }
           : f === "cliente" ? { cliente: val.trim().toUpperCase() || null }
           : f === "nombre" ? { nombre: val.trim().toUpperCase() || p.nombre }
           : f === "fecha" ? { evento_inicio: val || null, evento_fin: !p.evento_fin || p.evento_fin === p.evento_inicio || (val && p.evento_fin < val) ? (val || null) : p.evento_fin }
           : { front_id: val ? +val : null, front_nombre: val ? fronts.find(x => x.id === +val).nombre : p.front_nombre };
-        r = await sb.from("proyectos").update(cambios).eq("id", p.id);
-        if (!r.error) Object.assign(p, cambios);
       }
-      if (r.error) return toast("No se pudo guardar: " + r.error.message);
-      toast(f === "estado" && val === "Confirmado" ? "Confirmado: ya aparece en Proyectos y Planificación" : vivo ? "Guardado. Cámbialo también en el Excel o la próxima sincronización lo devolverá" : "Guardado");
-      pinta();
+      await cambia(p.id, cambios);
     });
   };
+  // Guarda solo si los datos siguen como los veía el usuario («esperado»): así nadie pisa sin querer lo que acaba de cambiar otra persona.
+  // Devuelve "" si se guardó o el motivo por el que no.
+  const guarda = async (pid, cambios, esperado) => {
+    const { proyecto, comercial } = reparte(cambios), vista = S.cartVista;
+    const filtra = (q, campos) => Object.keys(campos).reduce((x, c) => esperado[c] == null ? x.is(c, null) : x.eq(c, esperado[c]), q);
+    for (const [tabla, id, campos] of [["proyectos", "id", proyecto], ["proyectos_comercial", "proyecto_id", comercial]]) {
+      if (!Object.keys(campos).length) continue;
+      const com = tabla === "proyectos_comercial";
+      const fila = com ? { ...campos, updated_at: new Date().toISOString(), updated_por: S.perfil.nombre || S.user.email } : campos;
+      const local = x => { if (com) vista.C.set(pid, { ...vista.C.get(pid), ...x }); else Object.assign(S.proyectos.find(y => y.id === pid) || {}, x); };
+      let r = await filtra(sb.from(tabla).update(fila).eq(id, pid), campos).select();
+      if (!r.error && !r.data.length) {
+        const a = await sb.from(tabla).select("*").eq(id, pid).maybeSingle();
+        if (a.error) return a.error.message;
+        if (a.data) {
+          if (iguales(actuales(campos, a.data, a.data), esperado)) return "tu perfil no tiene permiso para cambiarlo";
+          local(a.data); return "otra persona lo acaba de cambiar. Ya ves el dato actual";
+        }
+        if (!com) return "el proyecto ya no existe";
+        r = await sb.from(tabla).insert({ proyecto_id: pid, ...fila }).select();
+      }
+      if (r.error) return r.error.message;
+      local(r.data[0]);
+    }
+    return "";
+  };
+  const repinta = () => { if (document.querySelector("table.cart")) S.cartVista.pinta(); if (S.cartVista.hist) S.cartVista.hist(); };
+  // Cambia datos de un proyecto: confirma si es delicado, guarda y ofrece «Deshacer»
+  const cambia = async (pid, cambios) => {
+    const p = S.proyectos.find(x => x.id === pid), antes = actuales(cambios, p, S.cartVista.C.get(pid));
+    if (iguales(antes, cambios)) return repinta();
+    const que = delicado(antes, cambios), l = lineas(antes, cambios), nom = p.nombre || p.codigo;
+    if (que && !await confirma(esc, que === "cancelar" ? "¿Cancelar el proyecto?" : "¿Es correcto este importe?",
+      que === "cancelar" ? `«${nom}» pasará a Cancelado: deja de sumar en la cartera y de salir en Proyectos y Planificación.` : `«${nom}» · ${l.map(x => `${x.etiqueta}: de ${verValor(x.campo, x.antes)} a ${verValor(x.campo, x.despues)}`).join(" · ")}`,
+      que === "cancelar" ? "Sí, cancelar proyecto" : "Sí, guardar")) return repinta();
+    const mal = await guarda(pid, cambios, antes);
+    repinta();
+    if (mal) return toast("No se pudo guardar: " + mal, { ms: 5000 });
+    toast(cambios.estado_com === "Confirmado" ? "Confirmado: ya aparece en Proyectos y Planificación" : "Guardado", {
+      texto: "Deshacer", ms: 8000, fn: async () => {
+        const e = await guarda(pid, antes, cambios);
+        repinta();
+        toast(e ? "No se pudo deshacer: " + e : "Deshecho · " + l.map(x => `${x.etiqueta}: ${verValor(x.campo, x.antes)}`).join(" · "), { ms: 5000 });
+      },
+    });
+  };
+  // Historial: de un proyecto, o los últimos cambios de toda la cartera (sin pid)
+  const historial = pid => {
+    const m = document.createElement("div"); m.className = "modal";
+    const p0 = pid && S.proyectos.find(x => x.id === pid), puedeVolver = !vivo || editaTodo;
+    m.innerHTML = `<div class="card mbox chist" role="dialog" aria-modal="true" aria-label="Historial de cambios"><div class="row" style="justify-content:space-between"><h2 style="margin:0">Historial de cambios</h2><button class="link" id="hx">Cerrar</button></div>
+      <p class="hint">${p0 ? `<b>${esc(p0.nombre || "")}</b> · ${esc(p0.codigo)}` : "Últimos 200 cambios de toda la cartera."}</p><div id="hl"><p class="code">Cargando…</p></div></div>`;
+    document.body.appendChild(m);
+    const cierra = () => { S.cartVista.hist = null; removeEventListener("hashchange", cierra); m.remove(); };
+    addEventListener("hashchange", cierra);
+    m.querySelector("#hx").onclick = cierra; m.onclick = e => { if (e.target === m) cierra(); };
+    const carga = async () => {
+      let q = sb.from("cartera_historial").select("*").order("fecha", { ascending: false }).order("id", { ascending: false }).limit(200);
+      if (pid) q = q.eq("proyecto_id", pid);
+      const { data, error } = await q, hl = m.querySelector("#hl");
+      if (error) { hl.innerHTML = `<p>${["42P01", "PGRST205"].includes(error.code) ? "El historial todavía no está activado en la base de datos." : "No se pudo leer el historial: " + esc(error.message)}</p>`; return; }
+      hl.innerHTML = data.map((h, i) => {
+        const p = S.proyectos.find(x => x.id === h.proyecto_id), l = lineas(h.antes, h.despues);
+        const vuelve = puedeVolver && h.tipo === "cambio" && p && !iguales(h.antes, actuales(h.antes, p, S.cartVista.C.get(p.id)));
+        const f = new Date(h.fecha);
+        return `<div class="chi"><div class="chi-q"><b>${esc(h.quien || "—")}</b> · ${f.toLocaleDateString("es-ES", { day: "2-digit", month: "2-digit", year: "2-digit" })} ${f.toLocaleTimeString("es-ES", { hour: "2-digit", minute: "2-digit" })}${pid ? "" : `<br><span class="chi-p">${esc(h.nombre || h.codigo || "")}</span> <small class="code">${esc(h.codigo || "")}</small>`}</div>
+          ${h.tipo === "alta" ? `<div>Proyecto creado</div>` : h.tipo === "borrado" ? `<div class="neg">Proyecto borrado</div>` : ""}
+          ${h.tipo === "alta" ? "" : l.map(x => `<div class="chi-l"><span>${x.etiqueta}</span> ${h.tipo === "borrado" ? esc(verValor(x.campo, x.antes)) : `<s>${esc(verValor(x.campo, x.antes))}</s> → <b>${esc(verValor(x.campo, x.despues))}</b>`}</div>`).join("")}
+          ${vuelve ? `<button class="btn sm ghost" data-v="${i}">${l.length === 1 ? (l[0].antes == null ? "Volver a dejarlo vacío" : "Volver a " + esc(verValor(l[0].campo, l[0].antes))) : "Volver a los valores de antes"}</button>` : ""}</div>`;
+      }).join("") || `<p>Sin cambios desde que se activó el historial (22/12/2026).</p>`;
+      hl.querySelectorAll("[data-v]").forEach(b => b.onclick = () => { b.disabled = true; const h = data[+b.dataset.v]; cambia(h.proyecto_id, h.antes); });
+    };
+    S.cartVista.hist = carga; carga();
+  };
+  S.cartVista = { C, pinta, hist: null };
   pinta();
   if (S.cartAbreDetalle) { S.cartAbreDetalle = false; detalleSync(); }
 }

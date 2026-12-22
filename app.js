@@ -28,7 +28,13 @@ const pd = s => s ? new Date(s + "T00:00:00") : null;
 const fd = s => s ? pd(s).toLocaleDateString("es-ES", { day: "2-digit", month: "2-digit" }) : "—";
 const dias = s => s ? Math.round((pd(s) - hoy()) / 864e5) : null;
 const pct = (a, b) => b ? Math.round(100 * a / b) : 0;
-function toast(m) { const t = document.getElementById("toast"); t.textContent = m; t.classList.add("on"); clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove("on"), 2600); }
+// Aviso breve. Opcional: { texto, fn } añade un botón (p. ej. «Deshacer») y { ms } cambia cuánto dura
+function toast(m, { texto, fn, ms = 2600 } = {}) {
+  const t = document.getElementById("toast"), fuera = () => t.classList.remove("on", "conbot");
+  t.textContent = m; t.classList.toggle("conbot", !!fn); t.classList.add("on");
+  if (fn) { const b = document.createElement("button"); b.type = "button"; b.textContent = texto; b.onclick = () => { clearTimeout(toast.t); fuera(); fn(); }; t.append(b); }
+  clearTimeout(toast.t); toast.t = setTimeout(fuera, ms);
+}
 // Perfiles de usuario: deciden qué ve y qué hace cada persona. El rol técnico (para la base de datos) se deriva del perfil.
 const PERFILES = [
   ["superadmin", "SuperAdmin", "Control total: usuarios, borrar proyectos, cualquier marca"],
