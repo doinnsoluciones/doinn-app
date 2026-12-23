@@ -2,7 +2,7 @@
 const V = new URL(import.meta.url).search;
 const { ESTADOS_COM, COL_COM, GRUPOS_COM, estadoCom, confirmado, caido, riesgos, neonOn, setNeon, ordenProyectos, avanceFab } = await import("./estados.js" + V);
 const { aplicaTema } = await import("./cabecera.js" + V);
-const { DIAS_TALLER, ventana, desplaza, sigueVisible, cambioSemana, lunesDe } = await import("./plan-lib.js" + V);
+const { DIAS_TALLER, ventana, desplaza, sigueVisible, cambioSemana, lunesDe, tocaRecargar } = await import("./plan-lib.js" + V);
 
 const FASES = ["Montaje", "Desmontaje", "Carga", "Descarga", "Fábrica"];
 // Colores y abreviaturas del Gantt (los mismos que en Power Apps)
@@ -718,13 +718,22 @@ export function vTv(ctx) {
     b.innerHTML = `${SEC.map(v => `<i class="${v === vista ? "on" : ""}"></i>`).join("")} ${rota() ? "Rotación activa" : "Solo Recursos"}`;
   };
   pinta();
+  // Que la pantalla no se apague por inactividad (el navegador lo suelta al ocultar la página: se vuelve a pedir en cada giro)
+  let luz = null;
+  const despierta = async () => { if (!navigator.wakeLock || document.visibilityState !== "visible" || (luz && !luz.released)) return;
+    try { const l = await navigator.wakeLock.request("screen"); if (location.hash === "#/tv") luz = l; else l.release(); } catch { } };
+  despierta();
+  const abierta = Date.now();
   const id = setInterval(async () => {
     if (location.hash !== "#/tv") return fin();
     t++; k++;
+    despierta();
+    // Cada madrugada se recarga sola para coger la última versión de Roubo; si no hay red, lo intenta en el siguiente giro
+    if (tocaRecargar(abierta, new Date())) { try { if ((await fetch("index.html", { cache: "no-store" })).ok) return location.reload(); } catch { } }
     if (t % 4 === 0) { try { await ctx.recargar(); } catch { } }
     pinta();
   }, 15000);
-  const fin = () => { clearInterval(id); document.body.classList.remove("tv"); aplicaTema(); const b = document.getElementById("tvrota"); if (b) b.remove(); window.removeEventListener("hashchange", sal); };
+  const fin = () => { clearInterval(id); if (luz) { luz.release().catch(() => { }); luz = null; } document.body.classList.remove("tv"); aplicaTema(); const b = document.getElementById("tvrota"); if (b) b.remove(); window.removeEventListener("hashchange", sal); };
   const sal = () => { if (location.hash !== "#/tv") fin(); };
   window.addEventListener("hashchange", sal);
 }

@@ -34,3 +34,6 @@ export const sigueVisible = (fases, primero) => !fases.length || fases.some(([, 
 
 // Línea de cambio de semana: va al inicio de cada lunes, salvo si es la primera columna (i = 0), que no tiene domingo a su izquierda
 export const cambioSemana = (dia, i) => i > 0 && pd(dia).getUTCDay() === 1;
+
+// Pantalla de taller: se recarga entre las 4 y las 5 de la mañana si lleva más de 2 horas abierta (una vez por noche)
+export const tocaRecargar = (abierta, ahora) => ahora.getHours() === 4 && ahora.getTime() - abierta > 2 * 36e5;
