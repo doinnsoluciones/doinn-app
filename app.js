@@ -60,7 +60,7 @@ const CAP = {
   cargar: ["encargado", "team_leader", "logistica", "ot"], cargaExtras: ["front"], retorno: ["front"], equipo: ["front"],
   incidencias: "*", escaner: "*", marcarProd: ["front", "encargado", "team_leader"],
   panel: "-op", muelleVer: "-op", invVer: "-op", invEditar: ["front", "ot", "encargado", "team_leader", "logistica", "administracion"], invForzar: ["front", "encargado", "team_leader"],
-  cartera: ["front", "administracion"], carteraEditar: ["front", "administracion"], contactos: ["front", "administracion"], compras: ["front", "administracion"], comprasEditar: ["administracion"], presupuestos: ["front", "administracion"], calculadora: ["front", "administracion", "ot", "encargado", "team_leader"],
+  cartera: ["front", "administracion"], carteraEditar: ["front", "administracion"], carteraCrear: ["front"], contactos: ["front", "administracion"], compras: ["front", "administracion"], comprasEditar: ["administracion"], presupuestos: ["front", "administracion"], calculadora: ["front", "administracion", "ot", "encargado", "team_leader"],
   capacidad: ["encargado", "team_leader"], incidVer: "-op", incidReg: ["front"], usuarios: [], stats: [], horasExtra: ["encargado", "team_leader"], mant: ["encargado", "team_leader", "administracion"],
   historial: ["ot", "encargado", "team_leader"],
   pedidos: ["front", "administracion", "encargado", "team_leader"], recibir: ["logistica", "encargado", "team_leader"],
