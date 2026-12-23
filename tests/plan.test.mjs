@@ -1,7 +1,7 @@
 // Pruebas de la ventana de la planificación: node --test tests/plan.test.mjs
 import test from "node:test";
 import assert from "node:assert/strict";
-import { ventana, desplaza, sigueVisible, suma } from "../plan-lib.js";
+import { ventana, desplaza, sigueVisible, suma, cambioSemana } from "../plan-lib.js";
 
 const HOY = "2026-12-22";
 
@@ -41,4 +41,10 @@ test("un proyecto desaparece cuando su última fase sale de los días visibles",
   assert.equal(sigueVisible(f("2026-12-19"), "2026-12-19"), true);
   assert.equal(sigueVisible(f("2027-01-10"), "2026-12-19"), true);
   assert.equal(sigueVisible([], "2026-12-19"), true);
+});
+
+test("la línea de cambio de semana va en los lunes, salvo en la primera columna", () => {
+  const dias = Array.from({ length: 28 }, (_, i) => suma("2026-12-21", i)); // empieza en lunes
+  assert.deepEqual(dias.filter(cambioSemana), ["2026-12-28", "2027-01-04", "2027-01-11"]);
+  assert.equal(cambioSemana("2026-12-27", 5), false);
 });

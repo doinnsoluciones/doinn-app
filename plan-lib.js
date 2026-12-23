@@ -1,6 +1,8 @@
 // Planificación: qué días y qué proyectos se ven. Funciones puras (sin DOM ni base de datos); pruebas en tests/plan.test.mjs.
 // Norma: la planificación enseña como mucho DIAS_ATRAS días antes de hoy. Lo anterior se consulta con la flecha ‹ de la cabecera.
 export const DIAS_ATRAS = 3;
+// Pantalla de taller: cuatro semanas completas, desde el lunes de la semana actual (no aplica DIAS_ATRAS)
+export const DIAS_TALLER = 28;
 
 const pd = s => new Date(s + "T12:00:00Z");
 export const suma = (s, n) => { const d = pd(s); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
@@ -28,3 +30,6 @@ export function desplaza(d0, hoy, ext, n) {
 
 // Un proyecto se lista si aún no tiene fechas o si alguna de sus fases ([fase, inicio, fin]) termina en el primer día visible o después
 export const sigueVisible = (fases, primero) => !fases.length || fases.some(([, , fin]) => fin >= primero);
+
+// Línea de cambio de semana: va al inicio de cada lunes, salvo si es la primera columna (i = 0), que no tiene domingo a su izquierda
+export const cambioSemana = (dia, i) => i > 0 && pd(dia).getUTCDay() === 1;
