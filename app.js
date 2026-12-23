@@ -713,3 +713,5 @@ sb.auth.onAuthStateChange((ev, session) => {
   if (ev !== "SIGNED_OUT" && S.user && S.perfil && session?.user?.id === S.user.id) { S.user = session.user; return; }
   if (ev === "SIGNED_IN" || ev === "SIGNED_OUT" || ev === "INITIAL_SESSION") setTimeout(() => arrancar(session), 0);
 });
+// Avisa a quien tenga abierta una versión anterior a la publicada
+import("./version.js" + V).then(m => m.vigilaVersion()).catch(() => { });
