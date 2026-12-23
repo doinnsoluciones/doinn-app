@@ -267,8 +267,10 @@ export function vFicha(ctx, p) {
   const bd = $("bdel");
   if (bd) bd.onclick = async () => {
     if (!confirm(`¿Eliminar el proyecto ${p.codigo} y todos sus elementos? No se puede deshacer.`)) return;
-    const { error } = await sb.from("proyectos").delete().eq("id", p.id);
+    const { data, error } = await sb.from("proyectos").delete().eq("id", p.id).select("id");
     if (error) return toast("No se pudo eliminar: " + error.message);
+    // Sin permiso, la base de datos no da error: simplemente no borra nada
+    if (!data.length) return toast("No se ha eliminado: tu perfil no tiene permiso en la base de datos");
     toast("Proyecto eliminado");
     await recargar();
     location.hash = "#/";

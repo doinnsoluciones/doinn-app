@@ -38,8 +38,8 @@ function toast(m, { texto, fn, ms = 2600 } = {}) {
 }
 // Perfiles de usuario: deciden qué ve y qué hace cada persona. El rol técnico (para la base de datos) se deriva del perfil.
 const PERFILES = [
-  ["superadmin", "SuperAdmin", "Control total: usuarios, borrar proyectos, cualquier marca"],
-  ["front", "Front", "Crea y edita proyectos, equipo, retorno, extras de carga, cartera y presupuestos"],
+  ["superadmin", "SuperAdmin", "Control total: usuarios, proyectos y cualquier marca"],
+  ["front", "Front", "Crea, edita y elimina proyectos; equipo, retorno, extras de carga, cartera y presupuestos"],
   ["ot", "Oficina técnica", "Coordinación, despiece, documentación y fases; crea y edita proyectos; marca y deshace fabricación y marca carga (escaneando o a mano)"],
   ["encargado", "Encargado de taller", "Fabricación, carga, inventario y producción del personal de taller"],
   ["team_leader", "Team leader", "Mismos permisos que el encargado"],
@@ -56,7 +56,7 @@ const perfilDe = x => x ? x.perfil || ({ superadmin: "superadmin", admin: "front
 const miPerfil = () => S.perfil && S.perfil.aprobado ? perfilDe(S.perfil) : null;
 // Qué puede hacer cada perfil (el superadmin lo puede todo). "*" = todos menos lectura; "-op" = todos menos operario
 const CAP = {
-  proyEditar: ["front", "ot"], proyCrear: ["front", "ot"], proyBorrar: [], coord: ["front", "ot"], despiece: ["ot"],
+  proyEditar: ["front", "ot"], proyCrear: ["front", "ot"], proyBorrar: ["front"], coord: ["front", "ot"], despiece: ["ot"],
   fabricar: ["encargado", "team_leader", "operario", "ot"], fabEscaner: ["encargado", "team_leader", "operario", "ot"], fabDeshacer: ["encargado", "team_leader", "ot"],
   cargar: ["encargado", "team_leader", "logistica", "ot"], cargaExtras: ["front"], retorno: ["front"], equipo: ["front"],
   incidencias: "*", escaner: "*", marcarProd: ["front", "encargado", "team_leader"],
