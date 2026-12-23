@@ -669,11 +669,10 @@ table.cart tr.mes .tg{display:inline-block;width:14px;color:var(--muted2)}
 table.cart tfoot td{position:sticky;bottom:0;background:var(--card);z-index:2}
 @media(max-width:900px){.cmes{grid-template-columns:repeat(6,minmax(0,1fr))}}
 @media(max-width:520px){.cmes{grid-template-columns:repeat(3,minmax(0,1fr))}.cm b{font-size:13px}}
-/* Front: pastilla llena con el nombre dentro. Estado: su color, más suave. Igual al leer y al editar; !important porque el tema oscuro fuerza el fondo de los select */
-.cart .cfr-p,html table.cart td select.cfr{background:var(--c)!important;color:#131E29;font-weight:600}
-.cart .cfr-p.cl,html table.cart td select.cfr.cl{background:color-mix(in srgb,var(--c) 85%,#131E29)!important;color:#fff}
-.cart .cest-p,html table.cart td select.cest{background:color-mix(in srgb,var(--c) 60%,#fff)!important;color:#131E29;font-weight:600}
-table.cart select.cfr,table.cart select.cest{border-radius:999px;padding:0 10px}
+/* Front y Estado: pastilla llena con letra blanca, igual al leer y al editar; !important porque el tema oscuro fuerza el fondo de los select */
+.cart .cfr-p,.cart .cest-p,html table.cart td select.cfr,html table.cart td select.cest{background:var(--c)!important;color:#fff;font-weight:600}
+.cart .cfr-p,.cart .cest-p{padding:4px 10px 3px;vertical-align:middle} /* 1 px más arriba: la tipografía deja las letras altas y así quedan centradas */
+table.cart select.cfr,table.cart select.cest{border-radius:999px;padding:1px 10px 0}
 table.cart select.cfr option,table.cart select.cest option{background:var(--card);color:var(--ink);font-weight:400}
 table.cart tbody tr:not(.mes) td:first-child{box-shadow:inset 4px 0 0 var(--fc,transparent)}
 .cleg{gap:6px;margin-bottom:6px}

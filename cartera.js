@@ -1,7 +1,6 @@
 // Cartera comercial (sustituye a la pestaña «2026» del Excel). Solo Fronts y dirección (permiso «ve_cartera»).
 // Los importes viven en «proyectos_comercial», protegida en la base de datos: OT y taller no la pueden leer.
 const V = new URL(import.meta.url).search;
-const { COL_COM } = await import("./estados.js" + V);
 const { COMERCIAL, reparte, actuales, iguales, lineas, delicado } = await import("./cartera-lib.js" + V);
 
 const MESES = ["Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio", "Julio", "Agosto", "Septiembre", "Octubre", "Noviembre", "Diciembre"];
@@ -49,7 +48,10 @@ export async function vCartera(ctx) {
   const PAL = ["#2E7CF6", "#E8833A", "#8B5CF6", "#16A085", "#D9467A", "#C9A227", "#0EA5C6", "#7C9A2E"];
   const colF = new Map(fronts.slice().sort((a, b) => a.id - b.id).map((f, i) => [f.id, PAL[i % PAL.length]]));
   const cF = p => colF.get(p.front_id) || "#A0A8B0";
-  const letra = p => ["#2E7CF6", "#8B5CF6", "#D9467A"].includes(cF(p)) ? "cl" : ""; // colores de Front oscuros: letra blanca; el resto, letra oscura
+  // Tono de las pastillas: el color de cada Front o estado oscurecido lo justo para que la letra blanca se lea bien
+  const TONO = { "#2E7CF6": "#2A72E2", "#E8833A": "#BF5A12", "#8B5CF6": "#8558EC", "#16A085": "#12846E", "#D9467A": "#CB4172", "#C9A227": "#8E731B", "#0EA5C6": "#0A809A", "#7C9A2E": "#657E25", "#A0A8B0": "#71777C" };
+  const TONO_EST = { Pendiente: "#A86400", Confirmado: "#558000", Cancelado: "#E32542" };
+  const tF = p => TONO[cF(p)] || cF(p), tE = p => TONO_EST[p.estado_com] || "#71777C";
   const corto = f => { const [n, a] = f.nombre.split(" "); return fronts.filter(x => x.nombre.split(" ")[0] === n).length > 1 && a ? `${n} ${a[0]}.` : n; };
   const yo = S.perfil.operario_id && fronts.find(f => f.id === S.perfil.operario_id);
   S.cart = S.cart || { anio: String(new Date().getFullYear()), front: "", est: ["Confirmado", "Pendiente"], q: "", cli: "", meses: [], desde: "", hasta: "", ord: "fecha", dir: 1, pleg: ls.get("doinn_cart_pleg", []) };
@@ -120,7 +122,7 @@ export async function vCartera(ctx) {
       return `<button class="cm ${st.meses.includes(mm) ? "on" : ""} ${clave === mesHoy ? "hoy" : ""} ${clave > mesHoy ? "fut" : ""}" data-mes="${mm}" title="Filtrar ${n}">
         <span>${n.slice(0, 3)}</span><b title="${psSuma.length ? eur(imp) + " · venta " + txtSuma : ""}">${psSuma.length ? eurK(imp) : "—"}</b>${resumen}</button>`;
     }).join("")}</div>`;
-    const selFront = p => `<select data-f="front" data-id="${p.id}" class="cfr ${letra(p)}" style="--c:${cF(p)}"><option value="">${p.front_id ? "—" : esc(p.front_nombre || "—")}</option>${fronts.map(f => `<option value="${f.id}" ${p.front_id === f.id ? "selected" : ""}>${esc(f.nombre)}</option>`).join("")}</select>`;
+    const selFront = p => `<select data-f="front" data-id="${p.id}" class="cfr" style="--c:${tF(p)}"><option value="">${p.front_id ? "—" : esc(p.front_nombre || "—")}</option>${fronts.map(f => `<option value="${f.id}" ${p.front_id === f.id ? "selected" : ""}>${esc(f.nombre)}</option>`).join("")}</select>`;
     // Por defecto la tabla es de solo lectura; «✎ Editar» activa los campos (solo quien puede editar la cartera)
     const editable = !!st.editar && editaTodo;
     const fdc = d => d ? new Date(d + "T00:00").toLocaleDateString("es-ES", { day: "2-digit", month: "2-digit", year: "2-digit" }) : "—";
@@ -132,8 +134,8 @@ export async function vCartera(ctx) {
         <td>${fdc(p.evento_inicio)}</td>
         <td class="cn"><a href="#/p/${p.id}">${esc(p.nombre || p.codigo)}</a><small class="code">${esc(p.codigo)}</small><button class="chb" data-hist="${p.id}" type="button" title="Historial de cambios" aria-label="Historial de cambios de ${esc(p.nombre || p.codigo)}">${ICO_HIST}</button></td>
         <td>${esc(p.cliente || "—")}</td>
-        <td>${fr || p.front_nombre ? `<span class="pill cfr-p ${letra(p)}" style="--c:${cF(p)}">${esc(fr ? fr.nombre : p.front_nombre)}</span>` : "—"}</td>
-        <td><span class="pill cest-p" style="--c:${COL_COM[p.estado_com] || "#ccc"}">${esc(p.estado_com || "—")}</span></td>
+        <td>${fr || p.front_nombre ? `<span class="pill cfr-p" style="--c:${tF(p)}">${esc(fr ? fr.nombre : p.front_nombre)}</span>` : "—"}</td>
+        <td><span class="pill cest-p" style="--c:${tE(p)}">${esc(p.estado_com || "—")}</span></td>
         <td class="nr">${eur(vv) || "—"}</td><td class="nr">${eur(kk) || "—"}</td>
         <td class="nr">${eur(mg)}</td><td class="nr">${vv && mg != null ? pct(mg / vv) : ""}</td></tr>`;
       }
@@ -142,7 +144,7 @@ export async function vCartera(ctx) {
         <td class="cn"><input data-f="nombre" data-id="${p.id}" value="${esc(p.nombre || "")}" aria-label="Nombre del proyecto"><small class="code"><a href="#/p/${p.id}">${esc(p.codigo)}</a></small><button class="chb" data-hist="${p.id}" type="button" title="Historial de cambios" aria-label="Historial de cambios de ${esc(p.nombre || p.codigo)}">${ICO_HIST}</button></td>
         <td><input data-f="cliente" data-id="${p.id}" value="${esc(p.cliente || "")}"></td>
         <td>${selFront(p)}</td>
-        <td><select data-f="estado" data-id="${p.id}" class="cest" style="--c:${COL_COM[p.estado_com] || "#ccc"}">${ESTADOS.map(e => `<option ${e === p.estado_com ? "selected" : ""}>${e}</option>`).join("")}</select></td>
+        <td><select data-f="estado" data-id="${p.id}" class="cest" style="--c:${tE(p)}">${ESTADOS.map(e => `<option ${e === p.estado_com ? "selected" : ""}>${e}</option>`).join("")}</select></td>
         <td class="nr"><input inputmode="decimal" data-f="venta" data-id="${p.id}" value="${num(vv)}" placeholder="—"><span class="eu">€</span></td>
         <td class="nr"><input inputmode="decimal" data-f="coste" data-id="${p.id}" value="${num(kk)}" placeholder="—"><span class="eu">€</span></td>
         <td class="nr">${eur(mg)}</td><td class="nr">${vv && mg != null ? pct(mg / vv) : ""}</td></tr>`;
