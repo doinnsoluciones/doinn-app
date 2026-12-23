@@ -2342,9 +2342,17 @@ body.tv .gantt.fit .gn.pj.corta b{-webkit-line-clamp:1}
 body.tv .gantt.fit .gn.pj.corta span{white-space:nowrap;text-overflow:ellipsis}
 body.tv .gantt.fit .pl.fases{height:calc(var(--tvh) - 5px);max-height:64px;align-items:stretch}
 body.tv .gantt.fit .pl.fases>div{font-size:11px;justify-content:flex-start;padding:0 4px;text-overflow:clip}
-body.tv .gantt.fit .pl.fases.est>div{font-size:9px;padding:0 2px}
 body.tv .gantt.fit .gn.pj.corta.tr2 .tr{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;white-space:normal}
-body.tv .gantt.comp .pl.nom:has(.corta) small{font-size:1em}
 .pl.nom span.corta{clip-path:inset(0 0 1px)} /* que no asome la tilde de la línea oculta */
 /* PC de taller (cuenta compartida): no abre fichas de proyecto, así que sus nombres no parecen enlaces */
 body.pc-taller #app a[href^="#/p/"]{pointer-events:none;color:inherit;text-decoration:none}
+/* Barras de la planificación: una sola letra (--lt) y todo en mayúsculas */
+.gantt .pl,.gantt .pl>span,.gantt .pl>small,.gantt .pl.multi>div{font-size:var(--lt,9px)!important;text-transform:uppercase;letter-spacing:0}
+.gantt .pl.nom,.gantt .pl.nom>span,.gantt .pl.nom>small{font-weight:600}
+.gantt.celdas .pl.nom>span,body.tv .gantt.fit .pl.nom>span{display:-webkit-box;-webkit-box-orient:vertical;overflow-wrap:anywhere;clip-path:inset(0 0 .16em)}
+.gantt.celdas .gr>.pc .pl.nom,body.tv .gantt.fit .pl.nom{padding:0 2px 0 3px}
+body.tv .gantt.fit .pc:has(>.nom){padding:0 1px}
+body.tv .gantt.fit .pl.fases>div{padding:0 2px 0 3px}
+.gantt .gn.pj span{text-transform:uppercase}
+body.tv .gantt.fit .pl.multi{align-items:stretch}body.tv .gantt.fit .pl.multi:not(.fases){height:calc(var(--tvh) - 5px);max-height:64px}
+body.tv .gantt.fit .pc:has(>.fases){padding:0 1px}
