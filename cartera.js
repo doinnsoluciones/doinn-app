@@ -61,7 +61,6 @@ export async function vCartera(ctx) {
   const st = S.cart;
   if (st.verFront == null) st.verFront = ls.get("doinn_cart_vfront", false);
   const anios = [...new Set(S.proyectos.filter(p => C.has(p.id) && p.evento_inicio).map(p => p.evento_inicio.slice(0, 4)))].sort();
-  if (!anios.includes(st.anio)) anios.push(st.anio);
   const hoy = new Date().toISOString().slice(0, 10);
   const v = p => { const c = C.get(p.id); return c && c.venta != null ? Number(c.venta) : null; };
   const k = p => { const c = C.get(p.id); return c && c.coste_est != null ? Number(c.coste_est) : null; };
@@ -136,6 +135,7 @@ export async function vCartera(ctx) {
     } catch (e) { fin(); toast("No se pudo leer el archivo: " + (e.message || e)); }
   };
   const pinta = () => {
+    if (st.anio !== "todos" && !anios.includes(st.anio)) { anios.push(st.anio); anios.sort(); }
     const scroll = document.querySelector(".cart-wrap")?.scrollTop || 0;
     // base: año + Front + texto + cliente (sin mes ni fechas ni estado) → alimenta la tira mensual
     const base = S.proyectos.filter(p => !p.archivado)
@@ -226,7 +226,7 @@ export async function vCartera(ctx) {
       const cerr = st.pleg.includes(g.m), cf = g.ps.filter(p => p.estado_com === "Confirmado"), pe = g.ps.filter(p => p.estado_com === "Pendiente"), sm = g.ps.filter(suma_);
       return `<tr class="mes" data-g="${g.m}"><td colspan="5"><span class="tg">${cerr ? "▸" : "▾"}</span> ${rot(g.m)} <small class="code">${g.ps.length} proyecto${g.ps.length > 1 ? "s" : ""}${EST_SUMA.length === 2 && cf.length && pe.length ? ` · confirmado ${eur(suma(cf, v))} · pendiente ${eur(suma(pe, v))}` : ""}</small></td><td class="nr">${eur(suma(sm, v))}</td><td class="nr">${sumaK(g.ps)}</td><td colspan="2"></td></tr>${cerr ? "" : g.ps.map(fila).join("")}`;
     };
-    $app.innerHTML = `<div class="cart-top">${barraSync()}<div class="row" style="gap:8px;margin-left:auto"><button class="btn sm ghost" id="chist" title="Quién cambió qué y cuándo">Historial</button><button class="btn sm ghost" id="ccsv">Descargar Excel (CSV)</button>${vivo && !editaTodo ? "" : `<button class="btn sm ${st.editar ? "" : "lime"}" id="cedit">${st.editar ? "Terminar edición" : `<svg class="ico" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;margin-right:4px"><path d="M4 20h4L19 9l-4-4L4 16v4z"/><path d="M13.5 6.5l4 4"/></svg>Editar`}</button>`}${vivo ? "" : `<button class="btn sm lime" id="cnew">+ Oportunidad</button>`}</div></div>
+    $app.innerHTML = `<div class="cart-top">${barraSync()}<div class="row" style="gap:8px;margin-left:auto"><button class="btn sm ghost" id="chist" title="Quién cambió qué y cuándo">Historial</button><button class="btn sm ghost" id="ccsv">Descargar Excel (CSV)</button>${vivo && !editaTodo ? "" : `<button class="btn sm ${st.editar ? "" : "lime"}" id="cedit">${st.editar ? "Terminar edición" : `<svg class="ico" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;margin-right:4px"><path d="M4 20h4L19 9l-4-4L4 16v4z"/><path d="M13.5 6.5l4 4"/></svg>Editar`}</button>`}${vivo && !editaTodo ? "" : `<button class="btn sm lime" id="cnew">+ Oportunidad</button>`}</div></div>
     <div class="kpis">
       <div class="kpi"><span>Venta ${txtSuma || "(marca Confirmado o Pendiente)"}</span><b>${eur(suma(vis.filter(suma_), v))}</b><small>${EST_SUMA.length === 2 ? `${eur(suma(conf, v))} confirmado · ${eur(suma(pend, v))} pendiente` : `${vis.filter(suma_).length} proyectos`}</small></div>
       <div class="kpi"><span>Eventos realizados</span><b>${real.length}</b><small>${eur(suma(real, v))} · ${conf.length - real.length} previstos</small></div>
@@ -413,13 +413,18 @@ function nueva(ctx, fronts, yo, C, pinta) {
     let n = 1; while (S.proyectos.some(p => p.codigo === `${base}.${String(n).padStart(2, "0")}`)) n++;
     const est = $("o_est").value;
     const row = { codigo: `${base}.${String(n).padStart(2, "0")}`, nombre: $("o_nom").value.trim().toUpperCase(), cliente: $("o_cli").value.trim().toUpperCase() || null, front_id: f ? f.id : null, front_nombre: f ? f.nombre : null, evento_inicio: fec, evento_fin: fec, estado_com: est, estado: "En preparación" };
-    const { data: p, error } = await sb.from("proyectos").insert(row).select().single();
-    if (error) return toast("No se pudo crear: " + error.message);
     const ven = leeNum($("o_ven").value), cos = leeNum($("o_cos").value);
-    const c = { proyecto_id: p.id, venta: Number.isNaN(ven) ? null : ven, coste_est: Number.isNaN(cos) ? null : cos, updated_at: new Date().toISOString(), updated_por: S.perfil.nombre || S.user.email };
+    if (Number.isNaN(ven) || Number.isNaN(cos)) return toast("Importe no válido: usa 1.234,56");
+    const crear = m.querySelector("button.wide"); crear.disabled = true; // evita crear dos veces con doble clic
+    const { data: p, error } = await sb.from("proyectos").insert(row).select().single();
+    if (error) { crear.disabled = false; return toast("No se pudo crear: " + error.message); }
+    const c = { proyecto_id: p.id, venta: ven, coste_est: cos, updated_at: new Date().toISOString(), updated_por: S.perfil.nombre || S.user.email };
     const r = await sb.from("proyectos_comercial").insert(c);
-    if (r.error) toast("Proyecto creado, pero no se guardó el importe: " + r.error.message);
-    S.proyectos.push(p); C.set(p.id, c);
-    toast("Oportunidad creada"); cierra(); pinta();
+    S.proyectos.push(p); if (!r.error) C.set(p.id, c);
+    // deja a la vista lo recién creado, aunque sea de otro año o hubiera filtros puestos
+    const st = S.cart, anio = fec ? fec.slice(0, 4) : String(new Date().getFullYear());
+    Object.assign(st, { anio: st.anio === "todos" ? "todos" : anio, front: "", cli: "", q: "", meses: [], desde: "", hasta: "", est: st.est.includes(est) ? st.est : [...st.est, est] });
+    const mes = fec ? fec.slice(0, 7) : "sin"; st.pleg = st.pleg.filter(x => x !== mes);
+    toast(r.error ? "Proyecto creado, pero no se guardó el importe: " + r.error.message : "Oportunidad creada", { ms: r.error ? 6000 : 2600 }); cierra(); pinta();
   };
 }
