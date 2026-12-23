@@ -126,8 +126,8 @@ function barra(i, span, cols, txt, w, extra = "", attrs = "", izq = false, rs = 
   const t = izq ? txt.full : txt.abr;
   const cabe = izq || t.length * cw + 6 <= ancho;
   // Con hora: siempre en dos líneas (la hora se ve aunque la barra sea corta)
-  if (txt.hora) return `<div class="pc pcs" style="grid-column:${i + 2}/span ${span}"><div class="pl larga l2 ${ancho >= 44 ? "izq" : ""} ${extra}" style="background:${bg};color:${fg};--cw:${w}px" ${attrs}><span${chip}>${t}</span><small${chip}>${txt.hora}</small></div></div>`;
-  return `<div class="pc pcs" style="grid-column:${i + 2}/span ${span}"><div class="pl larga ${izq && ancho >= 44 ? "izq" : ""} ${cols.length > 1 ? "dos" : ""} ${extra}" style="background:${bg};color:${fg};--cw:${w}px" ${attrs}>${cabe ? (rs.length ? `<span${chip}>${t}</span>` : t) : ""}</div></div>`;
+  if (txt.hora) return `<div class="pc pcs" style="grid-column:${i + 2}/span ${span}"><div class="pl larga l2 ${izq ? "nom" : ""} ${ancho >= 44 ? "izq" : ""} ${extra}" style="background:${bg};color:${fg};--cw:${w}px" ${attrs}><span${chip}>${t}</span><small${chip}>${txt.hora}</small></div></div>`;
+  return `<div class="pc pcs" style="grid-column:${i + 2}/span ${span}"><div class="pl larga ${izq ? "nom" : ""} ${izq && ancho >= 44 ? "izq" : ""} ${cols.length > 1 ? "dos" : ""} ${extra}" style="background:${bg};color:${fg};--cw:${w}px" ${attrs}>${cabe ? (rs.length || izq ? `<span${chip}>${t}</span>` : t) : ""}</div></div>`;
 }
 // Píldora de un día: 1 o 2 colores, con abreviatura si cabe
 function pildora(cols, txt, w, extra = "", attrs = "") {
@@ -199,7 +199,7 @@ export async function vPlan(ctx, modo, ini, opt = {}) {
   const dias = Array.from({ length: IZQ + NDIAS + EXT }, (_, i) => suma(d0, i - IZQ));
   const d1 = dias[IZQ + NDIAS - 1], dd0 = dias[0];
   const movil = ($app.clientWidth || 1000) < 600;
-  const NW = tv ? 300 : modo === "proyectos" ? (movil ? 130 : 300) : (movil ? 110 : 220);
+  const NW = tv ? Math.max(180, Math.min(modo === "proyectos" ? 300 : 230, Math.round(($app.clientWidth || 1600) * (modo === "proyectos" ? .19 : .13)))) : modo === "proyectos" ? (movil ? 130 : 300) : (movil ? 110 : 220);
   const COLW = tv ? Math.floor((($app.clientWidth || 1600) - 32 - NW) / NDIAS) : Math.max(ANCHO, Math.floor((($app.clientWidth || 1000) - NW - 2) / NDIAS));
   const scroll0 = opt.scroll;
   if (!opt.silencioso) $app.innerHTML = `<div class="loading">Cargando planificación…</div>`;
@@ -345,7 +345,7 @@ export async function vPlan(ctx, modo, ini, opt = {}) {
   const ajustes = "";
   if (!tv && ctx.cabNav) ctx.cabNav({ label: rotuloMeses(d0, d1), prev: `#/plan/${modo}/${suma(d0, -paso)}`, next: `#/plan/${modo}/${suma(d0, paso)}`, hoy: `#/plan/${modo}`, zoom: true });
   const cols = tv ? `${NW}px repeat(${NDIAS},${COLW}px)` : `${NW}px repeat(${dias.length},${COLW}px)`;
-  $app.innerHTML = `${tv ? `<div class="tvhead"><b>Planificación · ${modo === "proyectos" ? "Proyectos" : "Recursos"}</b><span>${new Date().toLocaleString("es-ES", { weekday: "long", day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" })}</span><button type="button" class="btn sm ghost tvtema" id="tvtema">${tvOscura() ? "Modo claro" : "Modo oscuro"}</button><a href="#/plan" class="btn sm ghost">Salir</a></div>` : ""}
+  $app.innerHTML = `${tv ? `<div class="tvhead"><b>Planificación · ${modo === "proyectos" ? "Proyectos" : "Recursos"}</b><span>${new Date().toLocaleString("es-ES", { weekday: "long", day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" })}</span><button type="button" class="btn sm ghost tvtema" id="tvtema">${tvOscura() ? "Modo claro" : "Modo oscuro"}</button>${ctx.soloTv ? `<button type="button" class="btn sm ghost" id="tvsal">Cerrar sesión</button>` : `<a href="#/plan" class="btn sm ghost">Salir</a>`}</div>` : ""}
   ${tv ? "" : navDe(filtros)}${S.planMin && !tv ? "" : `<div class="pinfo ver">${ayuda}<div class="ley">${leyenda}${ajustes}</div></div>`}
   <div class="gwrap"><div class="gantt z${tv ? 1 : S.zoom} ${marca ? "marcable" : ""} ${modo === "personal" && !tv ? "celdas" : ""}" style="--cols:${cols};--nw:${NW}px">${cabecera(dias, D.fest, modo === "proyectos" ? (NW < 200 ? "PROYECTO" : "PROYECTO · FRONT · TRANSPORTE") : "RECURSO")}${filas}${!tv && dias.includes(iso(new Date())) ? `<div class="hoyline" style="left:${NW + dias.indexOf(iso(new Date())) * COLW}px;width:${COLW}px"></div>` : ""}</div></div>`;
 
@@ -386,15 +386,25 @@ export async function vPlan(ctx, modo, ini, opt = {}) {
   }
   const bmn = $("bmin"); if (bmn) bmn.onclick = () => { S.planMin = !S.planMin; lsSet("doinn_plan_min", S.planMin); re({ scroll: w.scrollLeft, scrollTop: w.scrollTop, silencioso: true }); };
   const bm = $("bmas"); if (bm) bm.onclick = () => { S.verInfo = !S.verInfo; const pi = $app.querySelector(".pinfo"); if (pi) pi.classList.toggle("ver", S.verInfo); ajustaAlto(); };
+  if (!tv && modo === "personal") ajustaTextos(w.querySelector(".gantt"), 10);
   if (tv) {
+    if ($("tvsal")) $("tvsal").onclick = async () => { if (!confirm("¿Cerrar la sesión de esta pantalla? Para volver a verla habrá que escribir la contraseña.")) return; await sb.auth.signOut(); location.reload(); };
     $("tvtema").onclick = e => { lsSet("doinn_tv_tema", tvOscura() ? "claro" : "oscuro"); temaTv(); e.target.textContent = tvOscura() ? "Modo claro" : "Modo oscuro"; };
     // Se ajusta al alto de la pantalla para que se vea a todo el personal sin hacer scroll
     const gt = w.querySelector(".gantt"); w.style.maxHeight = "none"; w.style.overflow = "hidden";
     const disp = innerHeight - w.getBoundingClientRect().top - 8, alto = gt.scrollHeight;
     // Reparte el alto disponible entre todas las filas (crecen si hay pocas, se compactan si hay muchas); el ancho no cambia
     const rs = gt.querySelectorAll(".gr:not(.gmov)"), n = rs.length || 1, resto = alto - [...rs].reduce((t, r) => t + r.offsetHeight, 0);
-    const h = Math.max(20, Math.min(modo === "personal" ? 110 : 90, Math.floor((disp - resto) / n)));
+    let h = Math.max(20, Math.min(modo === "personal" ? 110 : 90, Math.floor((disp - resto) / n)));
+    // Las filas con nombre de proyecto necesitan más alto (nombre en varias líneas y hora): lo ceden las demás, sin bajar de 20 px
+    const altas = [...rs].filter(r => r.querySelector(".pl.nom")), m = n - altas.length;
+    if (altas.length && m && h < ALTO_NOM) {
+      const hA = Math.max(h, Math.min(ALTO_NOM, Math.floor((disp - resto - 20 * m) / altas.length)));
+      h = Math.max(20, Math.floor((disp - resto - hA * altas.length) / m));
+      altas.forEach(r => r.style.setProperty("--tvh", hA + "px"));
+    }
     gt.style.setProperty("--tvh", h + "px"); gt.classList.add("fit"); gt.classList.toggle("comp", h < 38);
+    ajustaTextos(gt);
     return D;
   }
 
@@ -697,6 +707,21 @@ async function vStats(ctx, anio) {
 // ---------- Pantalla de taller (TV) ----------
 // La TV tiene su propio tema (blanco por defecto), independiente del tema general de la app; se guarda en cada pantalla
 const tvOscura = () => lsGet("doinn_tv_tema", "claro") === "oscuro";
+// Texto de las barras con proyecto (TV y Recursos): la letra más grande con la que caben el nombre entero (en varias líneas) y la hora.
+// Si ni con la mínima cabe entero, se muestran las líneas que entren; la hora se ve siempre.
+const ALTO_NOM = 56;
+const LETRAS = [13, 12, 11, 10, 9, 8];
+function ajustaTextos(gt, max = 13) {
+  gt.querySelectorAll(".pl.nom").forEach(b => {
+    const n = b.querySelector("span"), h = b.querySelector("small");
+    const alto = () => b.clientHeight - 2 - (h ? h.offsetHeight : 0);
+    for (const l of LETRAS.filter(x => x <= max)) {
+      b.style.fontSize = l + "px";
+      if (n.scrollWidth <= n.clientWidth && n.offsetHeight <= alto()) return;
+    }
+    n.classList.add("corta"); n.style.webkitLineClamp = Math.max(1, Math.floor(alto() / 8.4));
+  });
+}
 const temaTv = () => { document.documentElement.dataset.theme = tvOscura() ? "dark" : "light"; };
 export function vTv(ctx) {
   document.body.classList.add("tv");
