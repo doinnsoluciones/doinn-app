@@ -59,6 +59,7 @@ export async function vCartera(ctx) {
   const yo = S.perfil.operario_id && fronts.find(f => f.id === S.perfil.operario_id);
   S.cart = S.cart || { anio: String(new Date().getFullYear()), front: "", est: ["Confirmado", "Pendiente"], q: "", cli: "", meses: [], desde: "", hasta: "", ord: "fecha", dir: 1, pleg: ls.get("doinn_cart_pleg", []) };
   const st = S.cart;
+  if (st.solo == null) st.solo = ls.get("doinn_cart_solo", false); // parte superior plegada: solo se ve el listado
   if (st.verFront == null) st.verFront = ls.get("doinn_cart_vfront", false);
   const anios = [...new Set(S.proyectos.filter(p => C.has(p.id) && p.evento_inicio).map(p => p.evento_inicio.slice(0, 4)))].sort();
   const hoy = new Date().toISOString().slice(0, 10);
@@ -226,7 +227,15 @@ export async function vCartera(ctx) {
       const cerr = st.pleg.includes(g.m), cf = g.ps.filter(p => p.estado_com === "Confirmado"), pe = g.ps.filter(p => p.estado_com === "Pendiente"), sm = g.ps.filter(suma_);
       return `<tr class="mes" data-g="${g.m}"><td colspan="5"><span class="tg">${cerr ? "▸" : "▾"}</span> ${rot(g.m)} <small class="code">${g.ps.length} proyecto${g.ps.length > 1 ? "s" : ""}${EST_SUMA.length === 2 && cf.length && pe.length ? ` · confirmado ${eur(suma(cf, v))} · pendiente ${eur(suma(pe, v))}` : ""}</small></td><td class="nr">${eur(suma(sm, v))}</td><td class="nr">${sumaK(g.ps)}</td><td colspan="2"></td></tr>${cerr ? "" : g.ps.map(fila).join("")}`;
     };
-    $app.innerHTML = `<div class="cart-top">${barraSync()}<div class="row" style="gap:8px;margin-left:auto"><button class="btn sm ghost" id="chist" title="Quién cambió qué y cuándo">Historial</button><button class="btn sm ghost" id="ccsv">Descargar Excel (CSV)</button>${vivo && !editaTodo ? "" : `<button class="btn sm ${st.editar ? "" : "lime"}" id="cedit">${st.editar ? "Terminar edición" : `<svg class="ico" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;margin-right:4px"><path d="M4 20h4L19 9l-4-4L4 16v4z"/><path d="M13.5 6.5l4 4"/></svg>Editar`}</button>`}${!ctx.can("carteraCrear") ? "" : `<button class="btn sm lime" id="cnew">+ Oportunidad</button>`}</div></div>
+    // Con la parte superior plegada, lo que no debe quedar oculto: filtros puestos y edición abierta
+    const dia = d => new Date(d + "T00:00").toLocaleDateString("es-ES", { day: "2-digit", month: "2-digit", year: "2-digit" });
+    const frontSel = st.front === "otros" ? "Externos y antiguos" : (fronts.find(f => String(f.id) === st.front) || {}).nombre;
+    const filtrosTxt = !hayFil ? "" : [st.anio === "todos" ? "todos los años" : st.anio !== anioHoy ? st.anio : "", st.meses.map(m => MESES[+m - 1].slice(0, 3)).join(", "), st.desde && "desde " + dia(st.desde), st.hasta && "hasta " + dia(st.hasta), frontSel, st.cli, st.q && `«${st.q}»`, st.est.join() !== "Confirmado,Pendiente" && (st.est.join(" + ") || "ningún estado")].filter(Boolean).join(" · ");
+    const barraPlegar = `<div class="cpl ${st.solo ? "solo" : ""}">
+      <div class="cpl-f">${st.solo && hayFil ? `<span title="${esc(filtrosTxt)}"><b>Filtros:</b> ${esc(filtrosTxt)}</span><button class="link" id="climp2" type="button">Borrar</button>` : ""}</div>
+      <button class="cpl-b" id="csolo" type="button" aria-expanded="${!st.solo}" aria-controls="carriba"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${st.solo ? "M6 9l6 6 6-6" : "M6 15l6-6 6 6"}"/></svg>${st.solo ? "Mostrar resumen y filtros" : "Ver solo el listado"}</button>
+      <div class="cpl-e">${st.solo && st.editar ? `<button class="btn sm" id="cedit2" type="button">Terminar edición</button>` : ""}</div></div>`;
+    $app.innerHTML = `<div id="carriba" ${st.solo ? "hidden" : ""}><div class="cart-top">${barraSync()}<div class="row" style="gap:8px;margin-left:auto"><button class="btn sm ghost" id="chist" title="Quién cambió qué y cuándo">Historial</button><button class="btn sm ghost" id="ccsv">Descargar Excel (CSV)</button>${vivo && !editaTodo ? "" : `<button class="btn sm ${st.editar ? "" : "lime"}" id="cedit">${st.editar ? "Terminar edición" : `<svg class="ico" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;margin-right:4px"><path d="M4 20h4L19 9l-4-4L4 16v4z"/><path d="M13.5 6.5l4 4"/></svg>Editar`}</button>`}${!ctx.can("carteraCrear") ? "" : `<button class="btn sm lime" id="cnew">+ Oportunidad</button>`}</div></div>
     <div class="kpis">
       <div class="kpi"><span>Venta ${txtSuma || "(marca Confirmado o Pendiente)"}</span><b>${eur(suma(vis.filter(suma_), v))}</b><small>${EST_SUMA.length === 2 ? `${eur(suma(conf, v))} confirmado · ${eur(suma(pend, v))} pendiente` : `${vis.filter(suma_).length} proyectos`}</small></div>
       <div class="kpi"><span>Eventos realizados</span><b>${real.length}</b><small>${eur(suma(real, v))} · ${conf.length - real.length} previstos</small></div>
@@ -248,8 +257,9 @@ export async function vCartera(ctx) {
       ${st.meses.length ? `<span class="cfm">Meses: ${st.meses.map(m => MESES[+m - 1].slice(0, 3)).join(", ")}</span>` : ""}
       <button class="btn sm ghost cbor" id="climp" ${hayFil ? "" : "disabled"}>✕ Borrar filtros</button>
       <span style="flex:1"></span>
-      ${grupos.length ? `<button class="link" id="cpleg">${todosPleg ? "▾ Desplegar todo" : "▸ Plegar todo"}</button>` : ""}
-    </div>
+      ${grupos.length ? `<button class="link" id="cpleg">${todosPleg ? "▾ Desplegar meses" : "▸ Plegar meses"}</button>` : ""}
+    </div></div>
+    ${barraPlegar}
     <div class="gwrap cart-wrap"><table class="cart"><thead><tr>${th("fecha", "Fecha evento")}${th("nombre", "Proyecto")}${th("cliente", "Cliente")}${th("front", "Front")}${th("estado", "Estado")}${th("venta", "Venta", "nr")}${th("coste", "Coste est.", "nr")}${th("margen", "Margen", "nr")}${th("pct", "%", "nr")}</tr></thead>
     <tbody>${grupos.map(grupo).join("") || `<tr><td colspan="9" class="empty">No hay proyectos con estos filtros.</td></tr>`}</tbody>
     <tfoot><tr><td colspan="5">Total venta ${txtSuma} (${vis.filter(suma_).length})</td><td class="nr">${eur(suma(vis.filter(suma_), v))}</td><td class="nr">${sumaK(vis)}</td><td colspan="2"></td></tr></tfoot></table></div>`;
@@ -258,6 +268,9 @@ export async function vCartera(ctx) {
     const w = $app.querySelector(".cart-wrap");
     const alto = () => { if (w && innerWidth > 700) w.style.maxHeight = Math.max(380, innerHeight - w.getBoundingClientRect().top - 14) + "px"; };
     alto(); window._cartAlto = alto; if (!window._cartRs) { window._cartRs = 1; addEventListener("resize", () => document.querySelector(".cart-wrap") && window._cartAlto()); } if (w) w.scrollTop = scroll;
+    $("csolo").onclick = () => { st.solo = !st.solo; ls.set("doinn_cart_solo", st.solo); pinta(); scrollTo(0, 0); $("csolo").focus({ preventScroll: true }); };
+    if ($("climp2")) $("climp2").onclick = () => $("climp").click();
+    if ($("cedit2")) $("cedit2").onclick = () => $("cedit").click();
     $("canio").onchange = e => { st.anio = e.target.value; st.meses = []; pinta(); };
     $("cfront").onchange = e => { st.front = e.target.value; pinta(); };
     $app.querySelectorAll("[data-fr]").forEach(b => b.onclick = () => { st.front = st.front === b.dataset.fr ? "" : b.dataset.fr; pinta(); });
