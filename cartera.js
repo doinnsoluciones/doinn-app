@@ -45,13 +45,14 @@ export async function vCartera(ctx) {
   // Fronts, Administración y superadmin pueden editar todos los campos; el resto solo consulta
   const editaTodo = esSuper || (ctx.can && ctx.can("carteraEditar"));
   const fronts = S.operarios.filter(o => o.grupo === "Fronts" && o.activo !== false).sort((a, b) => a.nombre.localeCompare(b.nombre));
-  const PAL = ["#2E7CF6", "#E8833A", "#8B5CF6", "#16A085", "#D9467A", "#C9A227", "#0EA5C6", "#7C9A2E"];
+  // Colores de los Fronts, de la paleta de marca de Doinn (ver app.css): naranja P1575 tal cual; azul, verde, vino, oro y turquesa son tonos
+  // de P7547, P375, P192, P136 y P319 ajustados para letra blanca y para no confundirse con los estados; ciruela y azul claro la completan
+  const PAL = ["#2F5A8A", "#D37B3E", "#7A4E8A", "#3F7030", "#9E1B3C", "#B28A1E", "#11979F", "#5B8FC0"];
+  const GRIS = "#7A8888"; // externos y Fronts que ya no están en Doinn
   const colF = new Map(fronts.slice().sort((a, b) => a.id - b.id).map((f, i) => [f.id, PAL[i % PAL.length]]));
-  const cF = p => colF.get(p.front_id) || "#A0A8B0";
-  // Tono de las pastillas: el color de cada Front oscurecido lo justo para que la letra blanca se lea bien
-  const TONO = { "#2E7CF6": "#2A72E2", "#E8833A": "#BF5A12", "#8B5CF6": "#8558EC", "#16A085": "#12846E", "#D9467A": "#CB4172", "#C9A227": "#8E731B", "#0EA5C6": "#0A809A", "#7C9A2E": "#657E25", "#A0A8B0": "#71777C" };
+  const cF = p => colF.get(p.front_id) || GRIS;
   const TONO_EST = { Pendiente: "#FFFF00;--t:#808080", Confirmado: "#92D050", Cancelado: "#FF0000" }; // colores elegidos por Rafa; --t es la letra (blanca si no se indica)
-  const tF = p => TONO[cF(p)] || cF(p), tE = p => TONO_EST[p.estado_com] || "#71777C";
+  const tE = p => TONO_EST[p.estado_com] || GRIS;
   const corto = f => { const [n, a] = f.nombre.split(" "); return fronts.filter(x => x.nombre.split(" ")[0] === n).length > 1 && a ? `${n} ${a[0]}.` : n; };
   const yo = S.perfil.operario_id && fronts.find(f => f.id === S.perfil.operario_id);
   S.cart = S.cart || { anio: String(new Date().getFullYear()), front: "", est: ["Confirmado", "Pendiente"], q: "", cli: "", meses: [], desde: "", hasta: "", ord: "fecha", dir: 1, pleg: ls.get("doinn_cart_pleg", []) };
@@ -93,7 +94,7 @@ export async function vCartera(ctx) {
       const max = Math.max(...filasF.map(x => x.c + x.pe), 1);
       return `<div class="card vfront"><div class="pj-top"><h2>Venta por Front</h2></div>
         <div class="vfr vfh"><span></span><span></span><span class="vfv"><span>Confirmado</span><i></i><span>Pendiente</span></span></div>
-        ${filasF.map(x => `<div class="vfr"><span class="vfn"><i style="background:${x.f ? colF.get(x.f.id) : "#A0A8B0"}"></i>${esc(x.f ? corto(x.f) : "Externos y antiguos")}</span>
+        ${filasF.map(x => `<div class="vfr"><span class="vfn"><i style="background:${x.f ? colF.get(x.f.id) : GRIS}"></i>${esc(x.f ? corto(x.f) : "Externos y antiguos")}</span>
           <div class="vfb"><i class="c" style="width:${(x.c / max * 100).toFixed(1)}%"></i><i class="p" style="width:${(x.pe / max * 100).toFixed(1)}%"></i></div>
           <span class="vfv"><b>${eur(x.c)}</b><i>·</i><span>${eur(x.pe)}</span></span></div>`).join("")}</div>`;
     })();
@@ -122,7 +123,7 @@ export async function vCartera(ctx) {
       return `<button class="cm ${st.meses.includes(mm) ? "on" : ""} ${clave === mesHoy ? "hoy" : ""} ${clave > mesHoy ? "fut" : ""}" data-mes="${mm}" title="Filtrar ${n}">
         <span>${n.slice(0, 3)}</span><b title="${psSuma.length ? eur(imp) + " · venta " + txtSuma : ""}">${psSuma.length ? eurK(imp) : "—"}</b>${resumen}</button>`;
     }).join("")}</div>`;
-    const selFront = p => `<select data-f="front" data-id="${p.id}" class="cfr" style="--c:${tF(p)}"><option value="">${p.front_id ? "—" : esc(p.front_nombre || "—")}</option>${fronts.map(f => `<option value="${f.id}" ${p.front_id === f.id ? "selected" : ""}>${esc(f.nombre)}</option>`).join("")}</select>`;
+    const selFront = p => `<select data-f="front" data-id="${p.id}" class="cfr" style="--c:${cF(p)}"><option value="">${colF.has(p.front_id) ? "—" : esc(p.front_nombre || "—")}</option>${fronts.map(f => `<option value="${f.id}" ${p.front_id === f.id ? "selected" : ""}>${esc(f.nombre)}</option>`).join("")}</select>`;
     // Por defecto la tabla es de solo lectura; «✎ Editar» activa los campos (solo quien puede editar la cartera)
     const editable = !!st.editar && editaTodo;
     const fdc = d => d ? new Date(d + "T00:00").toLocaleDateString("es-ES", { day: "2-digit", month: "2-digit", year: "2-digit" }) : "—";
@@ -134,7 +135,7 @@ export async function vCartera(ctx) {
         <td>${fdc(p.evento_inicio)}</td>
         <td class="cn"><a href="#/p/${p.id}">${esc(p.nombre || p.codigo)}</a><small class="code">${esc(p.codigo)}</small><button class="chb" data-hist="${p.id}" type="button" title="Historial de cambios" aria-label="Historial de cambios de ${esc(p.nombre || p.codigo)}">${ICO_HIST}</button></td>
         <td>${esc(p.cliente || "—")}</td>
-        <td>${fr || p.front_nombre ? `<span class="pill cfr-p" style="--c:${tF(p)}">${esc(fr ? fr.nombre : p.front_nombre)}</span>` : "—"}</td>
+        <td>${fr || p.front_nombre ? `<span class="pill cfr-p" style="--c:${cF(p)}">${esc(fr ? fr.nombre : p.front_nombre)}</span>` : "—"}</td>
         <td><span class="pill cest-p" style="--c:${tE(p)}">${esc(p.estado_com || "—")}</span></td>
         <td class="nr">${eur(vv) || "—"}</td><td class="nr">${eur(kk) || "—"}</td>
         <td class="nr">${eur(mg)}</td><td class="nr">${vv && mg != null ? pct(mg / vv) : ""}</td></tr>`;
@@ -182,7 +183,7 @@ export async function vCartera(ctx) {
       <label class="cdate">Hasta<input type="date" id="chas" value="${st.hasta}"></label>
       <input id="cq" class="cq" placeholder="Buscar proyecto, código o cliente…" value="${esc(st.q)}">
     </div>
-    <div class="cart-fil cleg">${fronts.map(f => `<button class="chip sm ${String(f.id) === st.front ? "on" : ""}" data-fr="${f.id}"><i style="background:${colF.get(f.id)}"></i>${esc(corto(f))}</button>`).join("")}<button class="chip sm ${st.front === "otros" ? "on" : ""}" data-fr="otros"><i style="background:#A0A8B0"></i>Externos y antiguos</button></div>
+    <div class="cart-fil cleg">${fronts.map(f => `<button class="chip sm ${String(f.id) === st.front ? "on" : ""}" data-fr="${f.id}"><i style="background:${colF.get(f.id)}"></i>${esc(corto(f))}</button>`).join("")}<button class="chip sm ${st.front === "otros" ? "on" : ""}" data-fr="otros"><i style="background:${GRIS}"></i>Externos y antiguos</button></div>
     <div class="cart-fil">
       <span class="cfl" title="Lo marcado decide qué proyectos se ven y qué suman todos los importes (tira de meses, totales y KPI). Lo cancelado se ve pero no suma.">Importes de:</span>${FILTROS.map(([f]) => `<button class="chip sm ${st.est.includes(f) ? "on" : ""}" data-est="${f}">${f}</button>`).join("")}
       ${st.meses.length ? `<span class="cfm">Meses: ${st.meses.map(m => MESES[+m - 1].slice(0, 3)).join(", ")}</span>` : ""}
