@@ -2330,3 +2330,6 @@ body.tv .gantt.comp .gn:not(.pj) b{-webkit-line-clamp:1}
 .gantt.celdas .pl.nom small{flex:none;font-size:8px;font-weight:600;line-height:1.05;opacity:1}
 .gantt.celdas .pl.nom .tx{padding:0 2px}
 .gantt.celdas .gr>.pc:has(>.nom){contain:size} /* el texto se adapta al alto de la fila, no al revés */
+body.tv .gantt.fit .pl.nom:has(.corta),.gantt.celdas .gr>.pc .pl.nom:has(.corta){padding:0 2px}
+body.tv .gantt.fit .pc:has(>.nom){padding:0 1px}
+body.tv .gantt.fit .pl.nom small{font-size:max(8px,.85em)}

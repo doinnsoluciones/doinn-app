@@ -719,7 +719,9 @@ function ajustaTextos(gt, max = 13) {
       b.style.fontSize = l + "px";
       if (n.scrollWidth <= n.clientWidth && n.offsetHeight <= alto()) return;
     }
-    n.classList.add("corta"); n.style.webkitLineClamp = Math.max(1, Math.floor(alto() / 8.4));
+    // Mejor un punto menos de letra que partir una palabra (casillas muy estrechas)
+    let l = 8; if (n.scrollWidth > n.clientWidth) b.style.fontSize = (l = 7) + "px";
+    n.classList.add("corta"); n.style.webkitLineClamp = Math.max(1, Math.floor(alto() / (l * 1.05)));
   });
 }
 const temaTv = () => { document.documentElement.dataset.theme = tvOscura() ? "dark" : "light"; };
