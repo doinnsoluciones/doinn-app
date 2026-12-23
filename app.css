@@ -2309,3 +2309,24 @@ body.barra-mia.barra-densa.menu-arriba .tabs a[data-t=menu]{width:64px}
 .vn-x:hover,.vn-x:focus-visible{color:#fff;background:rgba(255,255,255,.1)}
 .vn-x svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
 body.menu-arriba .vnueva,body.menu-lat .vnueva,body.noauth .vnueva{bottom:calc(20px + env(safe-area-inset-bottom))}
+
+/* Pantalla de taller (TV): líneas horizontales visibles también sobre el verde, y nombre del proyecto en varias líneas con su hora */
+body.tv{--lh:#8E9C9C}:where([data-theme=dark]) body.tv{--lh:#566674}
+body.tv .gantt .gr{border-bottom:0}
+body.tv .gantt .gr>.bg,body.tv .gantt .gr>.gn{box-sizing:border-box;border-bottom:1px solid var(--lh)}
+body.tv .gantt.fit .gr:not(.gmov)>.pc:has(.nom){align-self:stretch;align-items:center}
+body.tv .gantt.fit .pl.nom{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:0;box-sizing:border-box;height:calc(var(--tvh) - 5px);max-height:64px;padding:0 3px;line-height:1.05;letter-spacing:0;white-space:normal;text-align:left}
+body.tv .gantt.fit .pl.nom span{display:block;flex:none;box-sizing:border-box;max-width:100%;min-width:0;overflow:hidden;font-size:inherit;font-weight:600;line-height:1.05;white-space:normal}
+body.tv .gantt.fit .pl.nom span.corta{display:-webkit-box;-webkit-box-orient:vertical;overflow-wrap:anywhere}
+body.tv .gantt.fit .pl.nom small{display:block;flex:none;font-size:max(9px,.85em);font-weight:600;line-height:1.05;opacity:1}
+body.tv .gantt.fit .pl.nom .tx{padding:0 2px}
+@media (max-height:900px){body.tv .ley{font-size:12px}body.tv .ley>div{display:inline-flex;margin-right:14px}}
+body.tv .gantt.fit .gmov,body.tv .gantt.fit .gmov .gn{min-height:34px}
+body.tv .gantt.comp .gn:not(.pj) b{-webkit-line-clamp:1}
+/* Recursos: mismo criterio que en la TV, en el alto de cada casilla */
+.gantt.celdas .gr>.pc .pl.nom{flex-direction:column;align-items:flex-start;justify-content:center;padding:0 3px;line-height:1.05;letter-spacing:0;white-space:normal;text-align:left}
+.gantt.celdas .pl.nom span{display:block;flex:none;max-width:100%;min-width:0;overflow:hidden;font-size:inherit;font-weight:600;line-height:1.05;white-space:normal}
+.gantt.celdas .pl.nom span.corta{display:-webkit-box;-webkit-box-orient:vertical;overflow-wrap:anywhere}
+.gantt.celdas .pl.nom small{flex:none;font-size:8px;font-weight:600;line-height:1.05;opacity:1}
+.gantt.celdas .pl.nom .tx{padding:0 2px}
+.gantt.celdas .gr>.pc:has(>.nom){contain:size} /* el texto se adapta al alto de la fila, no al revés */
