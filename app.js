@@ -14,7 +14,8 @@ const { vHistorial } = await import("./historial.js" + V);
 const { vInventario } = await import("./inventario.js" + V);
 const { vPresupuestos } = await import("./presupuestos.js" + V);
 const { COL_COM, estadoCom, confirmado, riesgos, neonOn, ordenProyectos, ESTADOS_OP, COL_OP, estadoAuto, estadoOp, avanceFab, semaforo, rutaProyecto } = await import("./estados.js" + V);
-const { iniciaCabecera, aplicaMenu, pintaUsuario, pintaNav } = await import("./cabecera.js" + V);
+const { iniciaCabecera, pintaUsuario, pintaNav } = await import("./cabecera.js" + V);
+const { aplicaMenu, pintaBarra } = await import("./barra.js" + V);
 const { vCartera } = await import("./cartera.js" + V);
 
 const sb = createClient(CONFIG.url, CONFIG.anonKey, { auth: { persistSession: true, detectSessionInUrl: true } });
@@ -631,6 +632,16 @@ function aplicaVerComo(k) {
   // El aviso «Viendo como…» lo pinta la cabecera (pintaUsuario), junto al nombre: así no tapa el menú inferior
 }
 function verComo(k) { aplicaVerComo(k); pintaUsuario(); S.dirty = true; route(); }
+// Barra de menú: marca la página actual y oculta lo que el perfil no ve
+function pintaTabs() {
+  pintaBarra(); // en el ordenador puede llevar los botones que haya elegido el usuario
+  const h = location.hash.replace(/^#\/?/, "").split("/");
+  document.querySelectorAll("#tabs a[data-t]").forEach(a => a.classList.toggle("on", (a.dataset.t === (h[0] || "proyectos")) || (h[0] === "p" && a.dataset.t === "proyectos")));
+  document.querySelectorAll("#tabs a[data-t]").forEach(a => a.hidden = !ver(a.dataset.t));
+  // Escanear siempre en el centro de la barra, tenga el perfil las pestañas que tenga
+  { const vis = [...document.querySelectorAll("#tabs a[data-t]")].filter(a => !a.hidden && a.dataset.t !== "menu"), esc = vis.find(a => a.dataset.t === "escanear");
+    if (esc) { const otras = vis.filter(a => a !== esc); otras.splice(Math.floor(vis.length / 2), 0, esc); otras.forEach((a, i) => a.style.order = i); } }
+}
 async function route() {
   if (!S.user) return;
   pintaNav(null);
@@ -640,11 +651,7 @@ async function route() {
   import("./presencia.js" + V).then(m => m.presencia({ sb, S, esc, perfil: perfilDe(S.perfilReal) }, h[0] === "p" && h[1] ? "p:" + h[1] : h[0] === "plan" ? "plan" : null)).catch(() => { });
   // Cartera: al entrar desde otra página se abre sin filtros (todos los Fronts, sin cliente ni meses)
   if (h[0] !== S._pagAnt) { if (h[0] === "cartera") S.cart = null; S._pagAnt = h[0]; }
-  document.querySelectorAll("#tabs a").forEach(a => a.classList.toggle("on", (a.dataset.t === (h[0] || "proyectos")) || (h[0] === "p" && a.dataset.t === "proyectos")));
-  document.querySelectorAll("#tabs a").forEach(a => a.hidden = !ver(a.dataset.t));
-  // Escanear siempre en el centro de la barra, tenga el perfil las pestañas que tenga
-  { const vis = [...document.querySelectorAll("#tabs a")].filter(a => !a.hidden && a.dataset.t !== "menu"), esc = vis.find(a => a.dataset.t === "escanear");
-    if (esc) { const otras = vis.filter(a => a !== esc); otras.splice(Math.floor(vis.length / 2), 0, esc); otras.forEach((a, i) => a.style.order = i); } }
+  pintaTabs();
   // Ancho de página: las listas y tablas ocupan toda la pantalla; formularios, fichas de detalle y escáner se quedan en un ancho cómodo de leer
   $app.dataset.w = h[0] === "nuevo" || (h[0] === "p" && ["editar", "desp"].includes(h[2])) ? "form" : h[0] === "escanear" ? "scan" : (h[0] === "p" && h[2] === "el") || h[0] === "inv" || h[0] === "melamina" || h[0] === "usuarios" || h[0] === "presupuestos" ? "det" : h[0] === "compras" || h[0] === "incidencias" ? "ancho" : "";
   const pag = h[0] === "p" ? (h[2] && ["editar", "desp", "el"].includes(h[2]) ? (h[2] === "editar" ? "ficha" : h[2] === "desp" ? "despiece" : "elementos") : null) : (h[0] === "tv" ? "plan" : h[0] || "proyectos");
@@ -678,7 +685,7 @@ async function route() {
   return vProyectos();
 }
 window.addEventListener("hashchange", route);
-iniciaCabecera({ S, sb, esc, toast, puede, perfilTxt: () => PERFIL_TXT[miPerfil()] || "", verHerr, verInv, verPres, verCartera, verCompras: () => can("compras"), verMant: () => can("mant"), verIncid: () => can("incidVer"), verHist: () => can("historial"), verTv: () => ver("plan"), rerender: () => route(),
+iniciaCabecera({ S, sb, esc, toast, puede, can, pintaTabs, perfilTxt: () => PERFIL_TXT[miPerfil()] || "", verHerr, verInv, verPres, verCartera, verCompras: () => can("compras"), verMant: () => can("mant"), verIncid: () => can("incidVer"), verHist: () => can("historial"), verTv: () => ver("plan"), rerender: () => route(),
   verComo: { real: () => !!(S.perfilReal && S.perfilReal.rol === "superadmin"), actual: () => S.verComo || "superadmin", opciones: PERFILES.map(([k, l]) => [k, l]), set: k => verComo(k) } });
 
 async function arrancar(session) {
