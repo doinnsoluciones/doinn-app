@@ -744,6 +744,35 @@ function barraTaller(p, fases, d, k, span, w) {
   return barra(k, span, [COL[fases[0]]], { abr: ABR[fases[0]], full: nom(fases[0]), hora: esc0(hora(fases[0])) }, w, "fase", `data-pid="${p.id}"`, true);
 }
 const temaTv = () => { document.documentElement.dataset.theme = tvOscura() ? "dark" : "light"; };
+// Salvapantallas de las teles LG (webOS): no se puede desactivar y solo respeta un vídeo a pantalla completa, así que se pone uno
+// de fondo, tapado por la planificación y con el sonido en silencio. Dura 60 s y al acabar se vuelve a cargar: la cuenta atrás de la
+// tele (unos 2 minutos) empieza de cero con cada reproducción.
+const ES_LG = /web0s|webos/i.test(navigator.userAgent);
+function videoFondo(alCambiar) {
+  const v = document.createElement("video"), tapa = document.createElement("div");
+  v.className = "tvvideo"; tapa.className = "tvtapa"; v.src = "tv-despierta.mp4"; v.muted = true; v.autoplay = true; v.playsInline = true; v.tabIndex = -1;
+  v.setAttribute("muted", ""); v.setAttribute("playsinline", ""); v.setAttribute("aria-hidden", "true");
+  let vivo = true, falla = false, sinPc = !document.fullscreenEnabled;
+  const estado = f => { if (vivo && f !== falla) { falla = f; alCambiar(); } };
+  const pon = () => { const p = v.play(); if (p) p.catch(() => estado(true)); };
+  v.onplaying = () => estado(false);
+  v.onended = () => { v.load(); pon(); };
+  // Al pulsar OK con el mando: pantalla completa y vídeo con (su) sonido, que es silencio
+  const falta = () => falla || (ES_LG && !sinPc && !document.fullscreenElement);
+  const pulsa = e => {
+    if (e.target.closest && e.target.closest("#tvsal,#tvtema,a")) return;
+    if (falta() && e.target.closest && e.target.closest("#tvrota")) { e.stopPropagation(); e.preventDefault(); }
+    v.muted = false; if (v.paused) pon();
+    if (ES_LG && !sinPc && !document.fullscreenElement) document.documentElement.requestFullscreen().catch(() => { sinPc = true; alCambiar(); });
+  };
+  document.addEventListener("click", pulsa, true); document.addEventListener("fullscreenchange", alCambiar);
+  document.body.append(v, tapa); pon();
+  return {
+    falta,
+    revisa: () => { if (v.error) v.load(); if (v.paused || v.error) pon(); },
+    quita: () => { vivo = false; document.removeEventListener("click", pulsa, true); document.removeEventListener("fullscreenchange", alCambiar); v.onended = null; v.pause(); v.removeAttribute("src"); v.load(); v.remove(); tapa.remove(); },
+  };
+}
 export function vTv(ctx) {
   document.body.classList.add("tv");
   temaTv();
@@ -761,9 +790,12 @@ export function vTv(ctx) {
     let b = document.getElementById("tvrota");
     if (!b) { b = document.createElement("button"); b.id = "tvrota"; b.className = "tvrota"; document.body.appendChild(b); b.onclick = () => { lsSet("doinn_tv_rota", !rota()); k = 0; pinta(); }; }
     const vista = rota() ? SEC[k % SEC.length] : "personal";
-    b.innerHTML = `${SEC.map(v => `<i class="${v === vista ? "on" : ""}"></i>`).join("")} ${rota() ? "Rotación activa" : "Solo Recursos"}`;
+    b.innerHTML = `${SEC.map(v => `<i class="${v === vista ? "on" : ""}"></i>`).join("")} ${video && video.falta() ? "Pulsa OK aquí para evitar el salvapantallas" : rota() ? "Rotación activa" : "Solo Recursos"}`;
   };
+  let video = null;
   pinta();
+  video = videoFondo(() => { if (document.body.classList.contains("tv")) marcaRota(); });
+  marcaRota();
   // Que la pantalla no se apague por inactividad (el navegador lo suelta al ocultar la página: se vuelve a pedir en cada giro)
   let luz = null;
   const despierta = async () => { if (!navigator.wakeLock || document.visibilityState !== "visible" || (luz && !luz.released)) return;
@@ -772,11 +804,11 @@ export function vTv(ctx) {
   const id = setInterval(async () => {
     if (location.hash !== "#/tv") return fin();
     t++; k++;
-    despierta();
+    despierta(); video.revisa();
     if (t % 4 === 0) { try { await ctx.recargar(); } catch { } }
     pinta();
   }, 15000);
-  const fin = () => { clearInterval(id); if (luz) { luz.release().catch(() => { }); luz = null; } document.body.classList.remove("tv"); aplicaTema(); const b = document.getElementById("tvrota"); if (b) b.remove(); window.removeEventListener("hashchange", sal); };
+  const fin = () => { clearInterval(id); video.quita(); if (luz) { luz.release().catch(() => { }); luz = null; } document.body.classList.remove("tv"); aplicaTema(); const b = document.getElementById("tvrota"); if (b) b.remove(); window.removeEventListener("hashchange", sal); };
   const sal = () => { if (location.hash !== "#/tv") fin(); };
   window.addEventListener("hashchange", sal);
 }

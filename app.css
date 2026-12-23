@@ -2356,3 +2356,7 @@ body.tv .gantt.fit .pl.fases>div{padding:0 2px 0 3px}
 .gantt .gn.pj span{text-transform:uppercase}
 body.tv .gantt.fit .pl.multi{align-items:stretch}body.tv .gantt.fit .pl.multi:not(.fases){height:calc(var(--tvh) - 5px);max-height:64px}
 body.tv .gantt.fit .pc:has(>.fases){padding:0 1px}
+/* TV: vídeo de fondo a pantalla completa (evita el salvapantallas de las LG), tapado por el color de la página */
+.tvvideo,.tvtapa{position:fixed;inset:0;width:100vw;height:100vh;pointer-events:none}
+.tvvideo{z-index:-2;object-fit:fill}
+.tvtapa{z-index:-1;background:var(--card)}:where([data-theme=dark]) .tvtapa{background:#0E161E}
