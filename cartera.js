@@ -51,7 +51,7 @@ export async function vCartera(ctx) {
   const GRIS = "#7A8888"; // externos y Fronts que ya no están en Doinn
   const colF = new Map(fronts.slice().sort((a, b) => a.id - b.id).map((f, i) => [f.id, PAL[i % PAL.length]]));
   const cF = p => colF.get(p.front_id) || GRIS;
-  const TONO_EST = { Pendiente: "#FFFF00;--t:#808080", Confirmado: "#92D050", Cancelado: "#FF0000" }; // colores elegidos por Rafa; --t es la letra (blanca si no se indica)
+  const TONO_EST = { Pendiente: "#FFCE1F", Confirmado: "#93D500", Cancelado: "#FF6B7F" }; // estilo del botón «Editar»: verde de marca, y amarillo y rojo igual de vivos, con letra oscura
   const tE = p => TONO_EST[p.estado_com] || GRIS;
   const corto = f => { const [n, a] = f.nombre.split(" "); return fronts.filter(x => x.nombre.split(" ")[0] === n).length > 1 && a ? `${n} ${a[0]}.` : n; };
   const yo = S.perfil.operario_id && fronts.find(f => f.id === S.perfil.operario_id);
