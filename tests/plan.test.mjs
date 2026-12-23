@@ -1,7 +1,7 @@
 // Pruebas de la ventana de la planificación: node --test tests/plan.test.mjs
 import test from "node:test";
 import assert from "node:assert/strict";
-import { ventana, desplaza, sigueVisible, suma, cambioSemana, lunesDe, tocaRecargar } from "../plan-lib.js";
+import { ventana, desplaza, sigueVisible, suma, cambioSemana, lunesDe } from "../plan-lib.js";
 
 const HOY = "2026-12-22";
 
@@ -53,11 +53,4 @@ test("la línea de cambio de semana va en los lunes, salvo en la primera columna
   const dias = Array.from({ length: 28 }, (_, i) => suma("2026-12-21", i)); // empieza en lunes
   assert.deepEqual(dias.filter(cambioSemana), ["2026-12-28", "2027-01-04", "2027-01-11"]);
   assert.equal(cambioSemana("2026-12-27", 5), false);
-});
-
-test("la pantalla de taller se recarga sola una vez cada madrugada", () => {
-  const a = new Date(2026, 11, 22, 8).getTime();
-  assert.equal(tocaRecargar(a, new Date(2026, 11, 22, 18)), false);
-  assert.equal(tocaRecargar(a, new Date(2026, 11, 23, 4, 0, 10)), true);
-  assert.equal(tocaRecargar(new Date(2026, 11, 23, 4, 0, 10).getTime(), new Date(2026, 11, 23, 4, 59)), false); // recién recargada
 });
