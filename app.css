@@ -585,7 +585,7 @@ table.cart input[type=date]{min-width:128px}
 table.cart td.cn{min-width:220px}
 table.cart td.cn a{font-weight:500;color:var(--ink);display:block}
 table.cart td.cn small{font-size:10px}
-table.cart select.cest{border-left:4px solid var(--c);min-width:130px}
+table.cart select.cest{min-width:130px}
 table.cart tr.canc td{color:var(--muted)}
 table.cart tr.canc td.cn a{text-decoration:line-through;color:var(--muted)}
 table.cart td select[data-f=front]{min-width:150px}
@@ -669,9 +669,13 @@ table.cart tr.mes .tg{display:inline-block;width:14px;color:var(--muted2)}
 table.cart tfoot td{position:sticky;bottom:0;background:var(--card);z-index:2}
 @media(max-width:900px){.cmes{grid-template-columns:repeat(6,minmax(0,1fr))}}
 @media(max-width:520px){.cmes{grid-template-columns:repeat(3,minmax(0,1fr))}.cm b{font-size:13px}}
-table.cart select.cfr{border-left:4px solid var(--c);background:color-mix(in srgb,var(--c) 10%,transparent);font-weight:500}
+/* Front: pastilla llena con el nombre dentro. Estado: su color, más suave. Igual al leer y al editar; !important porque el tema oscuro fuerza el fondo de los select */
+.cart .cfr-p,html table.cart td select.cfr{background:var(--c)!important;color:#131E29;font-weight:600}
+.cart .cfr-p.cl,html table.cart td select.cfr.cl{background:color-mix(in srgb,var(--c) 85%,#131E29)!important;color:#fff}
+.cart .cest-p,html table.cart td select.cest{background:color-mix(in srgb,var(--c) 60%,#fff)!important;color:#131E29;font-weight:600}
+table.cart select.cfr,table.cart select.cest{border-radius:999px;padding:0 10px}
+table.cart select.cfr option,table.cart select.cest option{background:var(--card);color:var(--ink);font-weight:400}
 table.cart tbody tr:not(.mes) td:first-child{box-shadow:inset 4px 0 0 var(--fc,transparent)}
-table.cart tr.canc select.cfr{background:transparent;font-weight:400}
 .cleg{gap:6px;margin-bottom:6px}
 .cleg .chip i{width:10px;height:10px}
 table.cart td.nr{font-variant-numeric:tabular-nums}
@@ -956,7 +960,6 @@ textarea.inp{height:auto;padding:10px 12px;resize:vertical}
 .incl{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:8px 0;border-top:1px solid color-mix(in srgb,var(--red) 20%,transparent);color:var(--ink);text-decoration:none}
 .incx{flex-basis:100%;font-size:13px;color:var(--muted2)}
 table.cart tr.cro td{padding-top:9px;padding-bottom:9px}
-.cfr-ro{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}.cfr-ro i{width:8px;height:8px;border-radius:50%}
 .cart td.nr .eu{margin-left:3px;color:var(--muted2);font-size:12px}
 .cart td.nr:has(.eu){white-space:nowrap}
 /* TV: pantallas de lista con letra grande */
