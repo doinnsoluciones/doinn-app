@@ -2,7 +2,7 @@
 const V = new URL(import.meta.url).search;
 const { ESTADOS_COM, COL_COM, GRUPOS_COM, estadoCom, confirmado, caido, riesgos, neonOn, setNeon, ordenProyectos, avanceFab } = await import("./estados.js" + V);
 const { aplicaTema } = await import("./cabecera.js" + V);
-const { DIAS_TALLER, ventana, desplaza, sigueVisible, cambioSemana } = await import("./plan-lib.js" + V);
+const { DIAS_TALLER, ventana, desplaza, sigueVisible, cambioSemana, lunesDe } = await import("./plan-lib.js" + V);
 
 const FASES = ["Montaje", "Desmontaje", "Carga", "Descarga", "Fábrica"];
 // Colores y abreviaturas del Gantt (los mismos que en Power Apps)
@@ -190,11 +190,11 @@ export async function vPlan(ctx, modo, ini, opt = {}) {
   if (S.zoom == null) S.zoom = lsGet("doinn_plan_zoom", 2);
   const [NDIAS, ANCHO] = tv ? [DIAS_TALLER, 0] : ZOOM[S.zoom];
   const paso = Math.max(7, Math.round(NDIAS / 2 / 7) * 7);
-  // Empieza en el día actual; la pantalla de taller muestra cuatro semanas completas desde el lunes de la semana actual
-  const base = ini ? pd(ini) : (() => { const t = new Date(); t.setHours(0, 0, 0, 0); if (tv) t.setDate(t.getDate() - ((t.getDay() + 6) % 7)); return t; })();
+  // Empieza siempre en lunes: el de la semana actual o el de la semana de la fecha pedida. La pantalla de taller muestra cuatro semanas completas
+  const hoy = iso(new Date()), d0 = lunesDe(ini || hoy);
   // Se pintan días de más a cada lado (se llega con el scroll horizontal); d0/d1 son los extremos de la ventana visible
-  // Hacia atrás, como mucho 3 días antes de hoy (plan-lib.js); el pasado se consulta con la flecha ‹
-  const EXT = tv ? 0 : Math.min(NDIAS, 28), d0 = iso(base), hoy = iso(new Date());
+  // Hacia atrás, como mucho el lunes de la semana actual (plan-lib.js); el pasado se consulta con la flecha ‹
+  const EXT = tv ? 0 : Math.min(NDIAS, 28);
   const VEN = tv ? { izq: 0, tope: true } : ventana(d0, hoy, EXT), IZQ = VEN.izq;
   const dias = Array.from({ length: IZQ + NDIAS + EXT }, (_, i) => suma(d0, i - IZQ));
   const d1 = dias[IZQ + NDIAS - 1], dd0 = dias[0];
@@ -385,8 +385,9 @@ export async function vPlan(ctx, modo, ini, opt = {}) {
   { w.classList.add("fija"); ajustaAlto(); if (!window.__altoPlan) { window.__altoPlan = 1; addEventListener("resize", () => { const g = document.querySelector(".gwrap.fija"); if (g) { ajustaAlto(); } }); } }
   if (opt.scrollTop) w.scrollTop = opt.scrollTop;
   if (scroll0 != null) w.scrollLeft = scroll0;
-  else if (ini && EXT && d0 !== hoy) w.scrollLeft = IZQ * COLW;
-  else { const h = $app.querySelector(".gd.hoy"); if (w && h && !tv && w.scrollWidth - w.clientWidth > COLW * 4) w.scrollLeft = Math.min(w.scrollWidth - w.clientWidth, Math.max(0, h.offsetLeft - NW - (COLW * 3))); }
+  else if (EXT && d0 !== lunesDe(hoy)) w.scrollLeft = IZQ * COLW;
+  else { const h = $app.querySelector(".gd.hoy"); // Se abre en el lunes; solo si hoy no cabe en la pantalla (móvil) se desplaza hasta verlo
+    if (h && !tv && h.offsetLeft + COLW > w.clientWidth) w.scrollLeft = Math.min(w.scrollWidth - w.clientWidth, Math.max(0, h.offsetLeft - NW - (COLW * 3))); }
   // Scroll horizontal continuo: al acercarse a un extremo se desplaza la ventana de días sin perder la posición
   if (EXT) {
     const mueve = (n, x) => { const v = desplaza(d0, hoy, EXT, n); vPlan(ctx, modo, v.d0, { ...opt, scroll: Math.max(0, x + v.cols * COLW), scrollTop: w.scrollTop, silencioso: true }); };
