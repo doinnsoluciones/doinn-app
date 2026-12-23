@@ -1,7 +1,7 @@
 // Planificación: qué días y qué proyectos se ven. Funciones puras (sin DOM ni base de datos); pruebas en tests/plan.test.mjs.
 // Norma: la planificación empieza siempre en lunes; al abrir, en el de la semana actual. Lo anterior se consulta con la flecha ‹ de la cabecera.
-// Pantalla de taller: cuatro semanas completas, desde el lunes de la semana actual
-export const DIAS_TALLER = 28;
+// Pantalla de taller: tres semanas completas, desde el lunes de la semana actual
+export const DIAS_TALLER = 21;
 
 const pd = s => new Date(s + "T12:00:00Z");
 export const suma = (s, n) => { const d = pd(s); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };

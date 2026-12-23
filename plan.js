@@ -190,7 +190,7 @@ export async function vPlan(ctx, modo, ini, opt = {}) {
   if (S.zoom == null) S.zoom = lsGet("doinn_plan_zoom", 2);
   const [NDIAS, ANCHO] = tv ? [DIAS_TALLER, 0] : ZOOM[S.zoom];
   const paso = Math.max(7, Math.round(NDIAS / 2 / 7) * 7);
-  // Empieza siempre en lunes: el de la semana actual o el de la semana de la fecha pedida. La pantalla de taller muestra cuatro semanas completas
+  // Empieza siempre en lunes: el de la semana actual o el de la semana de la fecha pedida. La pantalla de taller muestra tres semanas completas
   const hoy = iso(new Date()), d0 = lunesDe(ini || hoy);
   // Se pintan días de más a cada lado (se llega con el scroll horizontal); d0/d1 son los extremos de la ventana visible
   // Hacia atrás, como mucho el lunes de la semana actual (plan-lib.js); el pasado se consulta con la flecha ‹
@@ -199,7 +199,7 @@ export async function vPlan(ctx, modo, ini, opt = {}) {
   const dias = Array.from({ length: IZQ + NDIAS + EXT }, (_, i) => suma(d0, i - IZQ));
   const d1 = dias[IZQ + NDIAS - 1], dd0 = dias[0];
   const movil = ($app.clientWidth || 1000) < 600;
-  const NW = tv ? Math.max(180, Math.min(modo === "proyectos" ? 300 : 230, Math.round(($app.clientWidth || 1600) * (modo === "proyectos" ? .19 : .13)))) : modo === "proyectos" ? (movil ? 130 : 300) : (movil ? 110 : 220);
+  const NW = tv ? Math.max(180, Math.min(modo === "proyectos" ? 370 : 230, Math.round(($app.clientWidth || 1600) * (modo === "proyectos" ? .2 : .13)))) : modo === "proyectos" ? (movil ? 130 : 300) : (movil ? 110 : 220);
   const COLW = tv ? Math.floor((($app.clientWidth || 1600) - 32 - NW) / NDIAS) : Math.max(ANCHO, Math.floor((($app.clientWidth || 1000) - NW - 2) / NDIAS));
   const scroll0 = opt.scroll;
   if (!opt.silencioso) $app.innerHTML = `<div class="loading">Cargando planificación…</div>`;
@@ -255,13 +255,13 @@ export async function vPlan(ctx, modo, ini, opt = {}) {
       <div class="row" style="gap:6px">${GRUPOS_COM.map(([g]) => `<button class="link" data-grp="${g}">${g}</button>`).join(" · ")}
       ${ocultosAqui.length ? ` · <button class="link" id="bocu">Ocultos (${ocultosAqui.length})</button>` : ""} · <button class="link" id="btodo">Ver todo</button></div>
     </div>`;
-    leyenda = `<div class="ley1">${["Carga", "Montaje", "Evento", "Desmontaje", "Descarga"].map(f => `<span><i style="background:${COL[f]}"></i>${f}</span>`).join("")}${tv ? "" : `<span><i class="prev-i"></i>Sin confirmar</span>`}<span><b class="warn-i">⚠</b>Aviso</span></div>
+    leyenda = `<div class="ley1">${["Carga", "Montaje", "Evento", "Desmontaje", "Descarga"].map(f => `<span><i style="background:${COL[f]}"></i>${f}</span>`).join("")}${tv ? "" : `<span><i class="prev-i"></i>Sin confirmar</span>`}${tv ? "" : `<span><b class="warn-i">⚠</b>Aviso</span>`}</div>
       <div class="ley2"><span class="code"><b>Movimientos al día</b> (cargas y descargas):</span>${["0", "1", "2", "3 o más"].map((t, k) => `<span><i class="mvk m${k}"></i>${t}</span>`).join("")}</div>`;
     // Movimientos al día = cargas y descargas que empiezan ese día en los proyectos visibles
     const mov = dias.map(d => ps.reduce((n, { p, f }) => n + (caido(p) ? 0 : f.filter(([fa, a]) => MOVS.includes(fa) && a === d).length), 0));
     const filaMov = `<div class="gr gmov"><div class="gn glab">MOVIMIENTOS/DÍA</div>${fondo(dias, D.fest)}${mov.map((n, i) => `<div class="mv m${Math.min(n, 3)}" style="grid-column:${i + 2}">${n || "·"}</div>`).join("")}</div>`;
     filas = filaMov + ps.map(({ p, f }) => {
-      const est = estadoCom(p), rs = riesgos(p, nElem(p.id));
+      const est = estadoCom(p), rs = tv ? [] : riesgos(p, nElem(p.id)); // la pantalla de taller no lleva avisos
       const cls = caido(p) ? "caido" : !confirmado(p) ? "prev" : "";
       // Tramos de días seguidos con las mismas fases → una barra
       const fd = dias.map(d => f.filter(([, a, b]) => enR(d, a, b)).slice(0, 2));
@@ -272,12 +272,13 @@ export async function vPlan(ctx, modo, ini, opt = {}) {
         let span = 1; while (k + span < dias.length && clave(k + span) === clave(k)) span++;
         const fs = fd[k];
         const tit = fs.map(([fa, a, b]) => `${fa}: ${fd0(a)}${a !== b ? " → " + fd0(b) : ""}`).join("\n") + ` · ${est}`;
+        if (tv) { pills += barraTaller(p, fs.map(x => x[0]), dias[k], k, span, COLW); continue; }
         pills += barra(k, span, fs.map(x => COL[x[0]]), { abr: fs.map(x => ABR[x[0]]).join("/") }, COLW, cls, `data-pid="${p.id}"`);
       }
       TIP["p" + p.id] = dias.map(d => { const fs = f.filter(([, a, b]) => enR(d, a, b)); return fs.length ? `${p.nombre}\n${diaTip(d)}\n` + fs.map(([fa, a, b]) => `${fa}: ${fd0(a)}${a !== b ? " → " + fd0(b) : ""}`).join("\n") + `\n${est}${p.front_nombre ? " · " + p.front_nombre : ""}` : ""; });
       const sub = [p.codigo, p.front_nombre, p.transporte_ida].filter(Boolean).map(esc).join(" · ");
       return `<div class="gr" data-tip="p${p.id}"><div class="gn pj ${rs.length && neon ? "neon" : ""}" data-pid="${p.id}" title="${esc(p.nombre)}${rs.length ? "\n⚠ " + esc(rs.join("\n⚠ ")) : ""}">
-        <b>${rs.length ? `<span class="warn-i">⚠</span>` : ""}${esc(p.nombre)}</b><span><i class="dot" style="background:${COL_COM[est]}"></i>${sub}</span></div>${fondo(dias, D.fest)}${pills}</div>`;
+        <b>${rs.length ? `<span class="warn-i">⚠</span>` : ""}${esc(p.nombre)}</b>${tv ? `<span>${[p.codigo, p.front_nombre].filter(Boolean).map(esc).join(" · ")}</span>${p.transporte_ida ? `<span class="tr">${esc(p.transporte_ida)}</span>` : ""}` : `<span><i class="dot" style="background:${COL_COM[est]}"></i>${sub}</span>`}</div>${fondo(dias, D.fest)}${pills}</div>`;
     }).join("") || `<div class="empty">No hay proyectos con estos filtros en estas fechas.</div>`;
   } else {
     const dia = motorDias(S, D);
@@ -308,7 +309,7 @@ export async function vPlan(ctx, modo, ini, opt = {}) {
       const ops = activos.filter(fn).sort(orden);
       if (!ops.length) return "";
       const cerr = !tv && CERR[g] && !q && !pid;
-      return `<div class="gg" data-g="${g}"><span>${cerr ? "▸" : "▾"} ${g} <small class="code">${ops.length}</small></span></div>` + (cerr ? "" : ops.map(o => {
+      return `<div class="gg" data-g="${g}"><span>${tv ? "" : cerr ? "▸ " : "▾ "}${g} <small class="code">${ops.length}</small></span></div>` + (cerr ? "" : ops.map(o => {
         const info = dias.map(d => dia(o, d));
         // Todos menos subcontratas: un día laborable sin nada marcado = en fábrica / oficina / disponible (fondo verde)
         const fab = ["Taller", "Externos", "Fronts", "OT", "Vehículos"].includes(o.grupo) ? dias.map((d, i) => !info[i] && !esFestivo(d, D.fest)) : null;
@@ -395,16 +396,10 @@ export async function vPlan(ctx, modo, ini, opt = {}) {
     const disp = innerHeight - w.getBoundingClientRect().top - 8, alto = gt.scrollHeight;
     // Reparte el alto disponible entre todas las filas (crecen si hay pocas, se compactan si hay muchas); el ancho no cambia
     const rs = gt.querySelectorAll(".gr:not(.gmov)"), n = rs.length || 1, resto = alto - [...rs].reduce((t, r) => t + r.offsetHeight, 0);
-    let h = Math.max(20, Math.min(modo === "personal" ? 110 : 90, Math.floor((disp - resto) / n)));
-    // Las filas con nombre de proyecto necesitan más alto (nombre en varias líneas y hora): lo ceden las demás, sin bajar de 20 px
-    const altas = [...rs].filter(r => r.querySelector(".pl.nom")), m = n - altas.length;
-    if (altas.length && m && h < ALTO_NOM) {
-      const hA = Math.max(h, Math.min(ALTO_NOM, Math.floor((disp - resto - 20 * m) / altas.length)));
-      h = Math.max(20, Math.floor((disp - resto - hA * altas.length) / m));
-      altas.forEach(r => r.style.setProperty("--tvh", hA + "px"));
-    }
+    const h = Math.max(20, Math.min(modo === "personal" ? 110 : 90, Math.floor((disp - resto) / n)));
     gt.style.setProperty("--tvh", h + "px"); gt.classList.add("fit"); gt.classList.toggle("comp", h < 38);
     ajustaTextos(gt);
+    if (modo === "proyectos") ajustaFichas(gt, h);
     return D;
   }
 
@@ -709,7 +704,6 @@ async function vStats(ctx, anio) {
 const tvOscura = () => lsGet("doinn_tv_tema", "claro") === "oscuro";
 // Texto de las barras con proyecto (TV y Recursos): la letra más grande con la que caben el nombre entero (en varias líneas) y la hora.
 // Si ni con la mínima cabe entero, se muestran las líneas que entren; la hora se ve siempre.
-const ALTO_NOM = 56;
 const LETRAS = [13, 12, 11, 10, 9, 8];
 function ajustaTextos(gt, max = 13) {
   gt.querySelectorAll(".pl.nom").forEach(b => {
@@ -723,6 +717,30 @@ function ajustaTextos(gt, max = 13) {
     let l = 8; if (n.scrollWidth > n.clientWidth) b.style.fontSize = (l = 7) + "px";
     n.classList.add("corta"); n.style.webkitLineClamp = Math.max(1, Math.floor(alto() / (l * 1.05)));
   });
+}
+// Proyectos en la TV: nombre, código · Front y transporte, con la misma letra en todas las filas: la más grande con la que entra todo.
+// Si con la mínima alguna no cabe, solo esa se recorta
+function ajustaFichas(gt, h) {
+  const gs = [...gt.querySelectorAll(".gn.pj")];
+  const cabe = g => { const xs = [...g.children]; return xs.reduce((t, x) => t + x.offsetHeight, 0) <= h - 5 && xs.every(x => x.scrollHeight <= x.clientHeight + 1); };
+  for (const l of [17, 16, 15, 14, 13, 12]) {
+    gt.style.setProperty("--fn", l + "px"); gt.style.setProperty("--fs", Math.max(10, l - 3) + "px");
+    if (gs.every(cabe)) return;
+  }
+  gs.filter(g => !cabe(g)).forEach(g => g.classList.add("corta"));
+}
+// Barra de un proyecto en la TV: la fase y su hora. Dos fases el mismo día: una franja para cada una
+const FASE_CORTA = { Montaje: "Mont.", Desmontaje: "Desm.", Descarga: "Desc." };
+function barraTaller(p, fases, d, k, span, w) {
+  const vs = Array.isArray(p.vehiculos) ? p.vehiculos : [];
+  const hora = f => {
+    if (f === "Carga") { const v = vs.filter(x => x && (x.fase || "Carga") === "Carga" && x.hora && (x.fecha || p.fecha_carga) === d).map(x => x.hora).sort()[0]; if (v) return v; }
+    const h = d === p.fecha_carga || f !== "Carga" ? { Carga: p.hora_carga, Montaje: p.hora_montaje, Desmontaje: p.hora_desmontaje, Descarga: p.hora_descarga }[f] : null;
+    return h && h !== "—" ? h : f === "Evento" ? "" : "--:--";
+  };
+  const ancho = span * w - 8, nom = f => f.length * 6.2 <= ancho ? f : FASE_CORTA[f] || f;
+  if (fases.length > 1) return barra(k, span, [], { multi: fases.map(f => { const h = esc0(hora(f)), t = `${f} ${h}`.trim(); return { col: COL[f], full: t.length * 5.8 <= ancho ? t : `${ABR[f]} ${h}`.trim(), abr: `${ABR[f]} ${h}`.trim() }; }) }, w, w < 56 ? "fases est" : "fases", `data-pid="${p.id}"`);
+  return barra(k, span, [COL[fases[0]]], { abr: ABR[fases[0]], full: nom(fases[0]), hora: esc0(hora(fases[0])) }, w, "fase", `data-pid="${p.id}"`, true);
 }
 const temaTv = () => { document.documentElement.dataset.theme = tvOscura() ? "dark" : "light"; };
 export function vTv(ctx) {
