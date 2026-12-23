@@ -2333,3 +2333,13 @@ body.tv .gantt.comp .gn:not(.pj) b{-webkit-line-clamp:1}
 body.tv .gantt.fit .pl.nom:has(.corta),.gantt.celdas .gr>.pc .pl.nom:has(.corta){padding:0 2px}
 body.tv .gantt.fit .pc:has(>.nom){padding:0 1px}
 body.tv .gantt.fit .pl.nom small{font-size:max(8px,.85em)}
+/* Proyectos en la TV: ficha y fases ajustadas al alto de la fila */
+body.tv .gantt.fit .gn.pj{overflow:hidden}
+body.tv .gantt.fit .gn.pj b{font-size:var(--fn,16px);line-height:1.15;-webkit-line-clamp:2}
+body.tv .gantt.fit .gn.pj span{display:block;font-size:var(--fs,13px);line-height:1.2;white-space:normal;overflow:hidden}
+body.tv .gantt.fit .gn.pj .tr{color:var(--ink);font-weight:600}
+body.tv .gantt.fit .gn.pj.corta b{-webkit-line-clamp:1}
+body.tv .gantt.fit .gn.pj.corta span{white-space:nowrap;text-overflow:ellipsis}
+body.tv .gantt.fit .pl.fases{height:calc(var(--tvh) - 5px);max-height:64px;align-items:stretch}
+body.tv .gantt.fit .pl.fases>div{font-size:11px;justify-content:flex-start;padding:0 4px;text-overflow:clip}
+body.tv .gantt.fit .pl.fases.est>div{font-size:9px;padding:0 2px}
