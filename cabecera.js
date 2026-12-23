@@ -86,7 +86,7 @@ function reloj() {
 // Sesión (tras entrar). Sin usuario: vacía.
 // Páginas del menú ⋯ (lo que no es de uso diario), en orden
 // El menú ⋯ ya no lista módulos: todas las secciones están en la pantalla Menú (#/menu), agrupadas por área
-const herrs = () => (api?.S?.perfil ? [["#/menu", "Ver todas las secciones"]] : []);
+const herrs = () => (api?.S?.perfil && !api.pcTaller() ? [["#/menu", "Ver todas las secciones"]] : []);
 
 // «Ver como…» (solo SuperAdmin): desplegable común a escritorio y móvil
 function selVerComo() {
@@ -197,19 +197,20 @@ function miPerfil(ir) {
       <div style="margin-top:6px"><i class="rol">${esc((api?.perfilTxt?.()) || ROL_TXT[p.rol] || p.rol || "")}</i></div>
       ${ficha ? `<div class="code" style="margin-top:6px">Ficha en planificación: ${esc(ficha)}</div>` : ""}</div>
     ${barraConfigurable() ? `<div class="pf-sec" id="pfbarra"></div>` : ""}
-    <form class="pf-sec frm" id="pfpw"><b>Contraseña</b>
+    ${api.pcTaller() ? `<p class="pf-sec hint">Cuenta compartida: la contraseña no se cambia desde aquí.</p></div>` : `<form class="pf-sec frm" id="pfpw"><b>Contraseña</b>
       <label>Nueva contraseña<input type="password" id="pw1" minlength="8" required autocomplete="new-password"></label>
       <label>Repite la contraseña<input type="password" id="pw2" minlength="8" required autocomplete="new-password"></label>
       <button class="btn sm">Cambiar contraseña</button></form>
     <div class="pf-sec"><b>Sesiones</b><p class="hint" style="margin:4px 0 8px">Si has entrado desde un dispositivo que no es tuyo, cierra la sesión en todos.</p>
       <button class="btn sm red" id="pfall">Cerrar sesión en todos los dispositivos</button></div>
-  </div>`;
+  </div>`}`;
   document.body.appendChild(m);
   const zb = m.querySelector("#pfbarra"), deshaz = zb ? editorBarra(zb) : () => { };
   if (zb && ir === "barra") zb.scrollIntoView();
   const cierra = () => { deshaz(); m.remove(); };
   m.onclick = e => { if (e.target === m) cierra(); };
   m.querySelector("#px").onclick = cierra;
+  if (api.pcTaller()) return; // cuenta compartida: sin cambio de contraseña ni cierre global
   m.querySelector("#pfpw").onsubmit = async ev => {
     ev.preventDefault();
     const a = m.querySelector("#pw1").value, b = m.querySelector("#pw2").value;

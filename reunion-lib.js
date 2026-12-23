@@ -134,8 +134,12 @@ export const filaCartera = (fila, root, hoy) => { const c = root.querySelector("
 export const pnav = (S, on, mes = "") => {
   const dir = !!(S && S.perfilReal && S.perfilReal.rol === "superadmin" && !S.verComo);
   const a = (k, h, t) => `<a ${on === k ? 'class="on" ' : ""}href="${h}">${t}</a>`;
-  return `<div class="pnav"><div class="seg2">${a("panel", "#/panel", "Producción")}${dir ? a("direccion", "#/panel/direccion" + (mes ? "/" + mes : ""), "Dirección") : ""}${puedeReunion(S) ? a("reunion", "#/panel/reunion", "Pulso de fábrica") : ""}${a("acuerdos", "#/panel/acuerdos", "Acuerdos")}</div></div>`;
+  return `<div class="pnav"><div class="seg2">${esPcTaller(S && S.perfil) ? "" : a("panel", "#/panel", "Producción")}${dir ? a("direccion", "#/panel/direccion" + (mes ? "/" + mes : ""), "Dirección") : ""}${puedeReunion(S) ? a("reunion", "#/panel/reunion", "Pulso de fábrica") : ""}${a("acuerdos", "#/panel/acuerdos", "Acuerdos")}</div></div>`;
 };
+
+// Cuenta compartida del PC de taller: Logística limitada a Planificación y Pulso (columna paginas)
+export const esPcTaller = p => !!p && p.perfil === "logistica" && Array.isArray(p.paginas) && p.paginas.join() === "plan,pulso";
+export const rutaPcTaller = hash => /^#\/(plan(\/(proyectos|personal)(\/[\d-]*)?)?|panel\/(reunion(\/(historial|\d{4}-\d{2}-\d{2}))?|acuerdos))\/?$/.test(hash);
 
 // Quién ve la pestaña: SuperAdmin, OT, encargado, team leader y logística (perfil aprobado)
 export const ROLES_REUNION = ["ot", "encargado", "team_leader", "logistica"];

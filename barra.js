@@ -13,7 +13,9 @@ let api = null, alCambiar = () => { };
 let vista = leeBarra({ barra: lee() }); // lo que se está enseñando (guardado o en prueba desde el editor)
 let puestos = null; // botones propios que hay ahora en la barra; null = los de siempre
 
-export const barraConfigurable = () => PC.matches;
+// El PC de taller (cuenta compartida) lleva siempre los mismos botones, sin Menú, en cualquier pantalla
+const FIJA = ["plan", "pulso", "acuerdos"], fija = () => !!(api && api.pcTaller && api.pcTaller());
+export const barraConfigurable = () => PC.matches && !fija();
 const secciones = () => { const { S, can } = api; return paraBarra(can, !!(S.perfilReal && S.perfilReal.rol === "superadmin" && !S.verComo)); };
 const icono = k => `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${P[k]}</svg>`;
 
@@ -27,13 +29,14 @@ function coloca(lado) {
 }
 
 export function pintaBarra() {
-  const movida = coloca(PC.matches ? vista.lado : "abajo");
-  const propia = PC.matches && vista.botones && api && api.S.perfil && api.S.perfil.aprobado;
+  const f = fija();
+  const movida = coloca(f ? "abajo" : PC.matches ? vista.lado : "abajo");
+  const propia = (f || PC.matches && vista.botones) && api && api.S.perfil && api.S.perfil.aprobado;
   const alto = tabs.offsetHeight;
   if (propia) {
-    const todas = secciones(), l = vista.botones.map(k => todas.find(x => x.k === k)).filter(Boolean), clave = l.map(x => x.k).join();
+    const todas = secciones(), l = (f ? FIJA : vista.botones).map(k => todas.find(x => x.k === k)).filter(Boolean), clave = (f ? "fija:" : "") + l.map(x => x.k).join();
     if (clave !== puestos) {
-      tabs.replaceChildren(MENU, ...l.map(x => {
+      tabs.replaceChildren(...(f ? [] : [MENU]), ...l.map(x => {
         const a = document.createElement("a"); a.href = x.ruta; a.dataset.k = x.k; a.title = x.nombre;
         a.innerHTML = `${icono(x.k)}<span class="bt">${api.esc(x.corto)}</span>`;
         return a;

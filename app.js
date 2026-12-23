@@ -16,6 +16,7 @@ const { vPresupuestos } = await import("./presupuestos.js" + V);
 const { COL_COM, estadoCom, confirmado, riesgos, neonOn, ordenProyectos, ESTADOS_OP, COL_OP, estadoAuto, estadoOp, avanceFab, semaforo, rutaProyecto } = await import("./estados.js" + V);
 const { iniciaCabecera, pintaUsuario, pintaNav } = await import("./cabecera.js" + V);
 const { aplicaMenu, pintaBarra } = await import("./barra.js" + V);
+const { esPcTaller, rutaPcTaller } = await import("./reunion-lib.js" + V);
 const { vCartera } = await import("./cartera.js" + V);
 
 const sb = createClient(CONFIG.url, CONFIG.anonKey, { auth: { persistSession: true, detectSessionInUrl: true } });
@@ -48,14 +49,16 @@ const PERFILES = [
   ["operario", "Operario de taller", "Marca su fabricación y sus vacaciones o bajas"],
   ["lectura", "Lectura", "Solo consulta"],
   ["tv", "Pantalla TV", "Solo la planificación de taller a pantalla completa; no ve nada más de la app"],
+  ["pc_taller", "PC de taller", "Cuenta compartida del ordenador de taller: consulta la planificación y lleva el Pulso de fábrica y sus acuerdos; no ve nada más"],
 ];
 const PERFIL_TXT = Object.fromEntries(PERFILES.map(([k, l]) => [k, l]));
 const DERIVA = { superadmin: ["superadmin", true, true], front: ["admin", false, true], ot: ["admin", false, false], encargado: ["taller", true, false], team_leader: ["taller", true, false],
-  logistica: ["taller", false, false], administracion: ["lectura", false, true], operario: ["taller", false, false], lectura: ["lectura", false, false] };
-// «Pantalla TV» es Lectura en la base de datos, limitada a la página «tv» (columna paginas)
-const deriva = pf => { if (pf === "tv") return { ...deriva("lectura"), paginas: ["tv"] }; const [rol, gestiona_taller, ve_cartera] = DERIVA[pf] || DERIVA.lectura; return { perfil: pf, rol, gestiona_taller, ve_cartera, paginas: null }; };
+  logistica: ["taller", false, false], administracion: ["lectura", false, true], operario: ["taller", false, false], lectura: ["lectura", false, false], pc_taller: ["taller", false, false] };
+// «Pantalla TV» es Lectura en la base de datos, limitada a la página «tv» (columna paginas).
+// «PC de taller» es Logística (el perfil con menos permisos que puede escribir en el Pulso), limitado a Planificación y Pulso
+const deriva = pf => { if (pf === "tv") return { ...deriva("lectura"), paginas: ["tv"] }; if (pf === "pc_taller") return { ...deriva("logistica"), paginas: ["plan", "pulso"] }; const [rol, gestiona_taller, ve_cartera] = DERIVA[pf] || DERIVA.lectura; return { perfil: pf, rol, gestiona_taller, ve_cartera, paginas: null }; };
 const esTv = x => x.perfil === "lectura" && Array.isArray(x.paginas) && x.paginas.length === 1 && x.paginas[0] === "tv";
-const perfilDe = x => x ? esTv(x) ? "tv" : x.perfil || ({ superadmin: "superadmin", admin: "front", taller: "operario" }[x.rol] || "lectura") : null;
+const perfilDe = x => x ? esTv(x) ? "tv" : esPcTaller(x) ? "pc_taller" : x.perfil || ({ superadmin: "superadmin", admin: "front", taller: "operario" }[x.rol] || "lectura") : null;
 const miPerfil = () => S.perfil && S.perfil.aprobado ? perfilDe(S.perfil) : null;
 // Qué puede hacer cada perfil (el superadmin lo puede todo). "*" = todos menos lectura; "-op" = todos menos operario
 const CAP = {
@@ -69,14 +72,14 @@ const CAP = {
   historial: ["ot", "encargado", "team_leader"],
   pedidos: ["front", "administracion", "encargado", "team_leader"], recibir: ["logistica", "encargado", "team_leader"],
 };
-const can = k => { const p = miPerfil(); if (!p) return false; if (p === "superadmin") return true; if (p === "tv") return false; if (k === "horasExtra") return !!(S.horasRev && S.horasRev.length); const v = CAP[k]; return v === "*" ? p !== "lectura" : v === "-op" ? p !== "operario" : (v || []).includes(p); };
+const can = k => { const p = miPerfil(); if (!p) return false; if (p === "superadmin") return true; if (p === "tv") return false; if (p === "pc_taller") return k === "panel"; if (k === "horasExtra") return !!(S.horasRev && S.horasRev.length); const v = CAP[k]; return v === "*" ? p !== "lectura" : v === "-op" ? p !== "operario" : (v || []).includes(p); };
 // Compatibilidad: puede("admin") incluye al superadmin (rol técnico)
 const puede = (...roles) => !!(S.perfil && S.perfil.aprobado && (roles.includes(S.perfil.rol) || (S.perfil.rol === "superadmin" && roles.includes("admin"))));
 // Pestañas y páginas según el perfil
 const TODAS = ["proyectos", "plan", "escanear", "muelle", "panel", "ficha", "elementos", "despiece", "carga", "retorno", "equipo", "incidencias"];
 const VER = { incidencias: "incidVer", escanear: "escaner", panel: "panel", muelle: "muelleVer", despiece: "despiece", retorno: "panel", equipo: "panel", cartera: "cartera", contactos: "contactos", compras: "compras", presupuestos: "presupuestos", melamina: "calculadora", historial: "historial", inventario: "invVer", inv: "invVer", usuarios: "usuarios" };
 const NOM_PAG = { incidencias: "Incidencias", escanear: "Escanear", panel: "Panel", despiece: "Despiece", retorno: "Retorno", equipo: "Equipo", cartera: "Cartera", contactos: "Contactos", compras: "Compras", presupuestos: "Presupuestador", melamina: "Calculadora de paneles", historial: "Historial de producción", inventario: "Inventario", inv: "Inventario" };
-const ver = pg => !!miPerfil() && (miPerfil() !== "tv" || pg === "tv") && (VER[pg] ? can(VER[pg]) : true);
+const ver = pg => !!miPerfil() && (miPerfil() !== "tv" || pg === "tv") && (miPerfil() !== "pc_taller" || ["plan", "panel"].includes(pg)) && (VER[pg] ? can(VER[pg]) : true);
 const verCartera = () => can("cartera"), verHerr = () => can("calculadora"), verInv = () => can("invVer"), verPres = () => can("presupuestos");
 // Proyectos en producción: confirmados o pre-confirmados (o con trabajo ya hecho); el resto solo se ve en Cartera y Planificación
 // Filtro por estado comercial (Proyectos). Un Pendiente «con actividad» es el que ya tiene fecha de carga, coordinación OK o despiece;
@@ -114,7 +117,7 @@ async function autoArchivar() {
   const { error } = await sb.from("proyectos").update({ estado: "Cerrado" }).in("id", viejos.map(p => p.id));
   if (!error) viejos.forEach(p => p.estado = "Cerrado");
 }
-const ctx = () => ({ $app, S, sb, esc, toast, puede, can, recargar: cargar, stats, salud, fd, dias, cabNav: pintaNav, marcaCoordinacion, soloTv: miPerfil() === "tv" });
+const ctx = () => ({ $app, S, sb, esc, toast, puede, can, recargar: cargar, stats, salud, fd, dias, cabNav: pintaNav, marcaCoordinacion, soloTv: miPerfil() === "tv", pcTaller: miPerfil() === "pc_taller" });
 function stats(pid) {
   const els = S.elementos.filter(x => x.proyecto_id === pid);
   // Doc. y fabricación: solo lo que fabrica Doinn. Carga: también las cargas adicionales (A01…)
@@ -649,6 +652,9 @@ async function route() {
   if (!S.user) return;
   // La cuenta de la tele solo ve la pantalla de taller, escriba lo que escriba en la dirección
   if (miPerfil() === "tv") { if (location.hash !== "#/tv") { history.replaceState(null, "", "#/tv"); } else if (document.body.classList.contains("tv")) return; pintaTabs(); return vTv(ctx()); }
+  // El PC de taller solo ve Planificación, Pulso y Acuerdos; cualquier otra dirección vuelve a Planificación
+  document.body.classList.toggle("pc-taller", miPerfil() === "pc_taller");
+  if (miPerfil() === "pc_taller" && !rutaPcTaller(location.hash)) history.replaceState(null, "", "#/plan");
   pintaNav(null);
   $app.classList.remove("ancho"); document.body.classList.remove("plan-min");
   const h = location.hash.replace(/^#\/?/, "").split("/");
@@ -690,7 +696,7 @@ async function route() {
   return vProyectos();
 }
 window.addEventListener("hashchange", route);
-iniciaCabecera({ S, sb, esc, toast, puede, can, pintaTabs, perfilTxt: () => PERFIL_TXT[miPerfil()] || "", verHerr, verInv, verPres, verCartera, verCompras: () => can("compras"), verMant: () => can("mant"), verIncid: () => can("incidVer"), verHist: () => can("historial"), verTv: () => ver("plan"), rerender: () => route(),
+iniciaCabecera({ S, sb, esc, toast, puede, can, pintaTabs, perfilTxt: () => PERFIL_TXT[miPerfil()] || "", verHerr, verInv, verPres, verCartera, verCompras: () => can("compras"), verMant: () => can("mant"), verIncid: () => can("incidVer"), verHist: () => can("historial"), verTv: () => ver("plan"), pcTaller: () => miPerfil() === "pc_taller", rerender: () => route(),
   verComo: { real: () => !!(S.perfilReal && S.perfilReal.rol === "superadmin"), actual: () => S.verComo || "superadmin", opciones: PERFILES.filter(([k]) => k !== "tv").map(([k, l]) => [k, l]), set: k => verComo(k) } });
 
 async function arrancar(session) {
@@ -709,7 +715,7 @@ async function arrancar(session) {
   try { const { data } = await sb.from("horas_revisores").select("*").eq("revisor_id", perfil.operario_id || -1); S.horasRev = data || []; } catch { S.horasRev = []; }
   try { await cargar(); } catch (e) { $app.innerHTML = `<div class="empty">Error cargando datos: ${esc(e.message)}</div>`; return; }
   // Pantalla al entrar (sin enlace directo): el operario va a Escanear; oficina y dirección, al Menú
-  if (!location.hash.replace(/^#\/?/, "")) history.replaceState(null, "", miPerfil() === "tv" ? "#/tv" : miPerfil() === "operario" && can("escaner") ? "#/escanear" : "#/menu");
+  if (!location.hash.replace(/^#\/?/, "")) history.replaceState(null, "", miPerfil() === "tv" ? "#/tv" : miPerfil() === "pc_taller" ? "#/plan" : miPerfil() === "operario" && can("escaner") ? "#/escanear" : "#/menu");
   route();
 }
 sb.auth.onAuthStateChange((ev, session) => {

@@ -240,7 +240,7 @@ export async function vPlan(ctx, modo, ini, opt = {}) {
     ${f}
     <div class="row">
       <button class="btn sm ghost" id="bmin" type="button" title="${S.planMin ? "Mostrar leyenda y barra de menú" : "Ocultar leyenda y barra de menú para ver más filas"}">${S.planMin ? "▾ Mostrar leyenda" : "▴ Ocultar leyenda"}</button>
-      <a class="btn sm ghost" href="#/tv" title="Pantalla de taller: a pantalla completa y se actualiza sola">📺</a></div>
+      ${ctx.pcTaller ? "" : `<a class="btn sm ghost" href="#/tv" title="Pantalla de taller: a pantalla completa y se actualiza sola">📺</a>`}</div>
   </div>`;
 
   let filtros = "", leyenda = "", filas = "", ayuda = "";
@@ -303,7 +303,7 @@ export async function vPlan(ctx, modo, ini, opt = {}) {
     const lg = cs => cs.map(k => `<span><i style="background:${COD[k][1]}"></i>${COD[k][0]}</span>`).join("");
     leyenda = `<div class="ley1"><span class="code"><b>Producción:</b></span>${lg(COD_PROD)}</div><div class="ley2"><span class="code"><b>Ausencias y formación:</b></span>${lg(COD_OTROS)}</div><div class="ley2"><span class="code"><b>Calendario:</b></span><span><i style="background:color-mix(in srgb,var(--bg) 70%,var(--card));border:1px solid var(--line)"></i>Fin de semana</span><span><i style="background:color-mix(in srgb,#F2C200 30%,var(--card));border:1px solid var(--line)"></i>Festivo</span><span><i style="background:repeating-linear-gradient(135deg,rgba(255,255,255,.55) 0 3px,rgba(19,30,41,.3) 3px 6px)"></i>Marcado en festivo o fin de semana</span></div>`;
     if (marca) ayuda = `<div class="ayuda">✎ Pulsa un día (o arrastra sobre varios días y personas) y elige qué marcar. ${superA ? "Puedes marcar a cualquier persona." : gestor ? "Puedes marcar producción al personal de taller, externos, subcontratas y vehículos, y tus vacaciones y bajas en tu fila." : "Puedes marcar tus vacaciones, bajas y visitas a la mutua en tu fila."} Para poner dos tareas el mismo día (fábrica + mutua, dos proyectos, fábrica + viaje…), activa «Añadir a lo que ya tiene».</div>`;
-    else if (!tv && taller && !yo) ayuda = `<div class="ayuda">Tu usuario aún no está vinculado a tu ficha de operario. Pide al administrador que lo vincule para poder marcar tus vacaciones y permisos.</div>`;
+    else if (!tv && taller && !yo && !ctx.pcTaller) ayuda = `<div class="ayuda">Tu usuario aún no está vinculado a tu ficha de operario. Pide al administrador que lo vincule para poder marcar tus vacaciones y permisos.</div>`;
     // En la pantalla de taller solo Taller y montaje y Externos (sin subcontratas), todos visibles
     // Fila "En taller": cuántos están en fábrica cada día laborable (sin marcar nada o marcados en Fábrica)
     const enTaller = S.operarios.filter(EN_TALLER);
@@ -652,7 +652,7 @@ function panelProyecto(ctx, p, D, fin) {
     ${tramos.map(t => `<div class="crow"><span>${esc(opN(t.o))}</span><span class="code">${esc(COD[t.c][0])} · ${fd(t.a)}${t.b !== t.a ? "→" + fd(t.b) : ""} · Recursos</span></div>`).join("")}
     ${!equipo.length && !tramos.length ? `<div class="code">Nadie asignado.</div>` : ""}
     <div class="acts" style="margin-top:14px;flex-wrap:wrap">
-      <a class="btn lime" href="#/p/${p.id}">Abrir proyecto</a>
+      ${ctx.pcTaller ? "" : `<a class="btn lime" href="#/p/${p.id}">Abrir proyecto</a>`}
       ${ctx.can("proyEditar") ? `<a class="btn ghost" href="#/p/${p.id}/editar">Editar ficha</a>` : ""}${ctx.can("equipo") ? `<a class="btn ghost" href="#/p/${p.id}/equipo">Asignar equipo</a>` : ""}
       <button class="btn ghost" id="doc">Ocultar del Gantt</button>
     </div>
