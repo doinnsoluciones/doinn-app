@@ -671,7 +671,7 @@ table.cart tfoot td{position:sticky;bottom:0;background:var(--card);z-index:2}
 @media(max-width:520px){.cmes{grid-template-columns:repeat(3,minmax(0,1fr))}.cm b{font-size:13px}}
 /* Front y Estado: pastilla llena, igual al leer y al editar; !important porque el tema oscuro fuerza el fondo de los select */
 .cart .cfr-p,.cart .cest-p,html table.cart td select.cfr,html table.cart td select.cest{background:var(--c)!important;color:var(--t,#fff);font-weight:600}
-.cart .cest-p,html table.cart td select.cest{font-weight:700}
+.cart .cest-p,html table.cart td select.cest{font-weight:700;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--c) 78%,#000)} /* borde fino hacia dentro: no cambia el tamaño ni el centrado */
 .cart .cfr-p,.cart .cest-p{padding:4px 10px 3px;vertical-align:middle} /* 1 px más arriba: la tipografía deja las letras altas y así quedan centradas */
 table.cart select.cfr,table.cart select.cest{border-radius:999px;padding:1px 10px 0}
 table.cart select.cfr option,table.cart select.cest option{background:var(--card);color:var(--ink);font-weight:400}
