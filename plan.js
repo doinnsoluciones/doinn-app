@@ -718,13 +718,19 @@ export function vTv(ctx) {
     b.innerHTML = `${SEC.map(v => `<i class="${v === vista ? "on" : ""}"></i>`).join("")} ${rota() ? "Rotación activa" : "Solo Recursos"}`;
   };
   pinta();
+  // Que la pantalla no se apague por inactividad (el navegador lo suelta al ocultar la página: se vuelve a pedir en cada giro)
+  let luz = null;
+  const despierta = async () => { if (!navigator.wakeLock || document.visibilityState !== "visible" || (luz && !luz.released)) return;
+    try { const l = await navigator.wakeLock.request("screen"); if (location.hash === "#/tv") luz = l; else l.release(); } catch { } };
+  despierta();
   const id = setInterval(async () => {
     if (location.hash !== "#/tv") return fin();
     t++; k++;
+    despierta();
     if (t % 4 === 0) { try { await ctx.recargar(); } catch { } }
     pinta();
   }, 15000);
-  const fin = () => { clearInterval(id); document.body.classList.remove("tv"); aplicaTema(); const b = document.getElementById("tvrota"); if (b) b.remove(); window.removeEventListener("hashchange", sal); };
+  const fin = () => { clearInterval(id); if (luz) { luz.release().catch(() => { }); luz = null; } document.body.classList.remove("tv"); aplicaTema(); const b = document.getElementById("tvrota"); if (b) b.remove(); window.removeEventListener("hashchange", sal); };
   const sal = () => { if (location.hash !== "#/tv") fin(); };
   window.addEventListener("hashchange", sal);
 }
