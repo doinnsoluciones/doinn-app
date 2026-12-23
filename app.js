@@ -14,7 +14,8 @@ const { vHistorial } = await import("./historial.js" + V);
 const { vInventario } = await import("./inventario.js" + V);
 const { vPresupuestos } = await import("./presupuestos.js" + V);
 const { COL_COM, estadoCom, confirmado, riesgos, neonOn, ordenProyectos, ESTADOS_OP, COL_OP, estadoAuto, estadoOp, avanceFab, semaforo, rutaProyecto } = await import("./estados.js" + V);
-const { iniciaCabecera, aplicaMenu, pintaUsuario, pintaNav } = await import("./cabecera.js" + V);
+const { iniciaCabecera, pintaUsuario, pintaNav } = await import("./cabecera.js" + V);
+const { aplicaMenu, pintaBarra } = await import("./barra.js" + V);
 const { vCartera } = await import("./cartera.js" + V);
 
 const sb = createClient(CONFIG.url, CONFIG.anonKey, { auth: { persistSession: true, detectSessionInUrl: true } });
@@ -60,7 +61,7 @@ const CAP = {
   cargar: ["encargado", "team_leader", "logistica", "ot"], cargaExtras: ["front"], retorno: ["front"], equipo: ["front"],
   incidencias: "*", escaner: "*", marcarProd: ["front", "encargado", "team_leader"],
   panel: "-op", muelleVer: "-op", invVer: "-op", invEditar: ["front", "ot", "encargado", "team_leader", "logistica", "administracion"], invForzar: ["front", "encargado", "team_leader"],
-  cartera: ["front", "administracion"], carteraEditar: ["front", "administracion"], contactos: ["front", "administracion"], compras: ["front", "administracion"], comprasEditar: ["administracion"], presupuestos: ["front", "administracion"], calculadora: ["front", "administracion", "ot", "encargado", "team_leader"],
+  cartera: ["front", "administracion"], carteraEditar: ["front", "administracion"], carteraCrear: ["front", "administracion"], contactos: ["front", "administracion"], compras: ["front", "administracion"], comprasEditar: ["administracion"], presupuestos: ["front", "administracion"], calculadora: ["front", "administracion", "ot", "encargado", "team_leader"],
   capacidad: ["encargado", "team_leader"], incidVer: "-op", incidReg: ["front"], usuarios: [], stats: [], horasExtra: ["encargado", "team_leader"], mant: ["encargado", "team_leader", "administracion"],
   historial: ["ot", "encargado", "team_leader"],
   pedidos: ["front", "administracion", "encargado", "team_leader"], recibir: ["logistica", "encargado", "team_leader"],
@@ -77,6 +78,7 @@ const verCartera = () => can("cartera"), verHerr = () => can("calculadora"), ver
 // Proyectos en producción: confirmados o pre-confirmados (o con trabajo ya hecho); el resto solo se ve en Cartera y Planificación
 // Filtro por estado comercial (Proyectos). Un Pendiente «con actividad» es el que ya tiene fecha de carga, coordinación OK o despiece;
 // Por defecto solo se ve lo confirmado; los pendientes (con o sin actividad) se activan con su botón
+// La selección no se guarda: al abrir la app, todos los usuarios vuelven a «Confirmado»
 const COMS = ["Confirmado", "Pendiente", "Cancelado"];
 const conActividad = p => !!p.coordinacion_ok || !!p.fecha_carga || S.elementos.some(e => e.proyecto_id === p.id);
 const pasaCom = p => { const e = estadoCom(p); return S.fCom.includes(e); };
@@ -274,7 +276,7 @@ function grupoDe(p, st) {
 function vProyectos() {
   const q = S.q.toLowerCase();
   if (S.fP === undefined) S.fP = lsP.get("doinn_fp") || "";
-  if (!Array.isArray(S.fCom)) { try { S.fCom = JSON.parse(lsP.get("doinn_fcom2") || "null"); } catch { S.fCom = null; } if (!Array.isArray(S.fCom) || !S.fCom.length) S.fCom = ["Confirmado"]; }
+  if (!Array.isArray(S.fCom)) S.fCom = ["Confirmado"];
   const yo = S.perfil && S.perfil.operario_id;
   let ps = S.verArch ? S.proyectos.filter(p => p.archivado) : S.proyectos.filter(p => !p.archivado && enProduccion(p) && (S.verCerrados || p.estado !== "Cerrado"));
   if (q) ps = ps.filter(p => [p.codigo, p.nombre, p.cliente, p.front_nombre].some(v => (v || "").toLowerCase().includes(q)));
@@ -327,7 +329,7 @@ function vProyectos() {
   $app.querySelectorAll("[data-fp]").forEach(b => b.onclick = () => { S.fP = b.dataset.fp; lsP.set("doinn_fp", S.fP); vProyectos(); });
   $app.querySelectorAll("[data-fcom]").forEach(b => b.onclick = () => { const e = b.dataset.fcom, on = S.fCom.includes(e);
     if (on && S.fCom.length === 1) return toast("Deja al menos un estado comercial marcado");
-    S.fCom = on ? S.fCom.filter(x => x !== e) : COMS.filter(x => x === e || S.fCom.includes(x)); lsP.set("doinn_fcom2", JSON.stringify(S.fCom)); vProyectos(); });
+    S.fCom = on ? S.fCom.filter(x => x !== e) : COMS.filter(x => x === e || S.fCom.includes(x)); vProyectos(); });
   $app.querySelectorAll("[data-fdia]").forEach(b => b.onclick = () => { S.fDia = S.fDia === b.dataset.fdia ? "" : b.dataset.fdia; vProyectos(); });
   const qs = document.getElementById("qsem"); if (qs) qs.onclick = () => { S.fDia = ""; vProyectos(); };
   const vsc = document.getElementById("vscar"); if (vsc) vsc.onclick = () => { S.verSinCar = !S.verSinCar; vProyectos(); };
@@ -630,6 +632,16 @@ function aplicaVerComo(k) {
   // El aviso «Viendo como…» lo pinta la cabecera (pintaUsuario), junto al nombre: así no tapa el menú inferior
 }
 function verComo(k) { aplicaVerComo(k); pintaUsuario(); S.dirty = true; route(); }
+// Barra de menú: marca la página actual y oculta lo que el perfil no ve
+function pintaTabs() {
+  pintaBarra(); // en el ordenador puede llevar los botones que haya elegido el usuario
+  const h = location.hash.replace(/^#\/?/, "").split("/");
+  document.querySelectorAll("#tabs a[data-t]").forEach(a => a.classList.toggle("on", (a.dataset.t === (h[0] || "proyectos")) || (h[0] === "p" && a.dataset.t === "proyectos")));
+  document.querySelectorAll("#tabs a[data-t]").forEach(a => a.hidden = !ver(a.dataset.t));
+  // Escanear siempre en el centro de la barra, tenga el perfil las pestañas que tenga
+  { const vis = [...document.querySelectorAll("#tabs a[data-t]")].filter(a => !a.hidden && a.dataset.t !== "menu"), esc = vis.find(a => a.dataset.t === "escanear");
+    if (esc) { const otras = vis.filter(a => a !== esc); otras.splice(Math.floor(vis.length / 2), 0, esc); otras.forEach((a, i) => a.style.order = i); } }
+}
 async function route() {
   if (!S.user) return;
   pintaNav(null);
@@ -639,11 +651,7 @@ async function route() {
   import("./presencia.js" + V).then(m => m.presencia({ sb, S, esc, perfil: perfilDe(S.perfilReal) }, h[0] === "p" && h[1] ? "p:" + h[1] : h[0] === "plan" ? "plan" : null)).catch(() => { });
   // Cartera: al entrar desde otra página se abre sin filtros (todos los Fronts, sin cliente ni meses)
   if (h[0] !== S._pagAnt) { if (h[0] === "cartera") S.cart = null; S._pagAnt = h[0]; }
-  document.querySelectorAll("#tabs a").forEach(a => a.classList.toggle("on", (a.dataset.t === (h[0] || "proyectos")) || (h[0] === "p" && a.dataset.t === "proyectos")));
-  document.querySelectorAll("#tabs a").forEach(a => a.hidden = !ver(a.dataset.t));
-  // Escanear siempre en el centro de la barra, tenga el perfil las pestañas que tenga
-  { const vis = [...document.querySelectorAll("#tabs a")].filter(a => !a.hidden && a.dataset.t !== "menu"), esc = vis.find(a => a.dataset.t === "escanear");
-    if (esc) { const otras = vis.filter(a => a !== esc); otras.splice(Math.floor(vis.length / 2), 0, esc); otras.forEach((a, i) => a.style.order = i); } }
+  pintaTabs();
   // Ancho de página: las listas y tablas ocupan toda la pantalla; formularios, fichas de detalle y escáner se quedan en un ancho cómodo de leer
   $app.dataset.w = h[0] === "nuevo" || (h[0] === "p" && ["editar", "desp"].includes(h[2])) ? "form" : h[0] === "escanear" ? "scan" : (h[0] === "p" && h[2] === "el") || h[0] === "inv" || h[0] === "melamina" || h[0] === "usuarios" || h[0] === "presupuestos" ? "det" : h[0] === "compras" || h[0] === "incidencias" ? "ancho" : "";
   const pag = h[0] === "p" ? (h[2] && ["editar", "desp", "el"].includes(h[2]) ? (h[2] === "editar" ? "ficha" : h[2] === "desp" ? "despiece" : "elementos") : null) : (h[0] === "tv" ? "plan" : h[0] || "proyectos");
@@ -677,7 +685,7 @@ async function route() {
   return vProyectos();
 }
 window.addEventListener("hashchange", route);
-iniciaCabecera({ S, sb, esc, toast, puede, perfilTxt: () => PERFIL_TXT[miPerfil()] || "", verHerr, verInv, verPres, verCartera, verCompras: () => can("compras"), verMant: () => can("mant"), verIncid: () => can("incidVer"), verHist: () => can("historial"), verTv: () => ver("plan"), rerender: () => route(),
+iniciaCabecera({ S, sb, esc, toast, puede, can, pintaTabs, perfilTxt: () => PERFIL_TXT[miPerfil()] || "", verHerr, verInv, verPres, verCartera, verCompras: () => can("compras"), verMant: () => can("mant"), verIncid: () => can("incidVer"), verHist: () => can("historial"), verTv: () => ver("plan"), rerender: () => route(),
   verComo: { real: () => !!(S.perfilReal && S.perfilReal.rol === "superadmin"), actual: () => S.verComo || "superadmin", opciones: PERFILES.map(([k, l]) => [k, l]), set: k => verComo(k) } });
 
 async function arrancar(session) {

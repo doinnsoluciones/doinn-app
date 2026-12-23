@@ -1975,6 +1975,9 @@ main[data-w=ancho]:has(.inc-nav){max-width:1880px}
 /* Cambio de mes (borde): misma línea, mismo ancho y misma posición en cabecera y columnas */
 .gantt .gd.mes,.gantt .gr>.bg.mes{box-shadow:none!important;border-left:3px solid #6B7878!important}
 [data-theme=dark] .gantt .gd.mes,[data-theme=dark] .gantt .gr>.bg.mes{border-left-color:#AEB9B9!important}
+/* Cambio de semana: línea entre el domingo y el lunes, más fina que la de mes (si el lunes es día 1, manda la de mes) */
+.gantt .gd.sem,.gantt .gr>.bg.sem{border-left:2px solid #8E9C9C!important}
+[data-theme=dark] .gantt .gd.sem,[data-theme=dark] .gantt .gr>.bg.sem{border-left-color:#7F8C8C!important}
 /* Leyenda: cuadros como las casillas reales (arriba-izquierda y abajo-derecha en vértice; arriba-derecha y abajo-izquierda achaflanadas). Los de calendario son columnas y quedan rectos */
 .ley i{border-radius:0!important;clip-path:polygon(0 0,calc(100% - 4px) 0,100% 4px,100% 100%,4px 100%,0 calc(100% - 4px))}
 .ley i[style*="border"]{clip-path:none}
@@ -2201,7 +2204,7 @@ table.cart td.cn small,table.cart td.cn small a{display:inline}
 .chi-l s{color:var(--muted)}
 .chi .btn{margin-top:6px}
 
-/* ---------- Barra de menú arriba (opción de cada usuario en ⋮): va pegada bajo la cabecera; --nb es su alto ---------- */
+/* ---------- Barra de menú arriba (opción de cada usuario en «Mi perfil», solo en ordenador): va pegada bajo la cabecera; --nb es su alto ---------- */
 body.menu-arriba{--nb:54px;--cab:calc(52px + env(safe-area-inset-top) + var(--nb))}
 body.menu-arriba.autohide{--cab:calc(env(safe-area-inset-top) + var(--nb))}
 body.menu-arriba .tabs{position:sticky;top:calc(var(--cab) - var(--nb));bottom:auto;z-index:9;height:var(--nb);box-sizing:border-box;align-items:center;padding-top:0;padding-bottom:0;border-top:0;border-bottom:1px solid var(--line)}
@@ -2215,7 +2218,6 @@ body.menu-arriba .pjt-h{top:calc(var(--cab) + 60px)}
 body.menu-arriba .ordhead{top:calc(var(--cab) + 8px)}
 body.menu-arriba .mc-side{top:calc(var(--cab) + 12px)}
 body.menu-arriba .hx-tot{bottom:calc(12px + env(safe-area-inset-bottom))}
-@media (max-width:760px){body.menu-arriba .cbatch{bottom:calc(12px + env(safe-area-inset-bottom))}}
 @media (min-width:761px){
   body.menu-arriba{--nb:46px}
   body.menu-arriba .cbatch{top:calc(var(--cab) + 4px)}
@@ -2224,14 +2226,77 @@ body.menu-arriba .hx-tot{bottom:calc(12px + env(safe-area-inset-bottom))}
   body.menu-arriba .tabs a[data-t=menu]{width:110px}
 }
 
+/* ---------- Barra de menú a la izquierda o a la derecha (solo ordenador): --lb es su ancho ---------- */
+body.menu-lat{--lb:96px}
+body.menu-izq:not(.tv):not(.plan-min):not(.noauth){padding-left:var(--lb)}
+body.menu-der:not(.tv):not(.plan-min):not(.noauth){padding-right:var(--lb)}
+body.menu-izq:not(.tv):not(.plan-min):not(.noauth):not(.autohide) .top{margin-left:calc(-1 * var(--lb))}
+body.menu-der:not(.tv):not(.plan-min):not(.noauth):not(.autohide) .top{margin-right:calc(-1 * var(--lb))}
+body.menu-lat .tabs,body.menu-lat .tabs:has(a[data-t=menu]:not([hidden])){top:52px;bottom:0;width:var(--lb);z-index:9;flex-direction:column;justify-content:flex-start;gap:2px;padding:6px;border-top:0;overflow-y:auto;scrollbar-width:thin}
+body.menu-lat.autohide .tabs{top:0}
+body.menu-izq .tabs{left:0;right:auto;border-right:1px solid var(--line)}
+body.menu-der .tabs{left:auto;right:0;border-left:1px solid var(--line)}
+body.menu-lat .tabs a,body.menu-lat .tabs a[data-t=menu]{position:static;flex:none;width:100%;min-height:56px;justify-content:center;gap:3px;padding:4px 2px;border:0;border-radius:10px;line-height:1.15}
+body.menu-lat .tabs a:hover{background:var(--bg)}
+body.menu-lat .tabs a.on{background:var(--lime-bg)}
+body.menu-lat .tabs a[data-t=menu]{order:-1}
+body.menu-lat .tabs a.prim .ic{width:28px;height:28px;padding:4px;margin-top:0;border-radius:8px;box-shadow:none}
+body.menu-lat:not(.tv) main:not(:has(.acc)){padding-bottom:28px}
+body.menu-lat .hx-tot{bottom:12px}
+
+/* Botones elegidos por el usuario: nombres largos con puntos suspensivos y, si no caben todos, la barra se desplaza */
+.tabs .bt{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+body.menu-lat .tabs .bt{white-space:normal}
+body.barra-mia:not(.menu-lat) .tabs{overflow-x:auto;scrollbar-width:none;justify-content:flex-start}
+body.barra-mia:not(.menu-lat) .tabs a{flex:1 0 88px;padding-left:4px;padding-right:4px}
+body.barra-mia:not(.menu-lat) .tabs:has(a[data-t=menu]){padding-left:0;padding-right:0}
+body.barra-mia:not(.menu-lat) .tabs a[data-t=menu]{position:sticky;left:0;z-index:1;flex:none;background:var(--card);padding:0;align-self:stretch}
+body.barra-mia.barra-densa.menu-arriba{--nb:54px}
+body.barra-mia.barra-densa.menu-arriba .tabs a{flex-direction:column;gap:2px;font-size:12px}
+body.barra-mia.barra-densa.menu-arriba .tabs a[data-t=menu]{width:64px}
+
+/* Editor de la barra en «Mi perfil» */
+.bz-lados{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:10px 0 14px}
+.bz-lados button{display:flex;flex-direction:column;align-items:center;gap:4px;padding:8px 4px;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink);font-size:13px}
+.bz-lados button:hover{border-color:var(--ink)}
+.bz-lados button[aria-pressed=true]{border-color:var(--lime-d);box-shadow:inset 0 0 0 1px var(--lime-d);background:var(--lime-bg);font-weight:600}
+.bz-lados svg{width:34px;height:26px;fill:none;stroke:currentColor;stroke-width:1.5}
+.bz-lados svg .r{fill:currentColor;stroke:none}
+.bz-t{font-size:13px;color:var(--muted2);margin:0 0 6px}
+.bz-l{list-style:none;margin:0 0 12px;padding:0;border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.bz-l li{display:flex;align-items:center;gap:8px;padding:5px 6px 5px 10px;background:var(--card);font-size:14px}
+.bz-l li+li{border-top:1px solid var(--line)}
+.bz-l li[draggable=true]{cursor:grab}
+.bz-l li.mueve{opacity:.45}
+.bz-l li>span{flex:1;min-width:0}
+.bz-l li.fijo{color:var(--muted2);min-height:42px}
+.bz-l svg,.bz-mas svg{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.bz-l .asa{color:var(--muted)}
+.bz-l button{width:32px;height:32px;flex:none;display:grid;place-items:center;border:0;border-radius:8px;background:none;color:var(--muted2)}
+.bz-l button:hover:not(:disabled){background:var(--bg);color:var(--ink)}
+.bz-l button:disabled{opacity:.25;cursor:default}
+.bz-mas{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:14px}
+.bz-mas button{display:flex;align-items:center;gap:6px;height:34px;padding:0 12px 0 10px;border:1px solid var(--line);border-radius:999px;background:var(--card);color:var(--ink);font-size:13px}
+.bz-mas button:hover{border-color:var(--ink)}
+.bz-pie{display:flex;gap:8px;flex-wrap:wrap;position:sticky;bottom:-14px;background:var(--card);padding:8px 0 14px;margin-bottom:-14px}
+.bz-pie .btn:disabled{opacity:.45;cursor:default}
+
+/* Botón Menú: tres puntos en vertical y el texto a su derecha, en todos los tamaños y lados */
+.tabs a[data-t=menu],body[class] .tabs a[data-t=menu]{flex-direction:row;align-items:center;gap:3px}
+.tabs a[data-t=menu] .ic{width:8px;height:24px;flex:none}
+.tabs a[data-t=menu] .ic circle{fill:currentColor;stroke:none}
+@media (min-width:481px){
+  .tabs:has(a[data-t=menu]:not([hidden])){padding-left:84px;padding-right:84px}
+  .tabs a[data-t=menu],body.barra-mia.barra-densa.menu-arriba .tabs a[data-t=menu]{flex-direction:row;width:80px;font-size:14px;gap:5px}
+}
+
 /* ---------- Barra de menú en el móvil: todas las pestañas del mismo ancho, sin hueco a la derecha, y Escanear dentro de la barra (no tapa el contenido) ---------- */
 @media (max-width:760px){
   .tabs,.tabs:has(a[data-t=menu]:not([hidden])){padding-left:max(4px,env(safe-area-inset-left));padding-right:max(4px,env(safe-area-inset-right))}
   .tabs a,.tabs a[data-t=menu]{position:static;flex:1 1 0;width:auto;min-width:0;padding:0;border:0;justify-content:center;gap:3px;font-size:11.5px;line-height:15px;letter-spacing:-.01em;white-space:nowrap}
   .tabs a+a{border-left:0}
-  .tabs a[data-t=menu]{order:-1}
-  .tabs a .ic,.tabs a[data-t=menu] .ic{width:24px;height:24px;margin:4px 0}
-  .tabs a.prim .ic,body.menu-arriba .tabs a.prim .ic{width:46px;height:32px;padding:5px 0;margin:0;border-radius:10px;box-shadow:none}
+  .tabs a[data-t=menu]{order:-1;font-size:13.5px}
+  .tabs a:not([data-t=menu]) .ic{width:24px;height:24px;margin:4px 0}
+  .tabs a.prim:not([data-t=menu]) .ic{width:46px;height:32px;padding:5px 0;margin:0;border-radius:10px;box-shadow:none}
   .tabs a.on{font-weight:600}
-  body.menu-arriba{--nb:60px}
 }

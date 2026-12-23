@@ -3,6 +3,7 @@
 const V = new URL(import.meta.url).search;
 const { neonOn, setNeon } = await import("./estados.js" + V);
 const { iniciaAvisos } = await import("./avisos.js" + V);
+const { iniciaBarra, aplicaMenu, barraConfigurable, editorBarra } = await import("./barra.js" + V);
 
 const ROL_TXT = { superadmin: "SuperAdmin", admin: "Admin", taller: "Taller", lectura: "Lectura" };
 const ZOOM_TXT = ["2 sem", "4 sem", "6 sem", "12 sem"];
@@ -17,8 +18,7 @@ const ic = {
   aviso: `<svg viewBox="0 0 24 24"><path d="M13 2L4 14h7l-1 8 9-12h-7z"/></svg>`,
   avisoNo: `<svg viewBox="0 0 24 24"><path d="M12.4 6.2L13 2l-3.6 4.8M7.2 10.6L4 14h7l-1 8 4.4-5.9M16.4 14L20 10h-5.5M2 2l20 20"/></svg>`,
   ocultar: `<svg viewBox="0 0 24 24"><path d="M4 6h16M8 11l4-4 4 4M12 7v12"/></svg>`,
-  menuArr: `<svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M12 17v-5M9.5 14l2.5-2.5 2.5 2.5"/></svg>`,
-  menuAba: `<svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 15h18M12 7v5M9.5 10l2.5 2.5 2.5-2.5"/></svg>`,
+  barra: `<svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16M5.5 8h1M5.5 12h1M5.5 16h1"/></svg>`,
   salir: `<svg viewBox="0 0 24 24"><path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 16l4-4-4-4M14 12H4"/></svg>`,
 };
 
@@ -28,31 +28,10 @@ export function temaActual() { return ls.get("doinn_tema", "claro"); }
 export function aplicaTema() { document.documentElement.dataset.theme = temaActual() === "oscuro" ? "dark" : "light"; }
 aplicaTema();
 
-// Barra de menú arriba (bajo la cabecera) o abajo. Es una preferencia de cada usuario: se guarda en su cuenta y le sigue a todos
-// sus dispositivos; la copia local solo evita que la barra salte de sitio mientras carga la sesión.
-const menuArriba = () => document.body.classList.contains("menu-arriba");
-function colocaMenu(arriba) {
-  const tabs = $("tabs"); if (!tabs || arriba === menuArriba()) return;
-  document.body.classList.toggle("menu-arriba", arriba);
-  if (arriba) $("top").after(tabs); else $("app").after(tabs);
-  window.dispatchEvent(new Event("resize")); // las tablas que ocupan el alto de la pantalla se vuelven a medir
-}
-export function aplicaMenu() {
-  const arriba = api.S.user?.user_metadata?.menu_arriba === true;
-  ls.set("doinn_menu_arriba", arriba);
-  if (arriba !== menuArriba()) { colocaMenu(arriba); pintaOpts(); }
-}
-async function cambiaMenu(arriba) {
-  colocaMenu(arriba);
-  const { data, error } = await api.sb.auth.updateUser({ data: { menu_arriba: arriba } });
-  if (error) { colocaMenu(!arriba); return api.toast("No se ha podido guardar la posición del menú. Inténtalo de nuevo."); }
-  api.S.user = data.user; ls.set("doinn_menu_arriba", arriba);
-}
-colocaMenu(ls.get("doinn_menu_arriba", false) === true);
-
 // Se llama una vez al arrancar la app
 export function iniciaCabecera(a) {
   api = a;
+  iniciaBarra(a, pintaOpts);
   const top = $("top");
   top.innerHTML = `<a class="logo marca" href="#/" aria-label="Doinn, powered by roubo · Inicio"><img class="m-doinn" src="marca-doinn-blanco.svg" alt="Doinn"><span class="m-pby"><span>powered by</span><img src="marca-roubo-claro.svg" alt="roubo"></span></a>
     <div class="hd-clock" id="hclock"></div>
@@ -84,14 +63,14 @@ function pintaOpts() {
     <button class="hd-ic" data-o="tema" title="${oscuro ? "Cambiar a tema claro" : "Cambiar a tema oscuro"}">${oscuro ? ic.sol : ic.luna}</button>
     <button class="hd-ic ${neon ? "" : "off"}" data-o="neon" title="${neon ? "Apagar avisos parpadeantes" : "Encender avisos parpadeantes"}">${neon ? ic.aviso : ic.avisoNo}</button>
     <button class="hd-ic ${auto ? "on" : ""}" data-o="auto" title="${auto ? "Dejar la cabecera fija" : "Auto-ocultar cabecera"}">${ic.ocultar}</button>
-    ${S.perfil ? `<button class="hd-ic" data-o="menupos" title="${menuArriba() ? "Poner la barra de menú abajo" : "Poner la barra de menú arriba"}">${menuArriba() ? ic.menuAba : ic.menuArr}</button>` : ""}`;
+    ${S.perfil && barraConfigurable() ? `<button class="hd-ic" data-o="barra" title="Configurar la barra de menú">${ic.barra}</button>` : ""}`;
   el.querySelectorAll("[data-o]").forEach(b => b.onclick = e => {
     e.stopPropagation();
     const o = b.dataset.o;
     if (o === "tema") { ls.set("doinn_tema", oscuro ? "claro" : "oscuro"); aplicaTema(); }
     if (o === "neon") { setNeon(!neon); api.rerender(); }
     if (o === "auto") { ls.set("doinn_autohide", !auto); autoOcultar(!auto); }
-    if (o === "menupos") { b.disabled = true; cambiaMenu(!menuArriba()).then(pintaOpts); }
+    if (o === "barra") miPerfil("barra");
     if (o === "z-" || o === "z+") { S.zoom = Math.min(ZOOM_TXT.length - 1, Math.max(0, z + (o === "z+" ? 1 : -1))); ls.set("doinn_plan_zoom", S.zoom); api.rerender(); }
     pintaOpts();
   });
@@ -137,7 +116,7 @@ export function pintaUsuario() {
       <span class="hd-un"><b>${esc(nom)}</b><i class="rol">${esc((api?.perfilTxt?.()) || ROL_TXT[S.perfil.rol] || S.perfil.rol)}</i></span></button>
     ${herrs().length || api?.verComo?.real?.() ? `<span class="hd-tools"><button class="hd-dots" id="hdots" title="Más" aria-label="Más">⋯</button></span>` : ""}
     <button class="hd-out" id="hout" title="Cerrar sesión">${ic.salir}<span>Cerrar sesión</span></button>`;
-  $("hperfil").onclick = miPerfil;
+  $("hperfil").onclick = () => miPerfil();
   const dots = $("hdots");
   if (dots) dots.onclick = e => {
     e.stopPropagation();
@@ -181,7 +160,7 @@ function menu() {
     <label class="m-row"><span>Tema oscuro</span><input type="checkbox" class="sw" data-a="tema" ${temaActual() === "oscuro" ? "checked" : ""}></label>
     <label class="m-row"><span>Avisos parpadeantes</span><input type="checkbox" class="sw" data-a="neon" ${neonOn() ? "checked" : ""}></label>
     <label class="m-row"><span>Auto-ocultar cabecera</span><input type="checkbox" class="sw" data-a="auto" ${document.body.classList.contains("autohide") ? "checked" : ""}></label>
-    ${S.perfil ? `<label class="m-row"><span>Barra de menú arriba</span><input type="checkbox" class="sw" data-a="menupos" ${menuArriba() ? "checked" : ""}></label>` : ""}
+    ${S.perfil && barraConfigurable() ? `<div class="m-row" data-a="barra" role="button" tabindex="0"><span>Configurar la barra de menú</span>${ic.sig}</div>` : ""}
     <div class="m-row"><span>Ancho de las columnas de día</span><span class="m-zoom"><button data-a="z-" ${z <= 0 ? "disabled" : ""}>−</button><b>${ZOOM_TXT[z]}</b><button data-a="z+" ${z >= ZOOM_TXT.length - 1 ? "disabled" : ""}>+</button></span></div></div>`;
   document.body.appendChild(m);
   const cierra = () => { m.remove(); document.removeEventListener("click", fuera); pintaOpts(); };
@@ -191,7 +170,7 @@ function menu() {
   m.querySelector('[data-a="tema"]').onchange = e => { ls.set("doinn_tema", e.target.checked ? "oscuro" : "claro"); aplicaTema(); };
   m.querySelector('[data-a="neon"]').onchange = e => { setNeon(e.target.checked); api.rerender(); };
   m.querySelector('[data-a="auto"]').onchange = e => { ls.set("doinn_autohide", e.target.checked); autoOcultar(e.target.checked); };
-  const mp = m.querySelector('[data-a="menupos"]'); if (mp) mp.onchange = async e => { mp.disabled = true; await cambiaMenu(e.target.checked); mp.checked = menuArriba(); mp.disabled = false; };
+  const mb = m.querySelector('[data-a="barra"]'); if (mb) { mb.onclick = () => { cierra(); miPerfil("barra"); }; mb.onkeydown = e => { if (e.key === "Enter") mb.onclick(); }; }
   m.querySelectorAll('[data-a="z-"],[data-a="z+"]').forEach(b => b.onclick = () => {
     const nz = Math.min(ZOOM_TXT.length - 1, Math.max(0, z + (b.dataset.a === "z+" ? 1 : -1)));
     S.zoom = nz; ls.set("doinn_plan_zoom", nz); cierra(); api.rerender();
@@ -206,7 +185,8 @@ function autoOcultar(on) {
   $("top").classList.remove("show");
 }
 
-function miPerfil() {
+// ir = "barra": abre la ficha por la configuración de la barra de menú
+function miPerfil(ir) {
   const { S, sb, esc, toast } = api;
   const p = S.perfil || {};
   const ficha = p.operario_id ? (S.operarios.find(o => o.id === p.operario_id) || {}).nombre : null;
@@ -216,6 +196,7 @@ function miPerfil() {
     <div class="pf-sec"><div class="code">USUARIO</div><b>${esc(S.user.email || "")}</b>${p.nombre ? `<div>${esc(p.nombre)}</div>` : ""}
       <div style="margin-top:6px"><i class="rol">${esc((api?.perfilTxt?.()) || ROL_TXT[p.rol] || p.rol || "")}</i></div>
       ${ficha ? `<div class="code" style="margin-top:6px">Ficha en planificación: ${esc(ficha)}</div>` : ""}</div>
+    ${barraConfigurable() ? `<div class="pf-sec" id="pfbarra"></div>` : ""}
     <form class="pf-sec frm" id="pfpw"><b>Contraseña</b>
       <label>Nueva contraseña<input type="password" id="pw1" minlength="8" required autocomplete="new-password"></label>
       <label>Repite la contraseña<input type="password" id="pw2" minlength="8" required autocomplete="new-password"></label>
@@ -224,7 +205,9 @@ function miPerfil() {
       <button class="btn sm red" id="pfall">Cerrar sesión en todos los dispositivos</button></div>
   </div>`;
   document.body.appendChild(m);
-  const cierra = () => m.remove();
+  const zb = m.querySelector("#pfbarra"), deshaz = zb ? editorBarra(zb) : () => { };
+  if (zb && ir === "barra") zb.scrollIntoView();
+  const cierra = () => { deshaz(); m.remove(); };
   m.onclick = e => { if (e.target === m) cierra(); };
   m.querySelector("#px").onclick = cierra;
   m.querySelector("#pfpw").onsubmit = async ev => {

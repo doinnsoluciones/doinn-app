@@ -2,7 +2,7 @@
 const V = new URL(import.meta.url).search;
 const { ESTADOS_COM, COL_COM, GRUPOS_COM, estadoCom, confirmado, caido, riesgos, neonOn, setNeon, ordenProyectos, avanceFab } = await import("./estados.js" + V);
 const { aplicaTema } = await import("./cabecera.js" + V);
-const { ventana, desplaza, sigueVisible } = await import("./plan-lib.js" + V);
+const { DIAS_TALLER, ventana, desplaza, sigueVisible, cambioSemana, lunesDe } = await import("./plan-lib.js" + V);
 
 const FASES = ["Montaje", "Desmontaje", "Carga", "Descarga", "Fábrica"];
 // Colores y abreviaturas del Gantt (los mismos que en Power Apps)
@@ -95,13 +95,13 @@ function cabecera(dias, fest, etiqueta = "") {
   const meses = []; dias.forEach((d, i) => { const m = pd(d).toLocaleDateString("es-ES", { month: "long", year: "numeric" }).toUpperCase(); if (!meses.length || meses[meses.length - 1].m !== m) meses.push({ m, i, n: 1, c: pd(d).toLocaleDateString("es-ES", { month: "short" }).replace(".", "").slice(0, 3).toUpperCase() }); else meses[meses.length - 1].n++; });
   const hoy = iso(new Date());
   return `<div class="gh gm"><div class="gn"></div>${meses.map(x => `<div class="gmes${x.n === 1 ? " c1" : ""}" style="grid-column:span ${x.n}" title="${x.m}"><div><span>${x.n === 1 ? x.c : x.m}</span></div></div>`).join("")}</div>
-  <div class="gh gdias"><div class="gn glab">${etiqueta}</div>${dias.map(d => { const w = pd(d).getDay(); const fe = fest.find(f => f.fecha === d); return `<div class="gd ${fe ? "we fes" : w === 0 || w === 6 ? "we" : ""} ${d === hoy ? "hoy" : ""} ${d.endsWith("-01") ? "mes" : ""}" title="${fe ? esc0(fe.nombre) : ""}"><b>${"DLMXJVS"[w]}-${pd(d).getDate()}</b></div>`; }).join("")}</div>`;
+  <div class="gh gdias"><div class="gn glab">${etiqueta}</div>${dias.map((d, i) => { const w = pd(d).getDay(); const fe = fest.find(f => f.fecha === d); return `<div class="gd ${fe ? "we fes" : w === 0 || w === 6 ? "we" : ""} ${d === hoy ? "hoy" : ""} ${d.endsWith("-01") ? "mes" : cambioSemana(d, i) ? "sem" : ""}" title="${fe ? esc0(fe.nombre) : ""}"><b>${"DLMXJVS"[w]}-${pd(d).getDate()}</b></div>`; }).join("")}</div>`;
 }
 const esc0 = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 // Fondo de cada fila: cuadrícula de días, findes/festivos en gris y el día de hoy resaltado
 function fondo(dias, fest, fab) {
   const hoy = iso(new Date());
-  return dias.map((d, i) => `<div class="bg ${esFestivo(d, fest) ? "we" : ""} ${fest.some(f => f.fecha === d) ? "fes" : ""} ${d.endsWith("-01") ? "mes" : ""} ${d === hoy ? "hoy" : ""} ${fab && fab[i] ? "fab" : ""}" style="grid-column:${i + 2}"></div>`).join("");
+  return dias.map((d, i) => `<div class="bg ${esFestivo(d, fest) ? "we" : ""} ${fest.some(f => f.fecha === d) ? "fes" : ""} ${d.endsWith("-01") ? "mes" : cambioSemana(d, i) ? "sem" : ""} ${d === hoy ? "hoy" : ""} ${fab && fab[i] ? "fab" : ""}" style="grid-column:${i + 2}"></div>`).join("");
 }
 // Día largo para el bocadillo: "lunes 30/11"
 const diaTip = d => { const x = pd(d); return `${["domingo", "lunes", "martes", "miércoles", "jueves", "viernes", "sábado"][x.getDay()]} ${x.getDate()}/${x.getMonth() + 1}`; };
@@ -188,19 +188,19 @@ export async function vPlan(ctx, modo, ini, opt = {}) {
   const tv = !!opt.tv;
   $app.classList.add("ancho"); // la planificación usa todo el ancho de la pantalla
   if (S.zoom == null) S.zoom = lsGet("doinn_plan_zoom", 2);
-  const [NDIAS, ANCHO] = tv ? [14, 0] : ZOOM[S.zoom];
+  const [NDIAS, ANCHO] = tv ? [DIAS_TALLER, 0] : ZOOM[S.zoom];
   const paso = Math.max(7, Math.round(NDIAS / 2 / 7) * 7);
-  // Empieza en el día actual; la pantalla de taller muestra dos semanas completas desde el lunes
-  const base = ini ? pd(ini) : (() => { const t = new Date(); t.setHours(0, 0, 0, 0); if (tv) t.setDate(t.getDate() - ((t.getDay() + 6) % 7)); return t; })();
+  // Empieza siempre en lunes: el de la semana actual o el de la semana de la fecha pedida. La pantalla de taller muestra cuatro semanas completas
+  const hoy = iso(new Date()), d0 = lunesDe(ini || hoy);
   // Se pintan días de más a cada lado (se llega con el scroll horizontal); d0/d1 son los extremos de la ventana visible
-  // Hacia atrás, como mucho 3 días antes de hoy (plan-lib.js); el pasado se consulta con la flecha ‹
-  const EXT = tv ? 0 : Math.min(NDIAS, 28), d0 = iso(base), hoy = iso(new Date());
+  // Hacia atrás, como mucho el lunes de la semana actual (plan-lib.js); el pasado se consulta con la flecha ‹
+  const EXT = tv ? 0 : Math.min(NDIAS, 28);
   const VEN = tv ? { izq: 0, tope: true } : ventana(d0, hoy, EXT), IZQ = VEN.izq;
   const dias = Array.from({ length: IZQ + NDIAS + EXT }, (_, i) => suma(d0, i - IZQ));
   const d1 = dias[IZQ + NDIAS - 1], dd0 = dias[0];
   const movil = ($app.clientWidth || 1000) < 600;
   const NW = tv ? 300 : modo === "proyectos" ? (movil ? 130 : 300) : (movil ? 110 : 220);
-  const COLW = tv ? Math.floor((($app.clientWidth || 1600) - NW - 4) / 14) : Math.max(ANCHO, Math.floor((($app.clientWidth || 1000) - NW - 2) / NDIAS));
+  const COLW = tv ? Math.floor((($app.clientWidth || 1600) - 32 - NW) / NDIAS) : Math.max(ANCHO, Math.floor((($app.clientWidth || 1000) - NW - 2) / NDIAS));
   const scroll0 = opt.scroll;
   if (!opt.silencioso) $app.innerHTML = `<div class="loading">Cargando planificación…</div>`;
   // Pantalla de taller: rota cada 15 s, así que reutiliza los datos durante 1 minuto
@@ -243,7 +243,8 @@ export async function vPlan(ctx, modo, ini, opt = {}) {
   if (modo === "proyectos") {
     const visibles = S.proyectos.filter(p => !p.archivado).filter(p => p.estado !== "Cerrado" || (p.fecha_descarga && p.fecha_descarga >= dd0))
       .filter(p => { if (!S.planFront) return true; const f = fronts.find(o => o.nombre === S.planFront); return f ? p.front_id === f.id : p.front_nombre === S.planFront; })
-      .filter(p => S.planEst.includes(estadoCom(p)))
+      // Pantalla de taller: siempre solo los confirmados, sin depender de los filtros de este dispositivo
+      .filter(p => tv ? confirmado(p) : S.planEst.includes(estadoCom(p)))
       // Los proyectos desaparecen cuando su última fase sale de los días visibles; los futuros se listan aunque no tengan fases en estas fechas
       .map(p => ({ p, f: fasesProyecto(p) })).filter(x => sigueVisible(x.f, dd0));
     const ocultosAqui = visibles.filter(x => S.ocultos.includes(x.p.id));
@@ -254,7 +255,7 @@ export async function vPlan(ctx, modo, ini, opt = {}) {
       <div class="row" style="gap:6px">${GRUPOS_COM.map(([g]) => `<button class="link" data-grp="${g}">${g}</button>`).join(" · ")}
       ${ocultosAqui.length ? ` · <button class="link" id="bocu">Ocultos (${ocultosAqui.length})</button>` : ""} · <button class="link" id="btodo">Ver todo</button></div>
     </div>`;
-    leyenda = `<div class="ley1">${["Carga", "Montaje", "Evento", "Desmontaje", "Descarga"].map(f => `<span><i style="background:${COL[f]}"></i>${f}</span>`).join("")}<span><i class="prev-i"></i>Sin confirmar</span><span><b class="warn-i">⚠</b>Aviso</span></div>
+    leyenda = `<div class="ley1">${["Carga", "Montaje", "Evento", "Desmontaje", "Descarga"].map(f => `<span><i style="background:${COL[f]}"></i>${f}</span>`).join("")}${tv ? "" : `<span><i class="prev-i"></i>Sin confirmar</span>`}<span><b class="warn-i">⚠</b>Aviso</span></div>
       <div class="ley2"><span class="code"><b>Movimientos al día</b> (cargas y descargas):</span>${["0", "1", "2", "3 o más"].map((t, k) => `<span><i class="mvk m${k}"></i>${t}</span>`).join("")}</div>`;
     // Movimientos al día = cargas y descargas que empiezan ese día en los proyectos visibles
     const mov = dias.map(d => ps.reduce((n, { p, f }) => n + (caido(p) ? 0 : f.filter(([fa, a]) => MOVS.includes(fa) && a === d).length), 0));
@@ -343,7 +344,7 @@ export async function vPlan(ctx, modo, ini, opt = {}) {
 
   const ajustes = "";
   if (!tv && ctx.cabNav) ctx.cabNav({ label: rotuloMeses(d0, d1), prev: `#/plan/${modo}/${suma(d0, -paso)}`, next: `#/plan/${modo}/${suma(d0, paso)}`, hoy: `#/plan/${modo}`, zoom: true });
-  const cols = tv ? `${NW}px repeat(14,${COLW}px)` : `${NW}px repeat(${dias.length},${COLW}px)`;
+  const cols = tv ? `${NW}px repeat(${NDIAS},${COLW}px)` : `${NW}px repeat(${dias.length},${COLW}px)`;
   $app.innerHTML = `${tv ? `<div class="tvhead"><b>Planificación · ${modo === "proyectos" ? "Proyectos" : "Recursos"}</b><span>${new Date().toLocaleString("es-ES", { weekday: "long", day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" })}</span><button type="button" class="btn sm ghost tvtema" id="tvtema">${tvOscura() ? "Modo claro" : "Modo oscuro"}</button><a href="#/plan" class="btn sm ghost">Salir</a></div>` : ""}
   ${tv ? "" : navDe(filtros)}${S.planMin && !tv ? "" : `<div class="pinfo ver">${ayuda}<div class="ley">${leyenda}${ajustes}</div></div>`}
   <div class="gwrap"><div class="gantt z${tv ? 1 : S.zoom} ${marca ? "marcable" : ""} ${modo === "personal" && !tv ? "celdas" : ""}" style="--cols:${cols};--nw:${NW}px">${cabecera(dias, D.fest, modo === "proyectos" ? (NW < 200 ? "PROYECTO" : "PROYECTO · FRONT · TRANSPORTE") : "RECURSO")}${filas}${!tv && dias.includes(iso(new Date())) ? `<div class="hoyline" style="left:${NW + dias.indexOf(iso(new Date())) * COLW}px;width:${COLW}px"></div>` : ""}</div></div>`;
@@ -371,12 +372,13 @@ export async function vPlan(ctx, modo, ini, opt = {}) {
   }
   // La rejilla ocupa el alto disponible y hace scroll dentro: meses, días y movimientos quedan fijos arriba
   document.body.classList.toggle("plan-min", !!S.planMin && !tv);
-  const ajustaAlto = () => { const g = document.querySelector(".gwrap.fija"); if (!g) return; const tb = document.getElementById("tabs"); g.style.maxHeight = Math.max(260, innerHeight - g.getBoundingClientRect().top - (tb && !document.body.classList.contains("menu-arriba") ? tb.offsetHeight : 0) - 10) + "px"; };
+  const ajustaAlto = () => { const g = document.querySelector(".gwrap.fija"); if (!g) return; const tb = document.getElementById("tabs"); g.style.maxHeight = Math.max(260, innerHeight - g.getBoundingClientRect().top - (tb && !document.body.matches(".menu-arriba,.menu-lat") ? tb.offsetHeight : 0) - 10) + "px"; };
   { w.classList.add("fija"); ajustaAlto(); if (!window.__altoPlan) { window.__altoPlan = 1; addEventListener("resize", () => { const g = document.querySelector(".gwrap.fija"); if (g) { ajustaAlto(); } }); } }
   if (opt.scrollTop) w.scrollTop = opt.scrollTop;
   if (scroll0 != null) w.scrollLeft = scroll0;
-  else if (ini && EXT && d0 !== hoy) w.scrollLeft = IZQ * COLW;
-  else { const h = $app.querySelector(".gd.hoy"); if (w && h && !tv && w.scrollWidth - w.clientWidth > COLW * 4) w.scrollLeft = Math.min(w.scrollWidth - w.clientWidth, Math.max(0, h.offsetLeft - NW - (COLW * 3))); }
+  else if (EXT && d0 !== lunesDe(hoy)) w.scrollLeft = IZQ * COLW;
+  else { const h = $app.querySelector(".gd.hoy"); // Se abre en el lunes; solo si hoy no cabe en la pantalla (móvil) se desplaza hasta verlo
+    if (h && !tv && h.offsetLeft + COLW > w.clientWidth) w.scrollLeft = Math.min(w.scrollWidth - w.clientWidth, Math.max(0, h.offsetLeft - NW - (COLW * 3))); }
   // Scroll horizontal continuo: al acercarse a un extremo se desplaza la ventana de días sin perder la posición
   if (EXT) {
     const mueve = (n, x) => { const v = desplaza(d0, hoy, EXT, n); vPlan(ctx, modo, v.d0, { ...opt, scroll: Math.max(0, x + v.cols * COLW), scrollTop: w.scrollTop, silencioso: true }); };
@@ -680,7 +682,7 @@ async function vStats(ctx, anio) {
   <tbody>${grupos.map(({ g, filas }) => { const cerr = S.statCerr[g], st = suma0(filas); return `<tr class="sgr" data-sg="${g}"><td>${cerr ? "▸" : "▾"} ${g} <small class="code">${filas.length}</small></td>${celdas(st)}</tr>` + (cerr ? "" : filas.map(f => `<tr><td class="spn">${esc(f.o.nombre)}</td>${celdas(f.c)}</tr>`).join("")); }).join("") || `<tr><td colspan="${COLS.length + 1}" class="code">Sin datos en ${y}.</td></tr>`}</tbody>
   <tfoot><tr><td>Total</td>${celdas(tot)}</tr></tfoot></table></div>`;
     // Cabecera fija: la tabla hace scroll dentro de su caja, que ocupa el alto disponible
-    const sw = document.getElementById("swrap"), alto = () => { const tb = document.getElementById("tabs"); sw.style.maxHeight = Math.max(260, innerHeight - sw.getBoundingClientRect().top - (tb && !document.body.classList.contains("menu-arriba") ? tb.offsetHeight : 0) - 10) + "px"; };
+    const sw = document.getElementById("swrap"), alto = () => { const tb = document.getElementById("tabs"); sw.style.maxHeight = Math.max(260, innerHeight - sw.getBoundingClientRect().top - (tb && !document.body.matches(".menu-arriba,.menu-lat") ? tb.offsetHeight : 0) - 10) + "px"; };
     alto(); if (!window.__altoStats) { window.__altoStats = 1; addEventListener("resize", () => { const w = document.getElementById("swrap"); if (w) w.dispatchEvent(new Event("alto")); }); }
     sw.addEventListener("alto", alto);
     $app.querySelectorAll("[data-sg]").forEach(tr => tr.onclick = () => { S.statCerr[tr.dataset.sg] = !S.statCerr[tr.dataset.sg]; pinta(); });
