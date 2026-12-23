@@ -1,7 +1,7 @@
 // Pruebas de la reunión diaria: node --test tests/reunion.test.mjs
 import test from "node:test";
 import assert from "node:assert/strict";
-import { diaAnterior, diaSiguiente, esLaborable, ubicaPersona, repartoPersonal, estadoAcuerdo, cumplimientoAcuerdos, puntualidad, duraciones, fotoKpi, puedeReunion, externosDia } from "../reunion-lib.js";
+import { diaAnterior, diaSiguiente, esLaborable, ubicaPersona, repartoPersonal, estadoAcuerdo, cumplimientoAcuerdos, puntualidad, duraciones, fotoKpi, puedeReunion, externosDia, esPcTaller, rutaPcTaller } from "../reunion-lib.js";
 
 test("días laborables saltan fines de semana y festivos", () => {
   assert.equal(diaAnterior("2026-12-14"), "2026-12-11"); // lunes → viernes
@@ -95,4 +95,13 @@ test("quién ve la reunión", () => {
   assert.equal(puedeReunion(S("front")), false);
   assert.equal(puedeReunion({ perfil: { aprobado: true, rol: "superadmin" } }), true);
   assert.equal(puedeReunion({ perfil: { aprobado: false, rol: "superadmin" } }), false);
+});
+
+test("PC de taller: solo la cuenta limitada y solo sus páginas", () => {
+  assert.ok(esPcTaller({ perfil: "logistica", paginas: ["plan", "pulso"] }));
+  assert.ok(!esPcTaller({ perfil: "logistica", paginas: null }));
+  assert.ok(!esPcTaller({ perfil: "lectura", paginas: ["tv"] }));
+  assert.ok(!esPcTaller(null));
+  for (const r of ["#/plan", "#/plan/personal/2026-12-21", "#/plan/proyectos", "#/panel/reunion", "#/panel/reunion/2026-12-22", "#/panel/reunion/historial", "#/panel/acuerdos"]) assert.ok(rutaPcTaller(r), r);
+  for (const r of ["", "#/", "#/menu", "#/p/12", "#/panel", "#/panel/direccion", "#/plan/horas", "#/plan/stats", "#/cartera", "#/usuarios", "#/tv", "#/panel/acuerdos/../usuarios"]) assert.ok(!rutaPcTaller(r), r);
 });
