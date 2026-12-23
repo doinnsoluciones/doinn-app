@@ -42,15 +42,9 @@ export async function vCartera(ctx) {
   const { data: com, error } = await sb.from("proyectos_comercial").select("*");
   if (error) { $app.innerHTML = `<div class="empty">No se pudo leer la cartera: ${esc(error.message)}</div>`; return; }
   const C = new Map(com.map(c => [c.proyecto_id, c]));
-  // sincronización con el Excel: último registro y si ya está activa (hubo una sincronización real correcta)
-  const { data: logs } = await sb.from("sync_log").select("*").order("inicio", { ascending: false }).limit(20);
-  const L = logs || [];
-  const ultReal = L.find(l => l.modo !== "prueba" && l.ok);
-  const vivo = !!ultReal;
   const esSuper = S.perfil.rol === "superadmin";
-  // Fronts, Administración y superadmin pueden editar todos los campos aunque la sincronización con el Excel esté activa
+  // Fronts, Administración y superadmin pueden editar todos los campos; el resto solo consulta
   const editaTodo = esSuper || (ctx.can && ctx.can("carteraEditar"));
-  const ult = L.find(l => l.fin) || null;
   const fronts = S.operarios.filter(o => o.grupo === "Fronts" && o.activo !== false).sort((a, b) => a.nombre.localeCompare(b.nombre));
   const PAL = ["#2E7CF6", "#E8833A", "#8B5CF6", "#16A085", "#D9467A", "#C9A227", "#0EA5C6", "#7C9A2E"];
   const colF = new Map(fronts.slice().sort((a, b) => a.id - b.id).map((f, i) => [f.id, PAL[i % PAL.length]]));
@@ -69,72 +63,6 @@ export async function vCartera(ctx) {
   const sumaK = arr => arr.some(p => k(p) != null) ? eur(suma(arr, k)) : "";
   const ORD = { fecha: p => p.evento_inicio || "9999", nombre: p => p.nombre || "", cliente: p => p.cliente || "", front: p => p.front_nombre || "", estado: p => ESTADOS.indexOf(p.estado_com), venta: p => v(p) ?? -1, coste: p => k(p) ?? -1, margen: p => v(p) != null && k(p) != null ? v(p) - k(p) : -1e12, pct: p => v(p) && k(p) != null ? (v(p) - k(p)) / v(p) : -1e12 };
 
-  const cuando = t => { if (!t) return ""; const d = new Date(t), h = d.toLocaleTimeString("es-ES", { hour: "2-digit", minute: "2-digit" }); const dd = d.toDateString() === new Date().toDateString() ? "hoy" : d.toLocaleDateString("es-ES", { day: "2-digit", month: "2-digit" }); return `${dd} ${h}`; };
-  const graphOk = L.some(l => l.ok && !String(l.quien || "").endsWith("(archivo)")); // ya hay conexión directa con SharePoint
-  const barraSync = () => {
-    const r = ult && ult.resumen || {};
-    const est = !ult ? `<b>Excel:</b> sin sincronizar todavía`
-      : !ult.ok ? `<b class="neg">Excel: la última sincronización falló</b> (${cuando(ult.inicio)})`
-      : `<b>Excel</b> · ${ult.modo === "prueba" ? "prueba" : "actualizado"} ${cuando(ult.fin)}${ult.modo === "auto" ? "" : String(ult.quien || "").endsWith("(archivo)") ? " (archivo)" : " (manual)"} · ${r.nuevas || 0} nuevos · ${r.cambios || 0} cambios${(ult.avisos || []).length ? ` · <b class="warn">${ult.avisos.length} aviso${ult.avisos.length > 1 ? "s" : ""}</b>` : ""}`;
-    return `<div class="csync">${est}${ult ? ` <button class="link" id="csdet">Ver detalle</button>` : ""}
-      <button class="btn sm lime" id="csxl" title="Elige el archivo «Planificación proyectos 2026.xlsx» de tu carpeta de SharePoint">📄 Cargar Excel</button><input type="file" id="csfile" accept=".xlsx,.xlsm" hidden>
-      ${graphOk ? `<button class="btn sm ghost" id="csnow" title="Lee ahora el Excel de SharePoint y actualiza la app">⟳ Sincronizar ahora</button>` : S.perfil.rol === "superadmin" ? `<button class="link" id="csnow" title="Comprueba la conexión directa con SharePoint (necesita los permisos de IT). No cambia nada.">Probar SharePoint</button>` : ""}
-      ${!vivo && graphOk && ult && ult.modo === "prueba" && S.perfil.rol === "superadmin" ? `<button class="btn sm lime" id="csact">Activar sincronización</button>` : ""}</div>`;
-  };
-  const detalleSync = (l = ult, aplicar = null) => {
-    if (!l) return;
-    const m = document.createElement("div"); m.className = "modal";
-    const lista = (t, arr, f) => arr && arr.length ? `<h3>${t} (${arr.length})</h3><ul class="slist">${arr.slice(0, 300).map(f).join("")}</ul>` : "";
-    const camp = c => Object.entries({ ...(c.proyecto || {}), ...(c.comercial || {}) }).map(([k, v]) => `${({ evento_inicio: "fecha", evento_fin: "fin", estado_com: "estado", coste_est: "coste", front_id: "", front_nombre: "Front" })[k] ?? k}${k === "front_id" ? "" : ": " + esc(k === "venta" || k === "coste_est" ? eur(v) || "—" : v ?? "—")}`).filter(x => x).join(" · ");
-    const prueba = l.modo === "prueba";
-    m.innerHTML = `<div class="card mbox"><div class="row" style="justify-content:space-between"><h2 style="margin:0">${aplicar ? "Revisa antes de aplicar" : "Actualización desde el Excel"}</h2><button class="link" id="sx">${aplicar ? "Cancelar" : "Cerrar"}</button></div>
-      <p class="hint">${aplicar ? "Esto es lo que cambiaría en la app. Todavía no se ha tocado nada." : (prueba ? "Prueba (no se cambió nada)" : (l.modo === "auto" ? "Sincronización programada" : "Actualización de " + esc(l.quien || ""))) + " · " + cuando(l.inicio)}${l.excel ? ` · <a href="${esc(l.excel)}" target="_blank" rel="noopener">Abrir el Excel</a>` : ""}</p>
-      ${l.error ? `<p class="neg">${esc(l.error)}</p>` : ""}
-      ${lista("Avisos", l.avisos, a => `<li class="warn">${esc(a.texto)}</li>`)}
-      ${lista(prueba ? "Proyectos que se crearían" : "Proyectos nuevos", l.nuevos, n => `<li><b>${esc(n.codigo)}</b> ${esc(n.nombre)} · ${esc(n.fecha || "")} · ${esc(n.estado_com || "")}</li>`)}
-      ${lista(prueba ? "Cambios que se harían" : "Cambios", l.cambios, c => `<li><b>${esc(c.codigo)}</b> ${esc(c.nombre || "")} — ${camp(c)}</li>`)}
-      ${!l.error && !(l.avisos || []).length && !(l.nuevos || []).length && !(l.cambios || []).length ? `<p>Todo coincide: no hay cambios.</p>` : ""}
-      <p class="hint">${(l.resumen || {}).filas ?? 0} filas leídas · ${(l.resumen || {}).sinCambios ?? 0} sin cambios${(l.resumen || {}).codigosEscritos ? ` · ${l.resumen.codigosEscritos} códigos escritos en el Excel` : ""}</p>
-      ${aplicar && !l.error ? `${!vivo ? `<p class="hint"><b>Primera vez:</b> a partir de ahora el Excel manda. Fecha, cliente, Front, estado, venta y coste se editan solo en el Excel y en Cartera quedan de solo lectura.</p>` : ""}<button class="btn lime wide" id="sap">Aplicar ${((l.nuevos || []).length + (l.cambios || []).length) || ""} cambios</button>` : ""}</div>`;
-    document.body.appendChild(m);
-    m.querySelector("#sx").onclick = () => m.remove(); m.onclick = e => { if (e.target === m) m.remove(); };
-    if (aplicar && m.querySelector("#sap")) m.querySelector("#sap").onclick = async () => { const b = m.querySelector("#sap"); b.disabled = true; b.textContent = "Aplicando…"; await aplicar(); m.remove(); };
-  };
-  const llama = async body => {
-    const { data, error } = await sb.functions.invoke("sync-excel", { body });
-    if (error) { let t = error.message; try { const j = await error.context.json(); t = j.error || t; } catch { } return { ok: false, error: t }; }
-    return data || { ok: false, error: "sin respuesta" };
-  };
-  const recarga = async () => { const { data: ps } = await sb.from("proyectos").select("*"); if (ps) S.proyectos = ps; vCartera(ctx); };
-  const lanza = async modo => {
-    const b = document.getElementById("csnow"); if (b) { b.disabled = true; b.textContent = "Leyendo el Excel…"; }
-    const data = await llama({ modo });
-    if (!data.ok) toast("La sincronización falló: " + data.error); else toast(modo === "prueba" ? "Prueba hecha: revisa el detalle" : `Sincronizado: ${data.resumen.nuevas} nuevos, ${data.resumen.cambios} cambios`);
-    S.cartAbreDetalle = true; modo !== "prueba" && data.ok ? recarga() : vCartera(ctx);
-  };
-  // Puente sin permisos de IT: el usuario elige el .xlsx y la app lo lee en el navegador
-  const cargaArchivo = async file => {
-    const b = document.getElementById("csxl"); if (b) { b.disabled = true; b.textContent = "Leyendo…"; }
-    const fin = () => { if (b) { b.disabled = false; b.textContent = "📄 Cargar Excel"; } };
-    try {
-      const XLSX = await import("https://cdn.jsdelivr.net/npm/xlsx@0.18.5/+esm");
-      const wb = XLSX.read(await file.arrayBuffer(), { type: "array" });
-      const nom = wb.SheetNames.find(n => n.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase() === "planificacion");
-      if (!nom) { fin(); return toast("El archivo no tiene la pestaña «Planificación». ¿Es el Excel de planificación de proyectos?"); }
-      const ws = wb.Sheets[nom]; const rg = XLSX.utils.decode_range(ws["!ref"] || "A1"); rg.s = { r: 0, c: 0 };
-      let valores = XLSX.utils.sheet_to_json(ws, { header: 1, raw: true, defval: "", blankrows: true, range: rg });
-      while (valores.length > 1 && valores[valores.length - 1].every(x => x === "" || x == null)) valores.pop();
-      const pre = await llama({ modo: "prueba", valores });
-      fin();
-      if (!pre.ok) return toast("No se pudo leer: " + pre.error);
-      detalleSync({ ...pre, modo: "prueba", inicio: new Date().toISOString() }, async () => {
-        const r = await llama({ modo: "manual", valores });
-        if (!r.ok) return toast("No se pudo aplicar: " + r.error);
-        toast(`Cartera actualizada desde el Excel: ${r.resumen.nuevas} nuevos, ${r.resumen.cambios} cambios`);
-        await recarga();
-      });
-    } catch (e) { fin(); toast("No se pudo leer el archivo: " + (e.message || e)); }
-  };
   const pinta = () => {
     if (st.anio !== "todos" && !anios.includes(st.anio)) { anios.push(st.anio); anios.sort(); }
     const scroll = document.querySelector(".cart-wrap")?.scrollTop || 0;
@@ -192,8 +120,8 @@ export async function vCartera(ctx) {
         <span>${n.slice(0, 3)}</span><b title="${psSuma.length ? eur(imp) + " · venta " + txtSuma : ""}">${psSuma.length ? eurK(imp) : "—"}</b>${resumen}</button>`;
     }).join("")}</div>`;
     const selFront = p => `<select data-f="front" data-id="${p.id}" class="cfr" style="--c:${cF(p)}"><option value="">${p.front_id ? "—" : esc(p.front_nombre || "—")}</option>${fronts.map(f => `<option value="${f.id}" ${p.front_id === f.id ? "selected" : ""}>${esc(f.nombre)}</option>`).join("")}</select>`;
-    // Por defecto la tabla es de solo lectura; «✎ Editar» activa los campos (salvo en modo Excel vivo)
-    const editable = !!st.editar && (!vivo || editaTodo);
+    // Por defecto la tabla es de solo lectura; «✎ Editar» activa los campos (solo quien puede editar la cartera)
+    const editable = !!st.editar && editaTodo;
     const fdc = d => d ? new Date(d + "T00:00").toLocaleDateString("es-ES", { day: "2-digit", month: "2-digit", year: "2-digit" }) : "—";
     const fila = p => {
       const vv = v(p), kk = k(p), mg = vv != null && kk != null ? vv - kk : null;
@@ -235,7 +163,7 @@ export async function vCartera(ctx) {
       <div class="cpl-f">${st.solo && hayFil ? `<span title="${esc(filtrosTxt)}"><b>Filtros:</b> ${esc(filtrosTxt)}</span><button class="link" id="climp2" type="button">Borrar</button>` : ""}</div>
       <button class="cpl-b" id="csolo" type="button" aria-expanded="${!st.solo}" aria-controls="carriba"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${st.solo ? "M6 9l6 6 6-6" : "M6 15l6-6 6 6"}"/></svg>${st.solo ? "Mostrar resumen y filtros" : "Ver solo el listado"}</button>
       <div class="cpl-e">${st.solo && st.editar ? `<button class="btn sm" id="cedit2" type="button">Terminar edición</button>` : ""}</div></div>`;
-    $app.innerHTML = `<div id="carriba" ${st.solo ? "hidden" : ""}><div class="cart-top">${barraSync()}<div class="row" style="gap:8px;margin-left:auto"><button class="btn sm ghost" id="chist" title="Quién cambió qué y cuándo">Historial</button><button class="btn sm ghost" id="ccsv">Descargar Excel (CSV)</button>${vivo && !editaTodo ? "" : `<button class="btn sm ${st.editar ? "" : "lime"}" id="cedit">${st.editar ? "Terminar edición" : `<svg class="ico" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;margin-right:4px"><path d="M4 20h4L19 9l-4-4L4 16v4z"/><path d="M13.5 6.5l4 4"/></svg>Editar`}</button>`}${!ctx.can("carteraCrear") ? "" : `<button class="btn sm lime" id="cnew">+ Oportunidad</button>`}</div></div>
+    $app.innerHTML = `<div id="carriba" ${st.solo ? "hidden" : ""}><div class="cart-top"><div class="row" style="gap:8px;margin-left:auto"><button class="btn sm ghost" id="chist" title="Quién cambió qué y cuándo">Historial</button><button class="btn sm ghost" id="ccsv">Descargar Excel (CSV)</button>${!editaTodo ? "" : `<button class="btn sm ${st.editar ? "" : "lime"}" id="cedit">${st.editar ? "Terminar edición" : `<svg class="ico" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;margin-right:4px"><path d="M4 20h4L19 9l-4-4L4 16v4z"/><path d="M13.5 6.5l4 4"/></svg>Editar`}</button>`}${!ctx.can("carteraCrear") ? "" : `<button class="btn sm lime" id="cnew">+ Oportunidad</button>`}</div></div>
     <div class="kpis">
       <div class="kpi"><span>Venta ${txtSuma || "(marca Confirmado o Pendiente)"}</span><b>${eur(suma(vis.filter(suma_), v))}</b><small>${EST_SUMA.length === 2 ? `${eur(suma(conf, v))} confirmado · ${eur(suma(pend, v))} pendiente` : `${vis.filter(suma_).length} proyectos`}</small></div>
       <div class="kpi"><span>Eventos realizados</span><b>${real.length}</b><small>${eur(suma(real, v))} · ${conf.length - real.length} previstos</small></div>
@@ -286,12 +214,6 @@ export async function vCartera(ctx) {
     if ($("cpleg")) $("cpleg").onclick = () => { st.pleg = todosPleg ? st.pleg.filter(m => !grupos.some(g => g.m === m)) : [...new Set([...st.pleg, ...grupos.map(g => g.m)])]; ls.set("doinn_cart_pleg", st.pleg); pinta(); };
     $("climp").onclick = () => { Object.assign(st, { anio: anioHoy, front: "", est: ["Confirmado", "Pendiente"], meses: [], desde: "", hasta: "", q: "", cli: "" }); ls.set("doinn_cart_est", st.est); pinta(); };
     let tq; $("cq").oninput = e => { clearTimeout(tq); tq = setTimeout(() => { st.q = e.target.value; pinta(); const i = $("cq"); i.focus(); i.setSelectionRange(i.value.length, i.value.length); }, 300); };
-    if ($("csdet")) $("csdet").onclick = () => detalleSync();
-    if ($("csnow")) $("csnow").onclick = () => lanza(graphOk && vivo ? "manual" : "prueba");
-    $("csxl").onclick = () => $("csfile").click();
-    $("csfile").onchange = e => { const f = e.target.files[0]; e.target.value = ""; if (f) cargaArchivo(f); };
-    if ($("csact")) $("csact").onclick = () => { if (confirm("A partir de ahora el Excel manda: fecha, cliente, Front, estado, venta y coste solo se editan en el Excel y la app se actualiza a las 12:00 y a las 00:00. ¿Activar y hacer la primera sincronización ahora?")) lanza("manual"); };
-    if (vivo && !editaTodo) $app.querySelectorAll("[data-f]").forEach(el => { el.disabled = true; el.title = "Se edita en el Excel y se trae a la app con «Cargar Excel» o la sincronización"; });
     $("ccsv").onclick = () => csv(vis, v, k);
     if ($("cnew")) $("cnew").onclick = () => nueva(ctx, fronts, yo, C, pinta);
     if ($("cedit")) $("cedit").onclick = () => { st.editar = !st.editar; pinta(); };
@@ -364,7 +286,7 @@ export async function vCartera(ctx) {
   // Historial: de un proyecto, o los últimos cambios de toda la cartera (sin pid)
   const historial = pid => {
     const m = document.createElement("div"); m.className = "modal";
-    const p0 = pid && S.proyectos.find(x => x.id === pid), puedeVolver = !vivo || editaTodo;
+    const p0 = pid && S.proyectos.find(x => x.id === pid), puedeVolver = editaTodo;
     m.innerHTML = `<div class="card mbox chist" role="dialog" aria-modal="true" aria-label="Historial de cambios"><div class="row" style="justify-content:space-between"><h2 style="margin:0">Historial de cambios</h2><button class="link" id="hx">Cerrar</button></div>
       <p class="hint">${p0 ? `<b>${esc(p0.nombre || "")}</b> · ${esc(p0.codigo)}` : "Últimos 200 cambios de toda la cartera."}</p><div id="hl"><p class="code">Cargando…</p></div></div>`;
     document.body.appendChild(m);
@@ -391,7 +313,6 @@ export async function vCartera(ctx) {
   };
   S.cartVista = { C, pinta, hist: null };
   pinta();
-  if (S.cartAbreDetalle) { S.cartAbreDetalle = false; detalleSync(); }
 }
 
 function csv(vis, v, k) {
