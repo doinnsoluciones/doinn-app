@@ -1,7 +1,7 @@
 // Pruebas de la reunión diaria: node --test tests/reunion.test.mjs
 import test from "node:test";
 import assert from "node:assert/strict";
-import { diaAnterior, diaSiguiente, esLaborable, ubicaPersona, repartoPersonal, estadoAcuerdo, cumplimientoAcuerdos, puntualidad, duraciones, fotoKpi, puedeReunion } from "../reunion-lib.js";
+import { diaAnterior, diaSiguiente, esLaborable, ubicaPersona, repartoPersonal, estadoAcuerdo, cumplimientoAcuerdos, puntualidad, duraciones, fotoKpi, puedeReunion, externosDia } from "../reunion-lib.js";
 
 test("días laborables saltan fines de semana y festivos", () => {
   assert.equal(diaAnterior("2026-12-14"), "2026-12-11"); // lunes → viernes
@@ -41,6 +41,23 @@ test("subcontratas no cuentan como fijos", () => {
   assert.equal(r.total, 3);
   assert.equal(r.exceso, 0);
   assert.equal(r.montajes[0].externos.length, 1);
+});
+
+test("externos del día: quién sale para pasar asistencia en fábrica", () => {
+  const fecha = "2026-12-16", o = (id, grupo, activo = true) => ({ id, nombre: "P" + id, grupo, activo });
+  const operarios = [o(1, "Taller"), o(2, "Externos"), o(3, "Externos"), o(4, "Externos"), o(5, "Subcontratas"), o(6, "Subcontratas"), o(7, "Subcontratas"), o(8, "Externos", false), o(9, "Subcontratas", false)];
+  const jornadas = [{ operario_id: 3, fecha, codigo: "MO", proyecto_id: 5 }, { operario_id: 4, fecha, codigo: "VA" }, { operario_id: 5, fecha, codigo: "FA" }];
+  const asignaciones = [{ operario_id: 6, fase: "Fábrica", fecha_inicio: fecha, fecha_fin: fecha }];
+  const ids = l => l.map(x => (x.o || x).id);
+  const r = externosDia({ operarios, jornadas, asignaciones, fecha });
+  assert.deepEqual(ids(r.lista), [2, 5, 6]);
+  assert.deepEqual(ids(r.fuera), [3, 4]);
+  assert.deepEqual(ids(r.otras), [7]);
+  // Quien ya tiene marca sale siempre; las marcas de otro día no cuentan
+  const m = externosDia({ operarios, jornadas, asignaciones, fecha, marcas: [{ operario_id: 7, fecha }, { operario_id: 9, fecha }, { operario_id: 3, fecha }, { operario_id: 8, fecha: "2026-12-15" }] });
+  assert.deepEqual(ids(m.lista), [2, 3, 5, 6, 7, 9]);
+  assert.deepEqual(ids(m.fuera), [4]);
+  assert.deepEqual(ids(m.otras), []);
 });
 
 test("estado de los acuerdos", () => {

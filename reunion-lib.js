@@ -46,6 +46,24 @@ export function repartoPersonal({ operarios = [], jornadas = [], asignaciones = 
   return R;
 }
 
+// Externos y subcontratas en un día. «lista»: a quién se le pasa asistencia en fábrica; «fuera»: en montaje o ausentes según Planificación.
+// Los Externos se esperan en fábrica salvo que se marque otra cosa; las Subcontratas, solo si están planificadas en fábrica ese día.
+// Quien ya tiene marca sale siempre, aunque luego cambie la planificación o se desactive. «otras»: subcontratas que se pueden añadir a mano.
+export function externosDia({ operarios = [], jornadas = [], asignaciones = [], marcas = [], fecha }) {
+  const con = new Set(marcas.filter(m => m.fecha === fecha).map(m => m.operario_id)), R = { lista: [], fuera: [], otras: [] };
+  operarios.filter(o => ["Externos", "Subcontratas"].includes(o.grupo) && (o.activo !== false || con.has(o.id))).forEach(o => {
+    const u = ubicaPersona(o, fecha, jornadas, asignaciones), sub = o.grupo === "Subcontratas";
+    const enFabrica = u.donde === "fabrica" || u.donde === "otros";
+    const plan = !!u.cod || asignaciones.some(a => a.operario_id === o.id && a.fase === "Fábrica" && a.fecha_inicio <= fecha && a.fecha_fin >= fecha);
+    if (con.has(o.id) || (enFabrica && (!sub || plan))) R.lista.push({ o, ...u });
+    else if (!enFabrica) R.fuera.push({ o, ...u });
+    if (sub && !con.has(o.id) && !R.lista.some(x => x.o === o)) R.otras.push(o);
+  });
+  const ord = (a, b) => (a.grupo === "Subcontratas") - (b.grupo === "Subcontratas") || a.nombre.localeCompare(b.nombre, "es", { numeric: true });
+  R.lista.sort((a, b) => ord(a.o, b.o)); R.fuera.sort((a, b) => ord(a.o, b.o)); R.otras.sort(ord);
+  return R;
+}
+
 // Acuerdos: estado visible según la fecha límite
 export function estadoAcuerdo(a, hoy) {
   if (a.estado === "hecho") return a.cerrado_en && a.fecha_limite && a.cerrado_en > a.fecha_limite ? "hecho tarde" : "hecho";
