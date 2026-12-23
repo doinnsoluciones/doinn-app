@@ -48,9 +48,9 @@ export async function vCartera(ctx) {
   const PAL = ["#2E7CF6", "#E8833A", "#8B5CF6", "#16A085", "#D9467A", "#C9A227", "#0EA5C6", "#7C9A2E"];
   const colF = new Map(fronts.slice().sort((a, b) => a.id - b.id).map((f, i) => [f.id, PAL[i % PAL.length]]));
   const cF = p => colF.get(p.front_id) || "#A0A8B0";
-  // Tono de las pastillas: el color de cada Front o estado oscurecido lo justo para que la letra blanca se lea bien
+  // Tono de las pastillas: el color de cada Front oscurecido lo justo para que la letra blanca se lea bien
   const TONO = { "#2E7CF6": "#2A72E2", "#E8833A": "#BF5A12", "#8B5CF6": "#8558EC", "#16A085": "#12846E", "#D9467A": "#CB4172", "#C9A227": "#8E731B", "#0EA5C6": "#0A809A", "#7C9A2E": "#657E25", "#A0A8B0": "#71777C" };
-  const TONO_EST = { Pendiente: "#A86400", Confirmado: "#558000", Cancelado: "#E32542" };
+  const TONO_EST = { Pendiente: "#FFFF00;--t:#808080", Confirmado: "#92D050", Cancelado: "#FF0000" }; // colores elegidos por Rafa; --t es la letra (blanca si no se indica)
   const tF = p => TONO[cF(p)] || cF(p), tE = p => TONO_EST[p.estado_com] || "#71777C";
   const corto = f => { const [n, a] = f.nombre.split(" "); return fronts.filter(x => x.nombre.split(" ")[0] === n).length > 1 && a ? `${n} ${a[0]}.` : n; };
   const yo = S.perfil.operario_id && fronts.find(f => f.id === S.perfil.operario_id);
