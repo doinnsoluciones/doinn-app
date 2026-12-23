@@ -107,12 +107,15 @@ function fondo(dias, fest, fab) {
 const diaTip = d => { const x = pd(d); return `${["domingo", "lunes", "martes", "miércoles", "jueves", "viernes", "sábado"][x.getDay()]} ${x.getDate()}/${x.getMonth() + 1}`; };
 // Personal que cuenta como "en taller": Taller y montaje + Externos, sin jefe de taller, team leader ni expediciones
 const EN_TALLER = o => o.activo !== false && ["Taller", "Externos"].includes(o.grupo) && !/JEFE|TEAM LEADER|EXPEDIC/i.test(o.puesto || "");
+// Tamaño de letra de las barras: uno solo para toda la vista (depende del ancho de los días, no del tamaño de cada barra)
+let LETRA = 9;
+const cabeTexto = (t, ancho, l = LETRA) => t.length * l * .64 <= ancho; // letra en mayúsculas
 // Barra continua que ocupa varios días (mismo estilo en Proyectos y en Personal)
 function barra(i, span, cols, txt, w, extra = "", attrs = "", izq = false, rs = []) {
   // Varias tareas el mismo día: una franja por tarea, cada una con su color y su propio texto
   if (txt.multi) {
     const ancho = span * w - 6;
-    const seg = txt.multi.map(m => { const t = m.full.length * 4.6 <= ancho ? m.full : m.abr; return `<div style="background:${m.col};color:${OSCURO.has(m.col) ? "#131E29" : "#fff"}">${esc0(t)}</div>`; }).join("");
+    const seg = txt.multi.map(m => { const t = cabeTexto(m.full, ancho) ? m.full : m.abr; return `<div style="background:${m.col};color:${OSCURO.has(m.col) ? "#131E29" : "#fff"}">${esc0(t)}</div>`; }).join("");
     return `<div class="pc pcs" style="grid-column:${i + 2}/span ${span}"><div class="pl larga multi n${txt.multi.length} ${extra}" ${attrs}>${seg}</div></div>`;
   }
   // Varias tareas el mismo día (cols.vert): franjas horizontales, una por tarea, en todos los días de la barra
@@ -121,10 +124,10 @@ function barra(i, span, cols, txt, w, extra = "", attrs = "", izq = false, rs = 
   const bg = rs.length ? rs.map(k => `repeating-linear-gradient(135deg,rgba(255,255,255,.5) 0 3px,transparent 3px 6px) ${k * w - 3}px 0/${w}px 100% no-repeat`).join(",") + "," + bg0 : bg0;
   const chip = rs.length ? ` class="tx" style="background:${cols[0]}"` : "";
   const fg = cols.every(c => OSCURO.has(c)) ? "#131E29" : "#fff";
-  const ancho = span * w - 6, cw = cols.length > 1 ? 4.8 : 5.4;
+  const ancho = span * w - 6;
   // Con proyecto: siempre su nombre (recortado con "…" si no cabe), nunca la abreviatura
   const t = izq ? txt.full : txt.abr;
-  const cabe = izq || t.length * cw + 6 <= ancho;
+  const cabe = izq || cabeTexto(t, ancho - 4);
   // Con hora: siempre en dos líneas (la hora se ve aunque la barra sea corta)
   if (txt.hora) return `<div class="pc pcs" style="grid-column:${i + 2}/span ${span}"><div class="pl larga l2 ${izq ? "nom" : ""} ${ancho >= 44 ? "izq" : ""} ${extra}" style="background:${bg};color:${fg};--cw:${w}px" ${attrs}><span${chip}>${t}</span><small${chip}>${txt.hora}</small></div></div>`;
   return `<div class="pc pcs" style="grid-column:${i + 2}/span ${span}"><div class="pl larga ${izq ? "nom" : ""} ${izq && ancho >= 44 ? "izq" : ""} ${cols.length > 1 ? "dos" : ""} ${extra}" style="background:${bg};color:${fg};--cw:${w}px" ${attrs}>${cabe ? (rs.length || izq ? `<span${chip}>${t}</span>` : t) : ""}</div></div>`;
@@ -201,6 +204,8 @@ export async function vPlan(ctx, modo, ini, opt = {}) {
   const movil = ($app.clientWidth || 1000) < 600;
   const NW = tv ? Math.max(180, Math.min(modo === "proyectos" ? 370 : 230, Math.round(($app.clientWidth || 1600) * (modo === "proyectos" ? .2 : .13)))) : modo === "proyectos" ? (movil ? 130 : 300) : (movil ? 110 : 220);
   const COLW = tv ? Math.floor((($app.clientWidth || 1600) - 32 - NW) / NDIAS) : Math.max(ANCHO, Math.floor((($app.clientWidth || 1000) - NW - 2) / NDIAS));
+  // En la TV, Proyectos: la mayor con la que «MONTAJE» cabe en un día; Recursos: nombre en dos líneas (7 px solo si los días son muy estrechos)
+  LETRA = !tv ? Math.max(8, Math.min(10, Math.floor(COLW / 5))) : modo === "proyectos" ? Math.max(8, Math.min(13, Math.floor((COLW - 6) / 4.5))) : Math.max(COLW < 44 ? 7 : 8, Math.min(12, Math.floor(COLW / 6.5)));
   const scroll0 = opt.scroll;
   if (!opt.silencioso) $app.innerHTML = `<div class="loading">Cargando planificación…</div>`;
   // Pantalla de taller: rota cada 15 s, así que reutiliza los datos durante 1 minuto
@@ -387,7 +392,7 @@ export async function vPlan(ctx, modo, ini, opt = {}) {
   }
   const bmn = $("bmin"); if (bmn) bmn.onclick = () => { S.planMin = !S.planMin; lsSet("doinn_plan_min", S.planMin); re({ scroll: w.scrollLeft, scrollTop: w.scrollTop, silencioso: true }); };
   const bm = $("bmas"); if (bm) bm.onclick = () => { S.verInfo = !S.verInfo; const pi = $app.querySelector(".pinfo"); if (pi) pi.classList.toggle("ver", S.verInfo); ajustaAlto(); };
-  if (!tv && modo === "personal") ajustaTextos(w.querySelector(".gantt"), 10);
+  if (!tv) ajustaTextos(w.querySelector(".gantt"), LETRA);
   if (tv) {
     if ($("tvsal")) $("tvsal").onclick = async () => { if (!confirm("¿Cerrar la sesión de esta pantalla? Para volver a verla habrá que escribir la contraseña.")) return; await sb.auth.signOut(); location.reload(); };
     $("tvtema").onclick = e => { lsSet("doinn_tv_tema", tvOscura() ? "claro" : "oscuro"); temaTv(); e.target.textContent = tvOscura() ? "Modo claro" : "Modo oscuro"; };
@@ -402,7 +407,8 @@ export async function vPlan(ctx, modo, ini, opt = {}) {
     // Al compactarse la cabecera y los grupos sobra alto: se reparte entre las filas
     const mas = Math.floor((disp - gt.scrollHeight) / n);
     if (mas > 0 && h < tope) { h = Math.min(tope, h + mas); gt.style.setProperty("--tvh", h + "px"); gt.classList.toggle("comp", h < 38); }
-    ajustaTextos(gt);
+    // En Recursos deben caber dos líneas de nombre y la hora
+    ajustaTextos(gt, modo === "personal" ? Math.max(Math.min(8, LETRA), Math.min(LETRA, Math.floor((h - 5) / 3.15))) : LETRA);
     if (modo === "proyectos") ajustaFichas(gt, h);
     return D;
   }
@@ -706,21 +712,11 @@ async function vStats(ctx, anio) {
 // ---------- Pantalla de taller (TV) ----------
 // La TV tiene su propio tema (blanco por defecto), independiente del tema general de la app; se guarda en cada pantalla
 const tvOscura = () => lsGet("doinn_tv_tema", "claro") === "oscuro";
-// Texto de las barras con proyecto (TV y Recursos): la letra más grande con la que caben el nombre entero (en varias líneas) y la hora.
-// Si ni con la mínima cabe entero, se muestran las líneas que entren; la hora se ve siempre.
-const LETRAS = [13, 12, 11, 10, 9, 8];
-function ajustaTextos(gt, max = 13) {
-  gt.querySelectorAll(".pl.nom").forEach(b => {
-    const n = b.querySelector("span"), h = b.querySelector("small");
-    const alto = () => b.clientHeight - 2 - (h ? h.offsetHeight : 0);
-    for (const l of LETRAS.filter(x => x <= max)) {
-      b.style.fontSize = l + "px";
-      if (n.scrollWidth <= n.clientWidth && n.offsetHeight <= alto()) return;
-    }
-    // Mejor un punto menos de letra que partir una palabra o quedarse en una línea muy corta (casillas muy estrechas)
-    let l = 8; if (n.scrollWidth > n.clientWidth || alto() < 16.8) b.style.fontSize = (l = 7) + "px";
-    n.classList.add("corta"); n.style.webkitLineClamp = Math.max(1, Math.floor((alto() + 2) / (l * 1.05) + .05));
-  });
+// Pone la misma letra en todas las barras y reparte cada nombre de proyecto en las líneas que caben sobre su hora
+function ajustaTextos(gt, l) {
+  gt.style.setProperty("--lt", l + "px");
+  const bs = [...gt.querySelectorAll(".pl.nom")].map(b => { const h = b.querySelector("small"); return [b, Math.max(1, Math.floor((b.clientHeight - (h ? h.offsetHeight : 0)) / (l * 1.05) + .05))]; });
+  bs.forEach(([b, n]) => { b.querySelector("span").style.webkitLineClamp = n; });
 }
 // Proyectos en la TV: nombre, código · Front y transporte, con la misma letra en todas las filas: la más grande con la que entra todo.
 // Si con la mínima alguna no cabe, solo esa se recorta
@@ -743,8 +739,8 @@ function barraTaller(p, fases, d, k, span, w) {
     const h = d === p.fecha_carga || f !== "Carga" ? { Carga: p.hora_carga, Montaje: p.hora_montaje, Desmontaje: p.hora_desmontaje, Descarga: p.hora_descarga }[f] : null;
     return h && h !== "—" ? h : f === "Evento" ? "" : "--:--";
   };
-  const ancho = span * w - 8, nom = f => f.length * 6.2 <= ancho ? f : FASE_CORTA[f] || f;
-  if (fases.length > 1) return barra(k, span, [], { multi: fases.map(f => { const h = esc0(hora(f)), t = `${f} ${h}`.trim(); return { col: COL[f], full: t.length * 5.8 <= ancho ? t : `${ABR[f]} ${h}`.trim(), abr: `${ABR[f]} ${h}`.trim() }; }) }, w, w < 56 ? "fases est" : "fases", `data-pid="${p.id}"`);
+  const ancho = span * w - 8, nom = f => f.length * LETRA * .58 <= ancho ? f : FASE_CORTA[f] || f;
+  if (fases.length > 1) return barra(k, span, [], { multi: fases.map(f => { const h = esc0(hora(f)), t = `${f} ${h}`.trim(); return { col: COL[f], full: cabeTexto(t, ancho) ? t : `${ABR[f]} ${h}`.trim(), abr: `${ABR[f]} ${h}`.trim() }; }) }, w, "fases", `data-pid="${p.id}"`);
   return barra(k, span, [COL[fases[0]]], { abr: ABR[fases[0]], full: nom(fases[0]), hora: esc0(hora(fases[0])) }, w, "fase", `data-pid="${p.id}"`, true);
 }
 const temaTv = () => { document.documentElement.dataset.theme = tvOscura() ? "dark" : "light"; };
