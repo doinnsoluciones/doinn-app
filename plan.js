@@ -396,8 +396,12 @@ export async function vPlan(ctx, modo, ini, opt = {}) {
     const disp = innerHeight - w.getBoundingClientRect().top - 8, alto = gt.scrollHeight;
     // Reparte el alto disponible entre todas las filas (crecen si hay pocas, se compactan si hay muchas); el ancho no cambia
     const rs = gt.querySelectorAll(".gr:not(.gmov)"), n = rs.length || 1, resto = alto - [...rs].reduce((t, r) => t + r.offsetHeight, 0);
-    const h = Math.max(20, Math.min(modo === "personal" ? 110 : 90, Math.floor((disp - resto) / n)));
+    const tope = modo === "personal" ? 110 : 90;
+    let h = Math.max(20, Math.min(tope, Math.floor((disp - resto) / n)));
     gt.style.setProperty("--tvh", h + "px"); gt.classList.add("fit"); gt.classList.toggle("comp", h < 38);
+    // Al compactarse la cabecera y los grupos sobra alto: se reparte entre las filas
+    const mas = Math.floor((disp - gt.scrollHeight) / n);
+    if (mas > 0 && h < tope) { h = Math.min(tope, h + mas); gt.style.setProperty("--tvh", h + "px"); gt.classList.toggle("comp", h < 38); }
     ajustaTextos(gt);
     if (modo === "proyectos") ajustaFichas(gt, h);
     return D;
@@ -713,9 +717,9 @@ function ajustaTextos(gt, max = 13) {
       b.style.fontSize = l + "px";
       if (n.scrollWidth <= n.clientWidth && n.offsetHeight <= alto()) return;
     }
-    // Mejor un punto menos de letra que partir una palabra (casillas muy estrechas)
-    let l = 8; if (n.scrollWidth > n.clientWidth) b.style.fontSize = (l = 7) + "px";
-    n.classList.add("corta"); n.style.webkitLineClamp = Math.max(1, Math.floor(alto() / (l * 1.05)));
+    // Mejor un punto menos de letra que partir una palabra o quedarse en una línea muy corta (casillas muy estrechas)
+    let l = 8; if (n.scrollWidth > n.clientWidth || alto() < 16.8) b.style.fontSize = (l = 7) + "px";
+    n.classList.add("corta"); n.style.webkitLineClamp = Math.max(1, Math.floor((alto() + 2) / (l * 1.05) + .05));
   });
 }
 // Proyectos en la TV: nombre, código · Front y transporte, con la misma letra en todas las filas: la más grande con la que entra todo.
@@ -727,7 +731,8 @@ function ajustaFichas(gt, h) {
     gt.style.setProperty("--fn", l + "px"); gt.style.setProperty("--fs", Math.max(10, l - 3) + "px");
     if (gs.every(cabe)) return;
   }
-  gs.filter(g => !cabe(g)).forEach(g => g.classList.add("corta"));
+  // Primero cede el nombre (una línea) y el transporte se queda en dos; si tampoco, todo a una línea
+  gs.filter(g => !cabe(g)).forEach(g => { g.classList.add("corta", "tr2"); if ([...g.children].reduce((t, x) => t + x.offsetHeight, 0) > h - 3) g.classList.remove("tr2"); });
 }
 // Barra de un proyecto en la TV: la fase y su hora. Dos fases el mismo día: una franja para cada una
 const FASE_CORTA = { Montaje: "Mont.", Desmontaje: "Desm.", Descarga: "Desc." };

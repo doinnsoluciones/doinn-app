@@ -2343,3 +2343,6 @@ body.tv .gantt.fit .gn.pj.corta span{white-space:nowrap;text-overflow:ellipsis}
 body.tv .gantt.fit .pl.fases{height:calc(var(--tvh) - 5px);max-height:64px;align-items:stretch}
 body.tv .gantt.fit .pl.fases>div{font-size:11px;justify-content:flex-start;padding:0 4px;text-overflow:clip}
 body.tv .gantt.fit .pl.fases.est>div{font-size:9px;padding:0 2px}
+body.tv .gantt.fit .gn.pj.corta.tr2 .tr{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;white-space:normal}
+body.tv .gantt.comp .pl.nom:has(.corta) small{font-size:1em}
+.pl.nom span.corta{clip-path:inset(0 0 1px)} /* que no asome la tilde de la línea oculta */
