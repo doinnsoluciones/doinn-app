@@ -287,11 +287,7 @@ export async function vPlan(ctx, modo, ini, opt = {}) {
     const pid = +S.perProy || 0;
     const delProy = o => D.asig.some(a => a.proyecto_id === pid && a.operario_id === o.id) || dias.some(d => { const x = dia(o, d); return x && x.p && x.p.id === pid; });
     const proysFil = S.proyectos.filter(p => !p.archivado && (p.estado !== "Cerrado" || (p.fecha_descarga && p.fecha_descarga >= dd0)) && !caido(p)).sort(ordenProyectos);
-    const cumple = S.operarios.filter(o => !q || o.nombre.toLowerCase().includes(q)).filter(o => !pid || delProy(o));
-    const activos = cumple.filter(o => o.activo !== false);
-    // Subcontratas: por defecto solo las activas; el botón del grupo despliega también las inactivas para activarlas o desactivarlas
-    const gestSub = !tv && (superA || ctx.can("equipo"));
-    const subInact = gestSub ? cumple.filter(o => o.grupo === "Subcontratas" && o.activo === false).sort(ORDEN_PER) : [];
+    const activos = S.operarios.filter(o => o.activo !== false).filter(o => !q || o.nombre.toLowerCase().includes(q)).filter(o => !pid || delProy(o));
     if (!tv) filtros = `<div class="pfil">
       <input id="perq" class="perq" placeholder="Buscar persona o vehículo…" value="${esc(S.perQ)}">
       <select id="perp" class="perp"><option value="">Todos los proyectos</option>${proysFil.map(p => `<option value="${p.id}" ${p.id === pid ? "selected" : ""}>${esc(p.codigo || "")} · ${esc(p.nombre)}</option>`).join("")}</select>
@@ -310,13 +306,9 @@ export async function vPlan(ctx, modo, ini, opt = {}) {
     const filaTaller = `<div class="gr gmov" data-tip="tl"><div class="gn glab">EN TALLER</div>${fondo(dias, D.fest)}${libres.map((l, i) => `<div class="mv tl ${!l ? "we" : !l.length ? "cero" : ""}" style="grid-column:${i + 2}">${l ? l.length : "·"}</div>`).join("")}</div>`;
     filas = filaTaller + GRUPOS_PER.filter(([g]) => tv ? ["Taller y montaje", "Externos"].includes(g) : !S.perGrupos.length || S.perGrupos.includes(g)).map(([g, fn]) => {
       const ops = activos.filter(fn).sort(orden);
-      const esSub = g === "Subcontratas" && gestSub, inact = esSub ? subInact : [], abierto = esSub && !!S.subTodas;
-      if (!ops.length && !inact.length) return "";
+      if (!ops.length) return "";
       const cerr = !tv && CERR[g] && !q && !pid;
-      const cuenta = esSub ? `${ops.length} ${ops.length === 1 ? "activa" : "activas"}${inact.length ? ` de ${ops.length + inact.length}` : ""}` : ops.length;
-      const bot = esSub ? `<button type="button" class="btn sm ${abierto && !cerr ? "ghost" : "lime"}" id="bsubt" aria-expanded="${abierto && !cerr}">${abierto && !cerr ? "Ver solo activas" : "Desplegar todo el personal"}</button>` : "";
-      return `<div class="gg ${esSub ? "ggs" : ""}" data-g="${g}"><span>${cerr ? "▸" : "▾"} ${g} <small class="code">${cuenta}</small>${bot}</span></div>` + (cerr ? "" : [...ops, ...(abierto ? inact : [])].map(o => {
-        const off = o.activo === false;
+      return `<div class="gg" data-g="${g}"><span>${cerr ? "▸" : "▾"} ${g} <small class="code">${ops.length}</small></span></div>` + (cerr ? "" : ops.map(o => {
         const info = dias.map(d => dia(o, d));
         // Todos menos subcontratas: un día laborable sin nada marcado = en fábrica / oficina / disponible (fondo verde)
         const fab = ["Taller", "Externos", "Fronts", "OT", "Vehículos"].includes(o.grupo) ? dias.map((d, i) => !info[i] && !esFestivo(d, D.fest)) : null;
@@ -344,9 +336,8 @@ export async function vPlan(ctx, modo, ini, opt = {}) {
           const multi = x.extra.length ? [x, ...x.extra].map(y => { const [lab, c2, a2] = COD[y.cod] || ["?", "#ccc", "?"]; return { col: c2, full: y.p ? y.p.nombre : lab, abr: CORTO[y.cod] || a2 || lab }; }) : null;
           return barra(i, span, cs, { multi, abr: abx, full: esc(conProy ? x.p.nombre : conNota ? x.nota : abx), hora: conProy && ["MO", "DM"].includes(x.cod) ? (hora || "--:--") : "" }, COLW, pid && !(x.p && x.p.id === pid) ? "otro" : "", "", !!(conProy || conNota), Array.from({ length: span }, (_, k) => k).filter(k => esFestivo(dias[i + k], D.fest)));
         }).join("");
-        const hits = marca && !off && puedeFila(o) ? dias.map((d, i) => `<div class="hit" data-o="${o.id}" data-d="${d}" style="grid-column:${i + 2}"></div>`).join("") : "";
-        const act = abierto ? `<button type="button" class="btn sm ${off ? "lime" : "ghost"} sact" data-suba="${o.id}" aria-label="${off ? "Activar" : "Desactivar"} a ${esc(o.nombre)}">${off ? "Activar" : "Desactivar"}</button>` : "";
-        return `<div class="gr ${off ? "inact" : ""}" data-row="${o.id}" data-tip="o${o.id}"><div class="gn ${act ? "gact" : ""}"><b>${esc(o.nombre)}</b><span>${esc(o.subgrupo === "Montaje" ? "Montaje" : o.puesto || "")}${off ? `${o.puesto ? " · " : ""}Inactiva` : ""}</span>${act}</div>${fondo(dias, D.fest, fab)}${cel}${hits}</div>`;
+        const hits = marca && puedeFila(o) ? dias.map((d, i) => `<div class="hit" data-o="${o.id}" data-d="${d}" style="grid-column:${i + 2}"></div>`).join("") : "";
+        return `<div class="gr" data-row="${o.id}" data-tip="o${o.id}"><div class="gn"><b>${esc(o.nombre)}</b><span>${esc(o.subgrupo === "Montaje" ? "Montaje" : o.puesto || "")}</span></div>${fondo(dias, D.fest, fab)}${cel}${hits}</div>`;
       }).join(""));
     }).join("") || `<div class="empty">${pid ? "Nadie tiene marcado ni asignado ese proyecto en estas fechas." : "Nadie coincide con el filtro."}</div>`;
   }
@@ -416,22 +407,6 @@ export async function vPlan(ctx, modo, ini, opt = {}) {
     $app.querySelectorAll("[data-pid]").forEach(el => el.onclick = () => panelProyecto(ctx, S.proyectos.find(p => p.id === +el.dataset.pid), D, () => re({ scroll: w.scrollLeft })));
   } else {
     $app.querySelectorAll(".gg").forEach(g => g.onclick = () => { CERR[g.dataset.g] = !CERR[g.dataset.g]; re({ scroll: w.scrollLeft, silencioso: true }); });
-    const mismo = () => re({ scroll: w.scrollLeft, scrollTop: w.scrollTop, silencioso: true });
-    const bst = $("bsubt"); if (bst) bst.onclick = e => {
-      e.stopPropagation(); // la cabecera del grupo pliega y despliega
-      S.subTodas = bst.getAttribute("aria-expanded") !== "true"; CERR.Subcontratas = false; mismo();
-    };
-    $app.querySelectorAll("[data-suba]").forEach(b => b.onclick = async () => {
-      const o = S.operarios.find(x => x.id === +b.dataset.suba), v = o.activo === false;
-      const pend = v ? 0 : new Set([...D.jor, ...(D.extra || [])].filter(j => j.operario_id === o.id && j.fecha >= hoy).map(j => j.fecha)).size;
-      const asig = !v && D.asig.some(a => a.operario_id === o.id && (a.fecha_fin || a.fecha_inicio) >= hoy);
-      if ((pend || asig) && !confirm(`${o.nombre} tiene días marcados o asignados desde hoy${pend ? ` (${pend} ${pend === 1 ? "día" : "días"})` : ""}. Si se desactiva dejará de verse en la planificación. ¿Desactivar?`)) return;
-      b.disabled = true;
-      // Sin permiso en la base de datos el cambio no da error, pero no devuelve ninguna fila
-      const { data, error } = await sb.from("operarios").update({ activo: v }).eq("id", o.id).select("id");
-      if (error || !data.length) { b.disabled = false; return toast(error ? error.message : "Tu usuario no tiene permiso para cambiarlo"); }
-      o.activo = v; toast(`${o.nombre}: ${v ? "activada" : "desactivada (se conserva su histórico)"}`); mismo();
-    });
     $app.querySelectorAll("[data-pg]").forEach(b => b.onclick = () => {
       // Cada grupo se suma o se quita; «Todos», o tenerlos todos marcados, deja el filtro vacío
       const g = b.dataset.pg, sel = !g ? [] : S.perGrupos.includes(g) ? S.perGrupos.filter(x => x !== g) : [...S.perGrupos, g];
