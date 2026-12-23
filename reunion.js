@@ -1,6 +1,7 @@
 // Pulso de fábrica, antes «reunión diaria» (15 min, de oficina técnica a la carga del camión; sin montaje ni horas).
 // Orden del día: asistencia · fijos en fábrica frente a montaje · ayer · situación de fábrica · riesgos e incidencias · cargas de las 5 próximas semanas · acuerdos.
 // Los KPIs salen solos de lo que ya se escanea y se planifica; la reunión solo añade asistencia, acuerdos y notas.
+// La asistencia de externos y subcontratas necesita además sql/054_pulso_externos.sql.
 // Requiere ejecutar sql/040_reunion.sql una vez. Sin esas tablas la pantalla funciona en solo lectura.
 const V = new URL(import.meta.url).search;
 const { ordenProyectos, semaforo, enMarcha, caido: caidoR, confirmado: confirmadoR } = await import("./estados.js" + V);
@@ -73,7 +74,7 @@ export async function vReunion(ctx, fechaParam) {
   const fest = new Set((fe0.data || []).map(f => f.fecha));
   const ayer = L.diaAnterior(fecha, fest), sig = L.diaSiguiente(fecha, fest), desde30 = L.suma(fecha, -30);
   const ini = ayer + "T00:00:00", fin = fecha + "T00:00:00";
-  const [fab, car, jor, asg, ase, dia, asi, acu, kpi] = await Promise.all([
+  const [fab, car, jor, asg, ase, dia, asi, acu, kpi, ext] = await Promise.all([
     sb.from("elementos").select("id,proyecto_id,cantidad").eq("estado_fab", "Hecho").gte("fecha_fab", ini).lt("fecha_fab", fin),
     sb.from("elementos").select("id,proyecto_id,cantidad").eq("estado_carga", "Cargado").gte("fecha_cargado", ini).lt("fecha_cargado", fin),
     sb.from("jornadas").select("operario_id,fecha,codigo,proyecto_id").gte("fecha", fecha).lte("fecha", sig),
@@ -83,12 +84,13 @@ export async function vReunion(ctx, fechaParam) {
     sb.from("reunion_asistencia").select("*").eq("fecha", fecha),
     sb.from("acuerdos").select("*").or(`estado.eq.abierto,estado.eq.reserva,cerrado_en.gte.${desde30}`).order("fecha_limite", { ascending: true, nullsFirst: false }),
     sb.from("kpi_diario").select("*").lt("fecha", fecha).order("fecha", { ascending: false }).limit(7),
+    sb.from("pulso_externos").select("*").eq("fecha", fecha),
   ]);
   const sinTablas = [ase, dia, asi, acu, kpi].some(r => falta(r.error));
   const lee = r => (r && !r.error && r.data) || null;
   const E = {
     asistentes: lee(ase) && lee(ase).length ? lee(ase) : FALLBACK.map((n, i) => ({ id: -(i + 1), nombre: n })),
-    dia: lee(dia) || { fecha }, asistencia: lee(asi) || [], acuerdos: (lee(acu) || []).filter(a => a.origen !== "personal"), kpi: lee(kpi) || [],
+    dia: lee(dia) || { fecha }, asistencia: lee(asi) || [], acuerdos: (lee(acu) || []).filter(a => a.origen !== "personal"), kpi: lee(kpi) || [], externos: lee(ext) || [],
   };
   const fallbackAsist = !(lee(ase) && lee(ase).length);
   const sinInvit = !!(lee(dia) && !("invitados" in lee(dia))) && !!lee(dia);
@@ -125,6 +127,7 @@ export async function vReunion(ctx, fechaParam) {
     return `<div class="card"><h2>1 · Asistencia ${minutosTxt(1)} <small class="code">${marcados}/${E.asistentes.length} marcados</small></h2>
       ${E.asistentes.map(s => `<div class="rn-fila"><b>${esc(s.nombre)}</b><div class="rn-ch">${ESTADOS.map(([k, t]) => `<button class="chip sm as as-${k} ${por.get(s.id) === k ? "on" : ""}" data-as="${s.id}" data-e="${k}" ${edita && !fallbackAsist && !sinTablas ? "" : "disabled"}>${t}</button>`).join("")}</div></div>`).join("")}
       ${bloqueInvitados()}
+      ${bloqueExternos()}
       ${fallbackAsist ? `<p class="hint">Los asistentes se guardan al ejecutar el SQL de la reunión.</p>` : ""}</div>`;
   };
   const bloqueInvitados = () => {
@@ -134,6 +137,17 @@ export async function vReunion(ctx, fechaParam) {
     return `<div class="rn-inv"><div class="code">Invitados y suplentes${lst.length ? ` · ${lst.length}` : ""}</div>
       ${lst.map((n, i) => `<div class="rn-fila"><b>${esc(n)}</b><div class="rn-ch"><span class="pill ok">Invitado</span>${ok ? `<button class="btn ghost sm" data-inv-del="${i}" title="Quitar invitado" aria-label="Quitar invitado"><svg class="ico" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>` : ""}</div></div>`).join("")}
       ${ok ? `<div class="rn-ch rn-inv-add"><select id="rn_inv_s" aria-label="Invitado del equipo"><option value="">Elegir del equipo de Doinn…</option>${equipo.map(n => `<option>${esc(n)}</option>`).join("")}<option value="__mano">Otra persona (escribir a mano)…</option></select><input id="rn_inv_x" placeholder="Nombre y empresa" maxlength="80" style="display:none"><button type="button" class="btn ghost sm" id="rn_inv_a">Añadir invitado</button></div>` : sinInvit ? `<p class="hint">Para añadir invitados hay que ejecutar el SQL 046.</p>` : ""}</div>`;
+  };
+  const bloqueExternos = () => {
+    const X = L.externosDia({ operarios: S.operarios, jornadas: filas(jor), asignaciones: filas(asg), marcas: E.externos, fecha });
+    const por = new Map(E.externos.map(m => [m.operario_id, m.estado])), ok = edita && !ext.error;
+    const n = X.lista.filter(x => por.has(x.o.id)).length, vino = X.lista.filter(x => ["presente", "tarde"].includes(por.get(x.o.id))).length;
+    const fuera = (d, t) => { const l = X.fuera.filter(x => x.donde === d); return l.length ? `<div class="code" style="margin-top:6px">${t}: ${esc(l.map(x => x.o.nombre).join(", "))}</div>` : ""; };
+    return `<div class="rn-inv"><div class="code">Externos y subcontratas en fábrica · ${n}/${X.lista.length} marcados${n ? ` · ${vino} en fábrica` : ""}</div>
+      ${X.lista.map(({ o }) => `<div class="rn-fila"><div><b>${esc(o.nombre)}</b> <span class="code">${o.grupo === "Subcontratas" ? "Subcontrata" : "Externo"}</span></div><div class="rn-ch">${ESTADOS.map(([k, t]) => `<button class="chip sm as as-${k} ${por.get(o.id) === k ? "on" : ""}" data-ex="${o.id}" data-e="${k}" aria-pressed="${por.get(o.id) === k}" ${ok ? "" : "disabled"}>${t}</button>`).join("")}</div></div>`).join("") || `<div class="code" style="padding:6px 0">Nadie previsto en fábrica.</div>`}
+      ${fuera("montaje", "En montaje")}${fuera("ausente", "Ausentes según Planificación")}
+      ${ok && X.otras.length ? `<div class="rn-ch rn-inv-add"><select id="rn_ex_s" aria-label="Subcontrata que ha venido"><option value="">Ha venido otra subcontrata…</option>${X.otras.map(o => `<option value="${o.id}">${esc(o.nombre)}</option>`).join("")}</select><button type="button" class="btn ghost sm" id="rn_ex_a">Añadir como presente</button></div>` : ""}
+      ${falta(ext.error) ? `<p class="hint">Para marcar a los externos hay que ejecutar el SQL 054.</p>` : ext.error ? `<p class="hint">No se pudo leer la asistencia de externos: ${esc(ext.error.message || "")}</p>` : ok ? `<p class="hint">Las subcontratas salen solas si están en fábrica en Planificación. Para quitar una marca, púlsala otra vez.</p>` : ""}</div>`;
   };
   const bloqueAyer = () => {
     const ok = cargasPrev.filter(c => c.ok).length, ko = cargasPrev.filter(c => !c.ok);
@@ -273,6 +287,15 @@ export async function vReunion(ctx, fechaParam) {
       if (error) return toast("No se pudo guardar la asistencia: " + error.message);
       E.asistencia = [...E.asistencia.filter(x => x.asistente_id !== id), fila]; pinta();
     });
+    const marcaExterno = async (id, e) => {
+      const quita = E.externos.some(x => x.operario_id === id && x.estado === e), t = sb.from("pulso_externos");
+      const fila = { fecha, operario_id: id, estado: e, autor, actualizado: new Date().toISOString() };
+      const { error } = quita ? await t.delete().eq("fecha", fecha).eq("operario_id", id) : await t.upsert(fila);
+      if (error) return toast("No se pudo guardar la asistencia: " + error.message);
+      E.externos = [...E.externos.filter(x => x.operario_id !== id), ...(quita ? [] : [fila])]; pinta();
+    };
+    q("[data-ex]", b => b.onclick = () => marcaExterno(+b.dataset.ex, b.dataset.e));
+    const exA = $app.querySelector("#rn_ex_a"); if (exA) exA.onclick = () => { const id = +$app.querySelector("#rn_ex_s").value; if (!id) return toast("Elige una subcontrata"); marcaExterno(id, "presente"); };
     q("[data-gr]", c => c.onchange = async () => {
       const id = +c.dataset.gr, { error } = await sb.from("proyectos").update({ montaje_grande: c.checked }).eq("id", id);
       if (error) { c.checked = !c.checked; return toast("No se pudo guardar (¿está ejecutado el SQL de la reunión?): " + error.message); }
